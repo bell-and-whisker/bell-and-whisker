@@ -1,10 +1,12 @@
 /** Display helpers. Internal calculations keep full IEEE precision. */
 
-export function formatPValue(p: number): string {
+export function formatPValue(p: number, digits = 4): string {
   if (!Number.isFinite(p)) return "—";
-  if (p < 0.0001) return "< 0.0001";
-  if (p > 0.9999) return "> 0.9999";
-  return p.toFixed(4);
+  const places = Math.max(0, Math.floor(digits));
+  const floor = 10 ** -places;
+  if (p < floor) return `< ${floor.toFixed(places)}`;
+  if (p > 1 - floor) return `> ${(1 - floor).toFixed(places)}`;
+  return p.toFixed(places);
 }
 
 export function formatNumber(x: number, sig = 6): string {

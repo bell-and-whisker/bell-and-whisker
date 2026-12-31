@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-Way Table Mosaic and Cell Contributions — Introduction to Statistics</title>
+<style>
+:root{
+  --navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;
+  --slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4;--grid:#D0DAE0;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.45;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:30;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:.75rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+header.site .head-text{min-width:0;flex:1 1 260px}
+header.site .eyebrow{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+header.site h1{margin:.1rem 0 .2rem;font-size:1.35rem;line-height:1.2}
+header.site .sub{margin:0;font-size:.9rem;color:#EEF5FB}
+header.site nav{flex:none}
+header.site nav a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .75rem;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.08)}
+header.site nav a:hover{background:rgba(255,255,255,.2)}
+main{max-width:1360px;margin:0 auto;padding:.75rem;display:grid;grid-template-columns:1fr;gap:.75rem}
+@media (min-width:1000px){
+  main.grid3{grid-template-columns:minmax(255px,295px) minmax(0,1fr) minmax(275px,325px);align-items:start}
+}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.85rem .95rem;min-width:0}
+h2{color:var(--navy);margin:0 0 .5rem;font-size:1.12rem;line-height:1.25}
+h3{color:var(--teal);margin:.65rem 0 .35rem;font-size:.98rem;line-height:1.25}
+p{margin:.35rem 0}
+button,select,input[type=number],input[type=range],input[type=text]{font:inherit;max-width:100%}
+button{min-height:44px;padding:.38rem .75rem;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer;line-height:1.2}
+button.secondary{background:#fff;color:var(--navy)}
+button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+button.warn{background:#fff;color:var(--crimson);border-color:var(--crimson)}
+button.active-tab,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{background:#E0E4E8;border-color:#5B6B73;color:#3E4C54;cursor:not-allowed;filter:none}
+select,input[type=number],input[type=text]{min-height:44px;padding:.3rem .5rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--slate);width:100%}
+input[type=range]{min-height:40px;accent-color:var(--navy);width:100%}
+input[type=radio],input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--navy);vertical-align:middle;margin-right:.3rem}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.field{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.55rem;min-width:0}
+.field label,legend{font-weight:700;font-size:.9rem;color:var(--slate)}
+fieldset{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .65rem .55rem;margin:0 0 .55rem;min-width:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
+.btnrow button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.45rem;margin:.45rem 0}
+.stat{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .55rem;background:#F8FBFD;min-width:0}
+.stat .k{display:block;font-size:.8rem;color:var(--slate)}
+.stat .v{display:block;font-size:1.15rem;font-weight:800;color:var(--navy);word-break:break-word}
+.stat.emph{border-color:var(--teal);border-width:3px}
+.stat.emph .v{color:var(--teal)}
+.stat.warn-stat{border-color:var(--crimson);background:#FFF5F5}
+.stat.warn-stat .v{color:var(--crimson)}
+.note{border-left:5px solid var(--amber);background:#FFF8EE;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.alert{border-left:5px solid var(--crimson);background:#FFF3F3;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;color:#5A0E0E}
+.live{border-left:5px solid var(--teal);background:#F1FAF8;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;min-height:2.2rem}
+.live::before{content:"Status: ";font-weight:700}
+.tablewrap{overflow-x:auto;margin:.4rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.84rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.25rem;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid #D0DAE0;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem .85rem;list-style:none;padding:0;margin:.35rem 0;font-size:.84rem}
+.legend li{display:flex;align-items:center;gap:.35rem}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--slate);flex:none}
+.badge{display:inline-block;padding:.15rem .45rem;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.badge.ok{color:var(--teal);background:#E8F6F3}
+.badge.bad{color:var(--crimson);background:#FDECEC}
+.badge.info{color:var(--navy);background:#EBF2F8}
+footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy);margin-top:.6rem;background:#fff;font-size:.86rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:1000px){
+  button,select,input[type=number],input[type=text]{min-height:36px;font-size:.88rem}
+  header.site h1{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.obs-grid{border-collapse:collapse;width:100%;margin:.35rem 0}
+.obs-grid th,.obs-grid td{border:1px solid var(--line);padding:.22rem;text-align:center}
+.obs-grid input[type=number]{min-height:34px;width:62px;text-align:center;padding:.15rem .25rem;font-size:.86rem}
+header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
+header.site nav a{max-width:100%;white-space:normal}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <div class="head-text">
+    <p class="eyebrow">Introduction to Statistics · Chi-Square Tests</p>
+    <h1>Two-Way Table Mosaic and Cell Contributions</h1>
+    <p class="sub">Edit observed counts, inspect expected counts on a mosaic plot, see which cells drive the chi-square statistic, and simulate 1,000 null shuffles for a P-value.</p>
+  </div>
+  <nav aria-label="Simulation navigation"><a href="index.html">← All Statistics Simulations</a> <a href="../">Back to Bell and Whisker</a></nav>
+</header>
+
+<main id="main" class="grid3">
+  <section class="card" aria-labelledby="ctrl-h">
+    <h2 id="ctrl-h">1. Test Type &amp; Observed Counts</h2>
+    <div class="btnrow" role="group" aria-label="Chi-square test type">
+      <button type="button" id="btnIndep" aria-pressed="true">Independence (2×3)</button>
+      <button type="button" id="btnGof" aria-pressed="false" class="secondary">Goodness-of-Fit (1×4)</button>
+    </div>
+
+    <div class="field" id="presetWrap">
+      <label for="presetSel">Campus dataset preset</label>
+      <select id="presetSel">
+        <option value="modality">Study Modality vs. Course Completion</option>
+        <option value="tutor">Tutoring Visits vs. Exam Outcome</option>
+        <option value="nullcase">Nearly Independent Survey (χ² = 0)</option>
+      </select>
+    </div>
+
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Editable observed counts table">
+      <table class="obs-grid">
+        <caption id="obsCap">Edit observed counts (O)</caption>
+        <thead id="obsHead"></thead>
+        <tbody id="obsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="btnrow">
+      <button type="button" class="teal" id="btnShuffle">Shuffle 1,000 Times</button>
+      <button type="button" class="warn" id="btnReset">Reset Preset</button>
+    </div>
+
+    <div class="note" id="hypBox">
+      <strong>H<sub>0</sub>:</strong> Variables are independent.<br>
+      <strong>H<sub>A</sub>:</strong> Variables are associated (not independent).
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="vis-h">
+    <h2 id="vis-h">2. Mosaic Plot &amp; Ranked Cell Contributions</h2>
+    <svg id="mosaicSvg" class="chart" viewBox="0 0 640 410" role="img" aria-labelledby="mTitle mDesc">
+      <title id="mTitle">Mosaic plot and ranked chi-square cell contributions</title>
+      <desc id="mDesc">Top panel displays observed proportions as mosaic tiles with dashed expected outlines; bottom panel ranks each cell's contribution to chi-square.</desc>
+    </svg>
+    <ul class="legend">
+      <li><span class="swatch" style="background:#EBF2F8"></span>Low contribution (&lt; 1)</li>
+      <li><span class="swatch" style="background:#FBE9D7;border-color:#9A5B00"></span>Moderate (1–3)</li>
+      <li><span class="swatch" style="background:#FDECEC;border-color:#B71C1C"></span>High driver (&ge; 3)</li>
+      <li><span class="swatch" style="background:#fff;border:2px dashed #263238"></span>Expected outline</li>
+    </ul>
+    <div id="live" class="live" aria-live="polite">Loaded Study Modality vs. Course Completion. Click Shuffle 1,000 Times to build the null distribution and estimate the P-value.</div>
+  </section>
+
+  <section class="card" aria-labelledby="out-h">
+    <h2 id="out-h">3. Statistic, Expected Counts &amp; Null Distribution</h2>
+    <div class="stats">
+      <div class="stat emph"><span class="k">Chi-Square (χ²)</span><span class="v" id="vChi2">0.00</span></div>
+      <div class="stat"><span class="k">df</span><span class="v" id="vDf">2</span></div>
+      <div class="stat"><span class="k">Sim. P-value</span><span class="v" id="vPval">—</span></div>
+      <div class="stat"><span class="k">Total N</span><span class="v" id="vN">180</span></div>
+    </div>
+
+    <svg id="nullSvg" class="chart" viewBox="0 0 320 155" role="img" aria-labelledby="nTitle nDesc">
+      <title id="nTitle">Simulated null distribution of chi-square</title>
+      <desc id="nDesc">Histogram of 1,000 shuffled chi-square statistics with the observed chi-square value marked.</desc>
+    </svg>
+
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Expected counts and chi-square cell contributions">
+      <table>
+        <caption>Cell-by-cell breakdown</caption>
+        <thead><tr><th scope="col">Cell</th><th scope="col">Obs (O)</th><th scope="col">Exp (E)</th><th scope="col">(O−E)²/E</th></tr></thead>
+        <tbody id="expBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, text){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(text != null) e.textContent = text;
+  return e;
+}
+
+const INDEP_PRESETS = {
+  modality: {
+    rows:["In-Person","Online"],
+    cols:["A / B","C","No Pass"],
+    obs:[[52, 24, 14], [34, 28, 28]]
+  },
+  tutor: {
+    rows:["Tutoring","No Tutoring"],
+    cols:["High Pass","Pass","No Pass"],
+    obs:[[38, 27, 10], [22, 33, 30]]
+  },
+  nullcase: {
+    rows:["Group 1","Group 2"],
+    cols:["Opt A","Opt B","Opt C"],
+    obs:[[30, 30, 20], [30, 30, 20]]
+  }
+};
+const GOF_PRESET = {
+  rows:["Library Visits"],
+  cols:["Mon","Tue","Wed","Thu"],
+  obs:[[46, 38, 29, 17]],
+  props:[0.25, 0.25, 0.25, 0.25]
+};
+
+let testMode = "indep"; // indep | gof
+let rows = [...INDEP_PRESETS.modality.rows];
+let cols = [...INDEP_PRESETS.modality.cols];
+let obs = INDEP_PRESETS.modality.obs.map(r => [...r]);
+let nullDist = [];
+
+function fmtPval(p, nSim){
+  if(p === 0) return "< " + (1 / nSim).toFixed(3);
+  if(p >= 0.9995) return "1.00";
+  return Number(p.toPrecision(3)).toString();
+}
+
+function calcChi2(matrix, mode){
+  const R = matrix.length, C = matrix[0].length;
+  const rowSums = matrix.map(r => r.reduce((s,v)=>s+v, 0));
+  const colSums = Array.from({length:C}, (_, j) => matrix.reduce((s,r)=>s+r[j], 0));
+  const N = rowSums.reduce((s,v)=>s+v, 0);
+  if(N === 0) return { N:0, chi2:0, df:0, cells:[], rowSums, colSums };
+  const cells = [];
+  let chi2 = 0;
+  for(let i = 0; i < R; i++){
+    for(let j = 0; j < C; j++){
+      const o = matrix[i][j];
+      const e = mode === "gof" ? N * GOF_PRESET.props[j] : (rowSums[i] * colSums[j]) / N;
+      const contrib = e > 0 ? ((o - e) ** 2) / e : 0;
+      chi2 += contrib;
+      cells.push({
+        i, j,
+        label: mode === "gof" ? cols[j] : (rows[i] + " × " + cols[j]),
+        o, e, contrib
+      });
+    }
+  }
+  const df = mode === "gof" ? (C - 1) : (R - 1) * (C - 1);
+  return { N, chi2, df, cells, rowSums, colSums };
+}
+
+function buildObsInputs(){
+  const head = $("obsHead"), body = $("obsBody");
+  head.innerHTML = ""; body.innerHTML = "";
+  const hr = document.createElement("tr");
+  hr.innerHTML = `<th scope="col">${testMode === "gof" ? "Series" : "Group"}</th>` + cols.map(c => `<th scope="col">${c}</th>`).join("");
+  head.appendChild(hr);
+  rows.forEach((rName, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th scope="row">${rName}</th>`;
+    cols.forEach((cName, j) => {
+      const td = document.createElement("td");
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.min = "0"; inp.step = "1";
+      inp.value = String(obs[i][j]);
+      inp.setAttribute("aria-label", `Observed count for ${rName}, ${cName}`);
+      inp.addEventListener("input", () => {
+        const v = Math.max(0, Math.floor(Number(inp.value) || 0));
+        obs[i][j] = v;
+        nullDist = [];
+        render(`Updated observed count for ${rName} × ${cName} to ${v}.`);
+      });
+      td.appendChild(inp);
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+
+function runShuffle1000(){
+  const res = calcChi2(obs, testMode);
+  if(res.N === 0){ $("live").textContent = "Enter positive observed counts before shuffling."; return; }
+  const nSim = 1000;
+  const sims = new Array(nSim);
+  if(testMode === "gof"){
+    const C = cols.length;
+    const cdf = [];
+    let acc = 0;
+    for(let j = 0; j < C; j++){ acc += GOF_PRESET.props[j]; cdf.push(acc); }
+    cdf[C - 1] = 1;
+    for(let s = 0; s < nSim; s++){
+      const cnt = new Array(C).fill(0);
+      for(let k = 0; k < res.N; k++){
+        const u = Math.random();
+        let j = 0; while(j < C - 1 && u > cdf[j]) j++;
+        cnt[j]++;
+      }
+      let c2 = 0;
+      for(let j = 0; j < C; j++){
+        const e = res.N * GOF_PRESET.props[j];
+        c2 += ((cnt[j] - e) ** 2) / e;
+      }
+      sims[s] = c2;
+    }
+  } else {
+    // Fisher-Yates permutation of column labels across N individuals (exact marginals)
+    const R = rows.length, C = cols.length;
+    const pool = [];
+    for(let j = 0; j < C; j++) for(let k = 0; k < res.colSums[j]; k++) pool.push(j);
+    const expMat = Array.from({length:R}, (_, i) => Array.from({length:C}, (_, j) => (res.rowSums[i] * res.colSums[j]) / res.N));
+    for(let s = 0; s < nSim; s++){
+      for(let k = pool.length - 1; k > 0; k--){
+        const r = Math.floor(Math.random() * (k + 1));
+        const tmp = pool[k]; pool[k] = pool[r]; pool[r] = tmp;
+      }
+      let idx = 0, c2 = 0;
+      for(let i = 0; i < R; i++){
+        const cnt = new Array(C).fill(0);
+        for(let t = 0; t < res.rowSums[i]; t++) cnt[pool[idx++]]++;
+        for(let j = 0; j < C; j++){
+          const e = expMat[i][j];
+          if(e > 0) c2 += ((cnt[j] - e) ** 2) / e;
+        }
+      }
+      sims[s] = c2;
+    }
+  }
+  nullDist = sims;
+  const ge = sims.filter(v => v >= res.chi2 - 1e-9).length;
+  const pval = ge / nSim;
+  render(`Simulated 1,000 null tables. Observed χ² = ${res.chi2.toFixed(2)}, simulated P-value = ${fmtPval(pval, nSim)} (${ge} of 1,000 ≥ observed).`);
+}
+
+function drawMosaic(res){
+  const svg = $("mosaicSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+
+  // Top panel: Mosaic Plot (y: 28 to 208)
+  svg.appendChild(el("text", { x:18, y:20, fill:"#1F4E79", "font-size":13, "font-weight":700 },
+    testMode === "gof" ? "Observed vs. Expected Proportions (Goodness-of-Fit)" : "Two-Way Mosaic Plot (dashed lines = expected under independence)"));
+
+  const mx = 88, my = 32, mw = 528, mh = 172;
+  if(res.N > 0){
+    const R = rows.length, C = cols.length;
+    let curY = my;
+    for(let i = 0; i < R; i++){
+      const rowH = (res.rowSums[i] / res.N) * mh;
+      svg.appendChild(el("text", { x:mx-8, y:curY + rowH/2 + 4, "text-anchor":"end", fill:"#263238", "font-size":11, "font-weight":700 }, rows[i]));
+      let curX = mx;
+      let expX = mx;
+      for(let j = 0; j < C; j++){
+        const cell = res.cells[i * C + j];
+        const w = res.rowSums[i] > 0 ? (cell.o / res.rowSums[i]) * mw : 0;
+        const ew = res.rowSums[i] > 0 ? (cell.e / res.rowSums[i]) * mw : 0;
+        const fill = cell.contrib >= 3 ? "#FDECEC" : cell.contrib >= 1 ? "#FBE9D7" : "#EBF2F8";
+        const stroke = cell.contrib >= 3 ? "#B71C1C" : cell.contrib >= 1 ? "#9A5B00" : "#1F4E79";
+        if(w > 1 && rowH > 1){
+          svg.appendChild(el("rect", { x:curX, y:curY, width:w, height:rowH, fill, stroke, "stroke-width":2 }));
+          if(w > 54 && rowH > 34){
+            svg.appendChild(el("text", { x:curX + w/2, y:curY + rowH/2 - 5, "text-anchor":"middle", fill:"#263238", "font-size":11, "font-weight":800 }, cols[j] + ": O=" + cell.o));
+            svg.appendChild(el("text", { x:curX + w/2, y:curY + rowH/2 + 11, "text-anchor":"middle", fill:stroke, "font-size":10, "font-weight":700 }, `E=${cell.e.toFixed(1)} (+${cell.contrib.toFixed(2)})`));
+          }
+        }
+        // Expected boundary dashed vertical line
+        expX += ew;
+        if(j < C - 1){
+          svg.appendChild(el("line", { x1:expX, y1:curY+2, x2:expX, y2:curY+rowH-2, stroke:"#263238", "stroke-width":1.8, "stroke-dasharray":"4,3" }));
+        }
+        curX += w;
+      }
+      curY += rowH;
+    }
+  }
+
+  // Bottom panel: Ranked Cell Contributions horizontal bar chart (y: 235 to 398)
+  svg.appendChild(el("text", { x:18, y:232, fill:"#1F4E79", "font-size":13, "font-weight":700 }, "Ranked Cell Contributions to χ² = Σ (O − E)² / E"));
+  const ranked = [...res.cells].sort((a,b) => b.contrib - a.contrib);
+  const bx = 175, by = 244, bwMax = 385, rowStep = Math.min(24, 152 / Math.max(1, ranked.length));
+  const maxC = Math.max(1, ...ranked.map(c => c.contrib));
+  svg.appendChild(el("line", { x1:bx, y1:by, x2:bx, y2:by + ranked.length * rowStep, stroke:"#263238", "stroke-width":2 }));
+  ranked.forEach((c, idx) => {
+    const y = by + idx * rowStep;
+    const w = (c.contrib / maxC) * bwMax;
+    const col = c.contrib >= 3 ? "#B71C1C" : c.contrib >= 1 ? "#9A5B00" : "#1F4E79";
+    svg.appendChild(el("text", { x:bx-8, y:y + rowStep*0.68, "text-anchor":"end", fill:"#263238", "font-size":11 }, c.label));
+    svg.appendChild(el("rect", { x:bx, y:y+3, width:Math.max(2, w), height:rowStep-7, fill:col, rx:2 }));
+    svg.appendChild(el("text", { x:bx + Math.max(2, w) + 6, y:y + rowStep*0.68, fill:"#263238", "font-size":11, "font-weight":700 }, c.contrib.toFixed(2)));
+  });
+
+  $("mDesc").textContent = `Mosaic plot and ranked cell contributions. Observed chi-square is ${res.chi2.toFixed(2)} with ${res.df} degrees of freedom.`;
+}
+
+function drawNullDist(res){
+  const svg = $("nullSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+  const W = 320, H = 155, padL = 36, padR = 14, padT = 22, padB = 30;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  svg.appendChild(el("line", { x1:padL, y1:padT, x2:padL, y2:padT+ph, stroke:"#263238", "stroke-width":1.5 }));
+  svg.appendChild(el("line", { x1:padL, y1:padT+ph, x2:padL+pw, y2:padT+ph, stroke:"#263238", "stroke-width":1.5 }));
+
+  if(!nullDist.length){
+    svg.appendChild(el("text", { x:W/2, y:H/2, "text-anchor":"middle", fill:"#5B6B73", "font-size":11 }, "Click Shuffle 1,000 Times to view null χ²"));
+    $("nDesc").textContent = "Null distribution not yet simulated.";
+    return;
+  }
+
+  const maxX = Math.max(res.chi2 * 1.15, ...nullDist, 6);
+  const nBins = 20;
+  const bw = maxX / nBins;
+  const bins = new Array(nBins).fill(0);
+  nullDist.forEach(v => { const idx = Math.min(nBins - 1, Math.floor(v / bw)); bins[idx]++; });
+  const maxB = Math.max(1, ...bins);
+
+  bins.forEach((cnt, i) => {
+    const x = padL + (i / nBins) * pw;
+    const h = (cnt / maxB) * ph;
+    const isTail = (i * bw) >= res.chi2 - 1e-9;
+    svg.appendChild(el("rect", { x, y:padT+ph-h, width:Math.max(2, pw/nBins - 1), height:h, fill: isTail ? "#B71C1C" : "#1F4E79" }));
+  });
+
+  const obsX = padL + Math.min(1, res.chi2 / maxX) * pw;
+  svg.appendChild(el("line", { x1:obsX, y1:padT-4, x2:obsX, y2:padT+ph, stroke:"#B71C1C", "stroke-width":2.2, "stroke-dasharray":"4,3" }));
+  svg.appendChild(el("text", { x:Math.min(W-44, Math.max(padL+36, obsX)), y:14, "text-anchor":"middle", fill:"#B71C1C", "font-size":10, "font-weight":800 }, "Obs χ²=" + res.chi2.toFixed(2)));
+  svg.appendChild(el("text", { x:padL, y:H-8, fill:"#263238", "font-size":10 }, "0"));
+  svg.appendChild(el("text", { x:padL+pw, y:H-8, "text-anchor":"end", fill:"#263238", "font-size":10 }, maxX.toFixed(1)));
+  svg.appendChild(el("text", { x:padL+pw/2, y:H-8, "text-anchor":"middle", fill:"#263238", "font-size":10, "font-weight":700 }, "Simulated χ²"));
+  $("nDesc").textContent = `Histogram of 1,000 simulated null chi-square values. Observed chi-square = ${res.chi2.toFixed(2)}.`;
+}
+
+function render(msg){
+  const res = calcChi2(obs, testMode);
+  $("vChi2").textContent = res.chi2.toFixed(2);
+  $("vDf").textContent = String(res.df);
+  $("vN").textContent = String(res.N);
+  if(nullDist.length){
+    const ge = nullDist.filter(v => v >= res.chi2 - 1e-9).length;
+    $("vPval").textContent = fmtPval(ge / nullDist.length, nullDist.length);
+  } else {
+    $("vPval").textContent = "—";
+  }
+
+  const tb = $("expBody");
+  tb.innerHTML = "";
+  res.cells.forEach(c => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th scope="row">${c.label}</th><td>${c.o}</td><td>${c.e.toFixed(1)}</td><td>${c.contrib.toFixed(2)}</td>`;
+    tb.appendChild(tr);
+  });
+
+  drawMosaic(res);
+  drawNullDist(res);
+  if(msg) $("live").textContent = msg;
+}
+
+function loadMode(m){
+  testMode = m;
+  nullDist = [];
+  $("btnIndep").setAttribute("aria-pressed", m === "indep" ? "true" : "false");
+  $("btnGof").setAttribute("aria-pressed", m === "gof" ? "true" : "false");
+  $("btnIndep").className = m === "indep" ? "" : "secondary";
+  $("btnGof").className = m === "gof" ? "" : "secondary";
+  $("presetWrap").hidden = m !== "indep";
+  if(m === "indep"){
+    const p = INDEP_PRESETS[$("presetSel").value];
+    rows = [...p.rows]; cols = [...p.cols]; obs = p.obs.map(r => [...r]);
+    $("hypBox").innerHTML = "<strong>H<sub>0</sub>:</strong> Row and column variables are independent.<br><strong>H<sub>A</sub>:</strong> Row and column variables are associated.";
+  } else {
+    rows = [...GOF_PRESET.rows]; cols = [...GOF_PRESET.cols]; obs = GOF_PRESET.obs.map(r => [...r]);
+    $("hypBox").innerHTML = "<strong>H<sub>0</sub>:</strong> All four days have equal proportions (0.250 each).<br><strong>H<sub>A</sub>:</strong> At least one day's proportion differs from 0.250.";
+  }
+  buildObsInputs();
+  render("Switched to " + (m === "indep" ? "Test of Independence (2×3)" : "Goodness-of-Fit (1×4)") + ".");
+}
+
+$("btnIndep").addEventListener("click", () => loadMode("indep"));
+$("btnGof").addEventListener("click", () => loadMode("gof"));
+$("presetSel").addEventListener("change", () => loadMode("indep"));
+$("btnShuffle").addEventListener("click", runShuffle1000);
+$("btnReset").addEventListener("click", () => loadMode(testMode));
+
+loadMode("indep");
+</script>
+</body>
+</html>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Builder and Bin-Width Studio — Introduction to Statistics</title>
+<style>
+:root{
+  --navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;
+  --slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4;--grid:#D0DAE0;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.45;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:30;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:.75rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+header.site .head-text{min-width:0;flex:1 1 260px}
+header.site .eyebrow{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+header.site h1{margin:.1rem 0 .2rem;font-size:1.35rem;line-height:1.2}
+header.site .sub{margin:0;font-size:.9rem;color:#EEF5FB}
+header.site nav{flex:none}
+header.site nav a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .75rem;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.08)}
+header.site nav a:hover{background:rgba(255,255,255,.2)}
+main{max-width:1360px;margin:0 auto;padding:.75rem;display:grid;grid-template-columns:1fr;gap:.75rem}
+@media (min-width:1000px){
+  main.grid3{grid-template-columns:minmax(255px,295px) minmax(0,1fr) minmax(275px,325px);align-items:start}
+}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.85rem .95rem;min-width:0}
+h2{color:var(--navy);margin:0 0 .5rem;font-size:1.12rem;line-height:1.25}
+h3{color:var(--teal);margin:.65rem 0 .35rem;font-size:.98rem;line-height:1.25}
+p{margin:.35rem 0}
+button,select,input[type=number],input[type=range],input[type=text]{font:inherit;max-width:100%}
+button{min-height:44px;padding:.38rem .75rem;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer;line-height:1.2}
+button.secondary{background:#fff;color:var(--navy)}
+button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+button.warn{background:#fff;color:var(--crimson);border-color:var(--crimson)}
+button.active-tab,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{background:#E0E4E8;border-color:#5B6B73;color:#3E4C54;cursor:not-allowed;filter:none}
+select,input[type=number],input[type=text]{min-height:44px;padding:.3rem .5rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--slate);width:100%}
+input[type=range]{min-height:40px;accent-color:var(--navy);width:100%}
+input[type=radio],input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--navy);vertical-align:middle;margin-right:.3rem}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.field{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.55rem;min-width:0}
+.field label,legend{font-weight:700;font-size:.9rem;color:var(--slate)}
+fieldset{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .65rem .55rem;margin:0 0 .55rem;min-width:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
+.btnrow button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.45rem;margin:.45rem 0}
+.stat{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .55rem;background:#F8FBFD;min-width:0}
+.stat .k{display:block;font-size:.8rem;color:var(--slate)}
+.stat .v{display:block;font-size:1.15rem;font-weight:800;color:var(--navy);word-break:break-word}
+.stat.emph{border-color:var(--teal);border-width:3px}
+.stat.emph .v{color:var(--teal)}
+.stat.warn-stat{border-color:var(--crimson);background:#FFF5F5}
+.stat.warn-stat .v{color:var(--crimson)}
+.note{border-left:5px solid var(--amber);background:#FFF8EE;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.alert{border-left:5px solid var(--crimson);background:#FFF3F3;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;color:#5A0E0E}
+.live{border-left:5px solid var(--teal);background:#F1FAF8;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;min-height:2.2rem}
+.live::before{content:"Status: ";font-weight:700}
+.tablewrap{overflow-x:auto;margin:.4rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.84rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.25rem;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid #D0DAE0;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem .85rem;list-style:none;padding:0;margin:.35rem 0;font-size:.84rem}
+.legend li{display:flex;align-items:center;gap:.35rem}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--slate);flex:none}
+.badge{display:inline-block;padding:.15rem .45rem;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.badge.ok{color:var(--teal);background:#E8F6F3}
+.badge.bad{color:var(--crimson);background:#FDECEC}
+.badge.info{color:var(--navy);background:#EBF2F8}
+footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy);margin-top:.6rem;background:#fff;font-size:.86rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:1000px){
+  button,select,input[type=number],input[type=text]{min-height:36px;font-size:.88rem}
+  header.site h1{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
+header.site nav a{max-width:100%;white-space:normal}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <div class="head-text">
+    <p class="eyebrow">Introduction to Statistics · Summarizing &amp; Graphing Data</p>
+    <h1>Graph Builder and Bin-Width Studio</h1>
+    <p class="sub">Choose the right graph for quantitative or categorical data, explore how histogram bin width reveals or hides patterns, and test misleading vertical axes.</p>
+  </div>
+  <nav aria-label="Simulation navigation"><a href="index.html">← All Statistics Simulations</a> <a href="../">Back to Bell and Whisker</a></nav>
+</header>
+
+<main id="main" class="grid3">
+  <section class="card" aria-labelledby="ctrl-h">
+    <h2 id="ctrl-h">1. Dataset &amp; Graph Controls</h2>
+    <div class="field">
+      <label for="dataSel">Dataset</label>
+      <select id="dataSel"></select>
+    </div>
+    <p id="dataDesc" style="font-size:.85rem"></p>
+
+    <fieldset>
+      <legend>Graph Type</legend>
+      <div class="btnrow">
+        <button type="button" id="gHist" aria-pressed="true">Histogram</button>
+        <button type="button" id="gDot" aria-pressed="false" class="secondary">Dotplot</button>
+        <button type="button" id="gBar" aria-pressed="false" class="secondary">Bar Chart</button>
+      </div>
+    </fieldset>
+
+    <div class="field" id="binField">
+      <label for="binSlider">Histogram bin width: <strong id="binVal">5</strong> <span id="binUnit">min</span></label>
+      <input type="range" id="binSlider" min="2" max="20" step="1" value="5">
+      <div class="btnrow">
+        <button type="button" class="secondary" id="binNarrow">Too narrow</button>
+        <button type="button" class="secondary" id="binGood">Balanced</button>
+        <button type="button" class="secondary" id="binWide">Too wide</button>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Vertical Axis Scaling</legend>
+      <label style="display:block;font-weight:700;font-size:.88rem">
+        <input type="checkbox" id="misleadChk"> Start vertical axis above zero (misleading)
+      </label>
+    </fieldset>
+
+    <div id="mismatchBox" class="alert" hidden>
+      <p id="mismatchMsg" style="margin:0 0 .35rem"></p>
+      <button type="button" class="teal" id="fixGraphBtn">Switch to Recommended Graph</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="vis-h">
+    <h2 id="vis-h">2. Live Graph</h2>
+    <svg id="graphSvg" class="chart" viewBox="0 0 640 370" role="img" aria-labelledby="gTitle gDesc">
+      <title id="gTitle">Data distribution graph</title>
+      <desc id="gDesc">Interactive histogram, dotplot, or bar chart of the selected dataset.</desc>
+    </svg>
+    <div id="misleadNote" class="alert" hidden>
+      <strong>Misleading axis active!</strong> Starting the vertical axis above zero exaggerates the visual height differences between bars. Always check the vertical axis baseline.
+    </div>
+    <div id="live" class="live" aria-live="polite">Showing Histogram of Commute Times with bin width 5 minutes.</div>
+  </section>
+
+  <section class="card" aria-labelledby="tbl-h">
+    <h2 id="tbl-h">3. Frequency Table &amp; Summary</h2>
+    <div class="stats" id="statCards"></div>
+    <div class="note"><strong>Classroom prompt:</strong> <span id="promptText"></span></div>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Frequency distribution table">
+      <table>
+        <caption id="tblCap">Frequency table</caption>
+        <thead><tr><th scope="col" id="col1H">Bin</th><th scope="col">Count</th><th scope="col">Rel. Freq.</th><th scope="col">Percent</th></tr></thead>
+        <tbody id="freqBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, text){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(text != null) e.textContent = text;
+  return e;
+}
+
+const DATASETS = [
+  {
+    id:"commute", name:"Commute Times (minutes, n = 40)", type:"quant", unit:"min", isDollar:false,
+    desc:"Quantitative variable with two distinct clusters: nearby walkers/bikers and highway commuters.",
+    values:[7,8,9,9,10,10,11,11,12,12,12,13,13,14,14,15,16,18, 27,28,29,30,30,31,31,32,32,33,33,34,34,35,35,36,37,38,39,40,41,43],
+    minW:2, maxW:20, defW:5, narrowW:2, goodW:5, wideW:18, xMin:5, xMax:45,
+    prompt:"Try bin width 18 vs. bin width 5: which bin width reveals the two commute clusters, and which hides them?"
+  },
+  {
+    id:"quiz", name:"Quiz Scores (points, n = 36)", type:"quant", unit:"pts", isDollar:false,
+    desc:"Left-skewed quantitative variable: most students scored between 78 and 96, with a tail of lower scores.",
+    values:[44,50,55,58,62,66,70,72,75,77,78,79,80,81,82,82,83,84,84,85,86,86,87,88,88,89,90,90,91,92,92,93,94,95,96,98],
+    minW:2, maxW:20, defW:6, narrowW:2, goodW:6, wideW:20, xMin:40, xMax:100,
+    prompt:"How does changing the bin width affect how clearly you see the left skew?"
+  },
+  {
+    id:"spend", name:"Monthly Book & Supply Spending ($, n = 32)", type:"quant", unit:"$", isDollar:true,
+    desc:"Right-skewed quantitative variable in dollars (mean and SD rounded to whole dollars).",
+    values:[12,15,18,20,22,24,25,26,28,30,30,32,34,35,38,40,42,45,48,50,55,60,65,72,80,88,95,110,125,140,165,190],
+    minW:10, maxW:60, defW:25, narrowW:10, goodW:25, wideW:60, xMin:0, xMax:200,
+    prompt:"Compare the histogram and dotplot: which makes the individual high-spending outliers easier to spot?"
+  },
+  {
+    id:"mode", name:"Campus Commute Mode (n = 60)", type:"cat", unit:"", isDollar:false,
+    desc:"Categorical variable recording each student's primary way of getting to campus.",
+    categories:[
+      { label:"Drive Alone", count:27 },
+      { label:"Bus", count:15 },
+      { label:"Bike", count:9 },
+      { label:"Walk", count:6 },
+      { label:"Carpool", count:3 }
+    ],
+    prompt:"Why is a bar chart (with separated bars) appropriate for Commute Mode while a histogram is not?"
+  }
+];
+
+let curData = DATASETS[0];
+let graphType = "hist"; // hist | dot | bar
+let binWidth = 5;
+let mislead = false;
+
+function mean(a){ return a.reduce((s,x)=>s+x,0)/a.length; }
+function sd(a){ const m=mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)); }
+function median(a){ const s=[...a].sort((x,y)=>x-y); const m=Math.floor(s.length/2); return s.length%2 ? s[m] : (s[m-1]+s[m])/2; }
+
+function buildBins(ds, w){
+  const bins = [];
+  let start = ds.xMin;
+  while(start < ds.xMax){
+    const end = start + w;
+    const isLast = end >= ds.xMax;
+    const cnt = ds.values.filter(v => isLast ? (v >= start && v <= end) : (v >= start && v < end)).length;
+    bins.push({ start, end, label: `${start}–${end}`, count: cnt });
+    start = end;
+  }
+  return bins;
+}
+
+function loadDataset(idx){
+  curData = DATASETS[idx];
+  $("dataDesc").textContent = curData.desc;
+  $("promptText").textContent = curData.prompt;
+  if(curData.type === "quant"){
+    graphType = "hist";
+    binWidth = curData.defW;
+    $("binSlider").min = curData.minW;
+    $("binSlider").max = curData.maxW;
+    $("binSlider").value = binWidth;
+    $("binUnit").textContent = curData.unit;
+  } else {
+    graphType = "bar";
+  }
+  render("Loaded " + curData.name + ".");
+}
+
+function render(msg){
+  // Sync graph buttons
+  [["hist","gHist"],["dot","gDot"],["bar","gBar"]].forEach(([t,id]) => {
+    const b = $(id);
+    b.setAttribute("aria-pressed", graphType === t ? "true" : "false");
+    b.className = graphType === t ? "" : "secondary";
+  });
+
+  // Check mismatch
+  const isMismatch = (curData.type === "cat" && graphType !== "bar") || (curData.type === "quant" && graphType === "bar");
+  $("mismatchBox").hidden = !isMismatch;
+  if(isMismatch){
+    $("mismatchMsg").textContent = curData.type === "cat"
+      ? `Mismatch: "${curData.name}" is categorical. A ${graphType === "hist" ? "histogram" : "dotplot"} requires a quantitative numeric axis; use a Bar Chart instead.`
+      : `Mismatch: "${curData.name}" is quantitative. A Bar Chart is designed for separate categories; use a Histogram or Dotplot so the numeric scale is preserved.`;
+  }
+
+  $("binField").hidden = !(curData.type === "quant" && graphType === "hist");
+  $("binVal").textContent = String(binWidth);
+  $("misleadNote").hidden = !mislead || graphType === "dot";
+
+  // Summary stats
+  const sc = $("statCards");
+  sc.innerHTML = "";
+  if(curData.type === "quant"){
+    const m = mean(curData.values), s = sd(curData.values), med = median(curData.values);
+    const fmtM = curData.isDollar ? "$" + Math.round(m) : m.toFixed(1);
+    const fmtS = curData.isDollar ? "$" + Math.round(s) : s.toFixed(1);
+    const fmtMed = curData.isDollar ? "$" + med : String(med);
+    sc.innerHTML = `
+      <div class="stat emph"><span class="k">Mean</span><span class="v">${fmtM}</span></div>
+      <div class="stat"><span class="k">Median</span><span class="v">${fmtMed}</span></div>
+      <div class="stat"><span class="k">Std. Dev.</span><span class="v">${fmtS}</span></div>
+      <div class="stat"><span class="k">Sample n</span><span class="v">${curData.values.length}</span></div>`;
+  } else {
+    const n = curData.categories.reduce((s,c)=>s+c.count,0);
+    const top = curData.categories[0];
+    sc.innerHTML = `
+      <div class="stat emph"><span class="k">Mode</span><span class="v">${top.label}</span></div>
+      <div class="stat"><span class="k">Top Share</span><span class="v">${(top.count/n*100).toFixed(1)}%</span></div>
+      <div class="stat"><span class="k">Categories</span><span class="v">${curData.categories.length}</span></div>
+      <div class="stat"><span class="k">Sample n</span><span class="v">${n}</span></div>`;
+  }
+
+  // Frequency table rows
+  let rows = [];
+  let totalN = 0;
+  if(curData.type === "quant"){
+    $("col1H").textContent = "Interval (" + curData.unit + ")";
+    rows = buildBins(curData, binWidth);
+    totalN = curData.values.length;
+  } else {
+    $("col1H").textContent = "Category";
+    rows = curData.categories.map(c => ({ label:c.label, count:c.count }));
+    totalN = rows.reduce((s,r)=>s+r.count,0);
+  }
+  const tb = $("freqBody");
+  tb.innerHTML = "";
+  rows.forEach(r => {
+    const rf = (r.count / totalN).toFixed(3);
+    const pct = (r.count / totalN * 100).toFixed(1) + "%";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th scope="row">${r.label}</th><td>${r.count}</td><td>${rf}</td><td>${pct}</td>`;
+    tb.appendChild(tr);
+  });
+
+  drawChart(rows, isMismatch);
+  if(msg) $("live").textContent = msg;
+}
+
+function drawChart(rows, isMismatch){
+  const svg = $("graphSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+  const W = 640, H = 370, padL = 62, padR = 24, padT = 34, padB = 64;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  // Title inside SVG
+  const titleTxt = curData.name + " — " + (graphType === "hist" ? "Histogram (bin width " + binWidth + ")" : graphType === "dot" ? "Dotplot" : "Bar Chart");
+  svg.appendChild(el("text", { x:padL, y:20, fill: isMismatch ? "#B71C1C" : "#1F4E79", "font-size":14, "font-weight":700 }, titleTxt));
+
+  // Modern Clean L-axes
+  svg.appendChild(el("line", { x1:padL, y1:padT, x2:padL, y2:padT+plotH, stroke:"#263238", "stroke-width":2 }));
+  svg.appendChild(el("line", { x1:padL, y1:padT+plotH, x2:padL+plotW, y2:padT+plotH, stroke:"#263238", "stroke-width":2 }));
+
+  if(graphType === "dot" && curData.type === "quant"){
+    // Dotplot
+    const xMin = curData.xMin, xMax = curData.xMax;
+    const mapX = v => padL + ((v - xMin) / (xMax - xMin)) * plotW;
+    // Stack counts per value
+    const counts = {};
+    let maxStack = 1;
+    curData.values.forEach(v => { counts[v] = (counts[v]||0) + 1; maxStack = Math.max(maxStack, counts[v]); });
+    const stepY = Math.min(22, (plotH - 20) / Math.max(maxStack, 4));
+    const r = Math.min(7, stepY * 0.42);
+    const seen = {};
+    curData.values.forEach(v => {
+      seen[v] = (seen[v]||0) + 1;
+      const cx = mapX(v);
+      const cy = padT + plotH - 12 - (seen[v] - 1) * stepY;
+      svg.appendChild(el("circle", { cx, cy, r, fill:"#1F4E79", stroke:"#fff", "stroke-width":1 }));
+    });
+    // X ticks
+    const nTicks = 6;
+    for(let i = 0; i <= nTicks; i++){
+      const v = xMin + (i / nTicks) * (xMax - xMin);
+      const x = mapX(v);
+      svg.appendChild(el("line", { x1:x, y1:padT+plotH, x2:x, y2:padT+plotH+6, stroke:"#263238", "stroke-width":1.5 }));
+      svg.appendChild(el("text", { x, y:padT+plotH+22, "text-anchor":"middle", fill:"#263238", "font-size":12 }, String(Math.round(v))));
+    }
+    svg.appendChild(el("text", { x:padL+plotW/2, y:H-12, "text-anchor":"middle", fill:"#263238", "font-size":13, "font-weight":700 }, curData.name));
+    svg.appendChild(el("text", { x:18, y:padT+plotH/2, transform:`rotate(-90 18 ${padT+plotH/2})`, "text-anchor":"middle", fill:"#263238", "font-size":12, "font-weight":700 }, "Count"));
+    $("gDesc").textContent = `Dotplot of ${curData.name} with ${curData.values.length} observations.`;
+    return;
+  }
+
+  // Histogram or Bar Chart (including mismatch preview)
+  const maxC = Math.max(1, ...rows.map(r => r.count));
+  const posCounts = rows.map(r => r.count).filter(c => c > 0);
+  const minPos = posCounts.length ? Math.min(...posCounts) : 0;
+  const yBase = (mislead && maxC > 3) ? Math.max(1, Math.min(minPos - 1, Math.floor(maxC * 0.45))) : 0;
+  const yTop = Math.ceil(maxC * 1.12);
+  const mapY = c => padT + plotH - ((Math.max(c, yBase) - yBase) / (yTop - yBase)) * plotH;
+
+  // Y gridlines & ticks
+  const yTicks = 5;
+  for(let i = 0; i <= yTicks; i++){
+    const val = yBase + (i / yTicks) * (yTop - yBase);
+    const y = padT + plotH - (i / yTicks) * plotH;
+    svg.appendChild(el("line", { x1:padL, y1:y, x2:padL+plotW, y2:y, stroke:"#D8E1E8", "stroke-width":1, "stroke-dasharray":"4,4" }));
+    svg.appendChild(el("text", { x:padL-8, y:y+4, "text-anchor":"end", fill: (mislead && i===0) ? "#B71C1C" : "#263238", "font-size":12, "font-weight":(mislead && i===0)?700:400 }, val.toFixed(val % 1 ? 1 : 0)));
+  }
+  if(mislead && yBase > 0){
+    // Draw explicit axis-break zigzag badge
+    svg.appendChild(el("text", { x:padL+8, y:padT+plotH-8, fill:"#B71C1C", "font-size":11, "font-weight":700 }, "⚠ Baseline truncated at " + yBase + " (not 0)"));
+  }
+
+  const gap = graphType === "bar" ? 14 : 0;
+  const slotW = plotW / rows.length;
+  const barCol = isMismatch ? "#9A5B00" : (graphType === "bar" ? "#00695C" : "#1F4E79");
+
+  rows.forEach((r, i) => {
+    const bw = Math.max(4, slotW - gap);
+    const x = padL + i * slotW + gap / 2;
+    const y = mapY(r.count);
+    const h = Math.max(0, (padT + plotH) - y);
+    if(r.count > yBase){
+      svg.appendChild(el("rect", { x, y, width:bw, height:h, fill:barCol, stroke:"#fff", "stroke-width": graphType==="hist" ? 1.2 : 0, rx: graphType==="bar" ? 3 : 0 }));
+    }
+    if(rows.length <= 14 && r.count > 0){
+      svg.appendChild(el("text", { x:x+bw/2, y:Math.max(padT+12, y-5), "text-anchor":"middle", fill:"#263238", "font-size":11, "font-weight":700 }, String(r.count)));
+    }
+    // X labels (skip some if crowded)
+    const step = rows.length > 10 ? Math.ceil(rows.length / 8) : 1;
+    if(i % step === 0 || i === rows.length - 1){
+      svg.appendChild(el("text", { x:x+bw/2, y:padT+plotH+20, "text-anchor":"middle", fill:"#263238", "font-size": rows.length > 8 ? 10 : 11 }, r.label));
+    }
+  });
+
+  svg.appendChild(el("text", { x:padL+plotW/2, y:H-12, "text-anchor":"middle", fill:"#263238", "font-size":13, "font-weight":700 }, curData.type === "quant" ? curData.name : "Category"));
+  svg.appendChild(el("text", { x:18, y:padT+plotH/2, transform:`rotate(-90 18 ${padT+plotH/2})`, "text-anchor":"middle", fill:"#263238", "font-size":12, "font-weight":700 }, "Count"));
+  $("gDesc").textContent = `${titleTxt}. ${rows.length} ${curData.type==="quant"?"bins":"categories"}, maximum count ${maxC}.${mislead?" Vertical axis truncated above zero.":""}`;
+}
+
+DATASETS.forEach((d, i) => {
+  const o = document.createElement("option");
+  o.value = String(i); o.textContent = d.name;
+  $("dataSel").appendChild(o);
+});
+$("dataSel").addEventListener("change", e => loadDataset(Number(e.target.value)));
+$("gHist").addEventListener("click", () => { graphType = "hist"; render("Switched to Histogram."); });
+$("gDot").addEventListener("click", () => { graphType = "dot"; render("Switched to Dotplot."); });
+$("gBar").addEventListener("click", () => { graphType = "bar"; render("Switched to Bar Chart."); });
+$("binSlider").addEventListener("input", e => { binWidth = Number(e.target.value); render("Bin width set to " + binWidth + " " + curData.unit + "."); });
+$("binNarrow").addEventListener("click", () => { binWidth = curData.narrowW; $("binSlider").value = binWidth; render("Set narrow bin width (" + binWidth + ")."); });
+$("binGood").addEventListener("click", () => { binWidth = curData.goodW; $("binSlider").value = binWidth; render("Set balanced bin width (" + binWidth + ")."); });
+$("binWide").addEventListener("click", () => { binWidth = curData.wideW; $("binSlider").value = binWidth; render("Set wide bin width (" + binWidth + ")."); });
+$("misleadChk").addEventListener("change", e => { mislead = e.target.checked; render(mislead ? "Misleading vertical axis enabled." : "Vertical axis restored to zero."); });
+$("fixGraphBtn").addEventListener("click", () => {
+  graphType = curData.type === "cat" ? "bar" : "hist";
+  render("Switched to recommended " + (graphType === "bar" ? "Bar Chart" : "Histogram") + ".");
+});
+
+loadDataset(0);
+</script>
+</body>
+</html>
