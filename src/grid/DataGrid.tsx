@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-const ROW_H = 32;
 const OVERSCAN = 8;
+
+function defaultDensity(): "comfortable" | "compact" {
+  if (typeof window === "undefined") return "comfortable";
+  const touch = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  return touch ? "comfortable" : "compact";
+}
 
 export interface DataGridProps {
   columns: string[];
@@ -20,6 +25,8 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
   const [draft, setDraft] = useState("");
   const [renameCol, setRenameCol] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [density, setDensity] = useState<"comfortable" | "compact">(defaultDensity);
+  const rowH = density === "comfortable" ? 44 : 32;
 
   const rowCount = Math.max(rows.length, 1);
   const colCount = Math.max(columns.length, 1);
@@ -33,17 +40,17 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
     return () => ro.disconnect();
   }, []);
 
-  const start = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
-  const visible = Math.ceil(viewH / ROW_H) + OVERSCAN * 2;
+  const start = Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN);
+  const visible = Math.ceil(viewH / rowH) + OVERSCAN * 2;
   const end = Math.min(rowCount, start + visible);
 
   const ensureVisible = useCallback((r: number) => {
     const el = scrollerRef.current;
     if (!el) return;
-    const top = r * ROW_H;
+    const top = r * rowH;
     if (top < el.scrollTop) el.scrollTop = top;
-    else if (top + ROW_H > el.scrollTop + el.clientHeight) el.scrollTop = top + ROW_H - el.clientHeight;
-  }, []);
+    else if (top + rowH > el.scrollTop + el.clientHeight) el.scrollTop = top + rowH - el.clientHeight;
+  }, [rowH]);
 
   const move = (r: number, c: number) => {
     const nr = Math.max(0, Math.min(rowCount - 1, r));
@@ -193,6 +200,18 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
         >
           Rename column
         </button>
+        <button
+          type="button"
+          className="secondary"
+          aria-pressed={density === "comfortable"}
+          onClick={() => {
+            const next = density === "comfortable" ? "compact" : "comfortable";
+            setDensity(next);
+            onAnnounce(next === "comfortable" ? "Grid density: comfortable, 44 pixel rows." : "Grid density: compact.");
+          }}
+        >
+          {density === "comfortable" ? "Use compact rows" : "Use comfortable rows"}
+        </button>
       </div>
       {renameCol !== null && (
         <form
@@ -217,6 +236,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
       <div
         ref={scrollerRef}
         className="grid-scroll"
+        data-density={density}
         role="region"
         aria-label={`${caption}. Use arrow keys to move, Enter to edit, and paste to insert values.`}
         tabIndex={0}
@@ -240,14 +260,14 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
               </div>
             ))}
           </div>
-          <div className="grid-spacer" style={{ height: rowCount * ROW_H }}>
+          <div className="grid-spacer" style={{ height: rowCount * rowH }}>
             {visibleRows.map((r) => (
               <div
                 key={r}
                 role="row"
                 aria-rowindex={r + 2}
                 className="grid-row"
-                style={{ transform: `translateY(${r * ROW_H}px)` }}
+                style={{ transform: `translateY(${r * rowH}px)` }}
               >
                 <div role="rowheader" aria-colindex={1} className="grid-cell rowhead">{r + 1}</div>
                 {columns.map((col, c) => {

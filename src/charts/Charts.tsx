@@ -39,7 +39,7 @@ export function ticksInside(min: number, max: number, count = 5): number[] {
   return ticks;
 }
 
-function ChartFrame(props: {
+export function ChartFrame(props: {
   title: string;
   desc: string;
   alt: string;
@@ -327,7 +327,6 @@ export function DotplotChart(props: { column: string; values: number[] }) {
 }
 
 const BAR_COLORS = [NAVY, TEAL, AMBER, "#B71C1C", "#52616B"];
-const PIE_PATTERNS = ["solid", "hatch", "dots", "cross", "dash"];
 
 export function BarChart(props: { column: string; labels: string[]; counts: number[] }) {
   const max = Math.max(1, ...props.counts);
@@ -377,7 +376,67 @@ export function BarChart(props: { column: string; labels: string[]; counts: numb
   );
 }
 
+const PIE_PATTERNS = ["hatch", "dots", "cross", "dash", "grid", "diag", "rings", "solid"] as const;
+
+function piePattern(kind: (typeof PIE_PATTERNS)[number], id: string) {
+  if (kind === "solid") {
+    return (
+      <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
+        <rect width="8" height="8" fill="#ffffff" fillOpacity="0.18" />
+      </pattern>
+    );
+  }
+  if (kind === "dots") {
+    return (
+      <pattern id={id} width="7" height="7" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.3" fill="#fff" />
+      </pattern>
+    );
+  }
+  if (kind === "cross") {
+    return (
+      <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
+        <path d="M0 4 H8 M4 0 V8" stroke="#fff" strokeWidth="1.2" />
+      </pattern>
+    );
+  }
+  if (kind === "dash") {
+    return (
+      <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
+        <path d="M0 2 H5 M3 6 H8" stroke="#fff" strokeWidth="1.3" />
+      </pattern>
+    );
+  }
+  if (kind === "grid") {
+    return (
+      <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
+        <path d="M0 0 H6 V6" fill="none" stroke="#fff" strokeWidth="1" />
+      </pattern>
+    );
+  }
+  if (kind === "diag") {
+    return (
+      <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
+        <path d="M0 0 L6 6" stroke="#fff" strokeWidth="1.4" />
+      </pattern>
+    );
+  }
+  if (kind === "rings") {
+    return (
+      <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
+        <circle cx="4" cy="4" r="2.4" fill="none" stroke="#fff" strokeWidth="1.1" />
+      </pattern>
+    );
+  }
+  return (
+    <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 6 L6 0" stroke="#fff" strokeWidth="1.4" />
+    </pattern>
+  );
+}
+
 export function PieChart(props: { column: string; labels: string[]; counts: number[] }) {
+  const uid = useId().replace(/:/g, "");
   const total = props.counts.reduce((s, v) => s + v, 0) || 1;
   const cx = 230;
   const cy = 186;
@@ -409,34 +468,26 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
       }}
     >
       <defs>
-        <pattern id="pie-hatch" width="6" height="6" patternUnits="userSpaceOnUse">
-          <path d="M0 6 L6 0" stroke="#fff" strokeWidth="1.4" />
-        </pattern>
-        <pattern id="pie-dots" width="6" height="6" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1.2" fill="#fff" />
-        </pattern>
+        {props.labels.map((_, i) => piePattern(PIE_PATTERNS[i % PIE_PATTERNS.length], `${uid}-pie-${i}`))}
       </defs>
       {slices.map((s) => (
-        <path
-          key={s.lab}
-          data-plot-mark="slice"
-          d={s.path}
-          fill={BAR_COLORS[s.i % BAR_COLORS.length]}
-          stroke="#fff"
-          strokeWidth={2}
-        />
+        <g key={s.lab}>
+          <path
+            data-plot-mark="slice"
+            data-pattern={PIE_PATTERNS[s.i % PIE_PATTERNS.length]}
+            d={s.path}
+            fill={BAR_COLORS[s.i % BAR_COLORS.length]}
+            stroke="#fff"
+            strokeWidth={2}
+          />
+          <path d={s.path} fill={`url(#${uid}-pie-${s.i})`} opacity={0.7} />
+        </g>
       ))}
-      {slices.map((s) =>
-        PIE_PATTERNS[s.i % PIE_PATTERNS.length] === "hatch" ? (
-          <path key={`${s.lab}-p`} d={s.path} fill="url(#pie-hatch)" opacity={0.45} />
-        ) : PIE_PATTERNS[s.i % PIE_PATTERNS.length] === "dots" ? (
-          <path key={`${s.lab}-p`} d={s.path} fill="url(#pie-dots)" opacity={0.55} />
-        ) : null,
-      )}
       <g transform="translate(400 78)">
         {props.labels.map((lab, i) => (
           <g key={lab} transform={`translate(0 ${i * 24})`}>
-            <rect width={14} height={14} fill={BAR_COLORS[i % BAR_COLORS.length]} stroke={SLATE} />
+            <rect data-legend-swatch={PIE_PATTERNS[i % PIE_PATTERNS.length]} width={14} height={14} fill={BAR_COLORS[i % BAR_COLORS.length]} stroke={SLATE} />
+            <rect width={14} height={14} fill={`url(#${uid}-pie-${i})`} stroke={SLATE} />
             <text x={20} y={12} fontSize={12} fill={SLATE}>{`${lab} (${((props.counts[i] / total) * 100).toFixed(1)}%)`}</text>
           </g>
         ))}
