@@ -17,6 +17,8 @@ test("normal calculator, stem plot, hub, and presentation mode pass axe", async 
   await page.getByRole("button", { name: "Simulate", exact: true }).click();
   await page.getByRole("menuitem", { name: "Simulations Hub" }).click();
   await expect(page.getByRole("link", { name: "Central Limit Theorem" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Law of Large Numbers" })).toBeVisible();
+  await expect(page.getByText(/file not included/)).toHaveCount(0);
   await expectNoAxeViolations(page, "simulations hub");
 
   await page.goto("/?present=1");

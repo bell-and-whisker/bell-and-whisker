@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variable Sorter and Question Builder — Introduction to Statistics</title>
+<style>
+:root{
+  --navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;
+  --slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4;--grid:#D0DAE0;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.45;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:30;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:.75rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+header.site .head-text{min-width:0;flex:1 1 260px}
+header.site .eyebrow{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+header.site h1{margin:.1rem 0 .2rem;font-size:1.35rem;line-height:1.2}
+header.site .sub{margin:0;font-size:.9rem;color:#EEF5FB}
+header.site nav{flex:none}
+header.site nav a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .75rem;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.08)}
+header.site nav a:hover{background:rgba(255,255,255,.2)}
+main{max-width:1360px;margin:0 auto;padding:.75rem;display:grid;grid-template-columns:1fr;gap:.75rem}
+@media (min-width:1000px){
+  main.grid3{grid-template-columns:minmax(255px,295px) minmax(0,1fr) minmax(275px,325px);align-items:start}
+}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.85rem .95rem;min-width:0}
+h2{color:var(--navy);margin:0 0 .5rem;font-size:1.12rem;line-height:1.25}
+h3{color:var(--teal);margin:.65rem 0 .35rem;font-size:.98rem;line-height:1.25}
+p{margin:.35rem 0}
+button,select,input[type=number],input[type=range],input[type=text]{font:inherit;max-width:100%}
+button{min-height:44px;padding:.38rem .75rem;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer;line-height:1.2}
+button.secondary{background:#fff;color:var(--navy)}
+button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+button.warn{background:#fff;color:var(--crimson);border-color:var(--crimson)}
+button.active-tab,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{background:#E0E4E8;border-color:#5B6B73;color:#3E4C54;cursor:not-allowed;filter:none}
+select,input[type=number],input[type=text]{min-height:44px;padding:.3rem .5rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--slate);width:100%}
+input[type=range]{min-height:40px;accent-color:var(--navy);width:100%}
+input[type=radio],input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--navy);vertical-align:middle;margin-right:.3rem}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.field{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.55rem;min-width:0}
+.field label,legend{font-weight:700;font-size:.9rem;color:var(--slate)}
+fieldset{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .65rem .55rem;margin:0 0 .55rem;min-width:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
+.btnrow button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.45rem;margin:.45rem 0}
+.stat{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .55rem;background:#F8FBFD;min-width:0}
+.stat .k{display:block;font-size:.8rem;color:var(--slate)}
+.stat .v{display:block;font-size:1.15rem;font-weight:800;color:var(--navy);word-break:break-word}
+.stat.emph{border-color:var(--teal);border-width:3px}
+.stat.emph .v{color:var(--teal)}
+.stat.warn-stat{border-color:var(--crimson);background:#FFF5F5}
+.stat.warn-stat .v{color:var(--crimson)}
+.note{border-left:5px solid var(--amber);background:#FFF8EE;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.alert{border-left:5px solid var(--crimson);background:#FFF3F3;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;color:#5A0E0E}
+.live{border-left:5px solid var(--teal);background:#F1FAF8;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;min-height:2.2rem}
+.live::before{content:"Status: ";font-weight:700}
+.tablewrap{overflow-x:auto;margin:.4rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.84rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.25rem;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid #D0DAE0;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem .85rem;list-style:none;padding:0;margin:.35rem 0;font-size:.84rem}
+.legend li{display:flex;align-items:center;gap:.35rem}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--slate);flex:none}
+.badge{display:inline-block;padding:.15rem .45rem;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.badge.ok{color:var(--teal);background:#E8F6F3}
+.badge.bad{color:var(--crimson);background:#FDECEC}
+.badge.info{color:var(--navy);background:#EBF2F8}
+footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy);margin-top:.6rem;background:#fff;font-size:.86rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:1000px){
+  button,select,input[type=number],input[type=text]{min-height:36px;font-size:.88rem}
+  header.site h1{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.deck-card{border:3px solid var(--navy);border-radius:10px;background:#F8FBFD;padding:.9rem;margin:.5rem 0;text-align:center}
+.deck-card .card-title{font-size:1.2rem;font-weight:800;color:var(--navy);margin:.15rem 0}
+.deck-card .card-ex{font-size:.9rem;color:var(--slate);margin:.2rem 0}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin:.55rem 0}
+@media (max-width:480px){.bins{grid-template-columns:1fr}}
+.bin{border:2px dashed var(--line);border-radius:10px;padding:.55rem;background:#FAFBFD;min-height:110px}
+.bin h3{margin:0 0 .35rem;font-size:.92rem;display:flex;justify-content:space-between;align-items:center}
+.chip-list{display:flex;flex-wrap:wrap;gap:.3rem}
+.chip{font-size:.78rem;padding:.2rem .45rem;border-radius:6px;border:1px solid var(--navy);background:#EBF2F8;color:var(--navy);font-weight:700;cursor:pointer;min-height:30px}
+.chip.cat{border-color:var(--teal);background:#E8F6F3;color:var(--teal)}
+.summary-list{list-style:none;padding:0;margin:.35rem 0}
+.summary-list li{display:flex;justify-content:space-between;align-items:center;padding:.3rem .5rem;border-bottom:1px solid #D8E1E8;font-size:.86rem}
+.choice-btn{width:100%;text-align:left;margin:.25rem 0}
+header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
+header.site nav a{max-width:100%;white-space:normal}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <div class="head-text">
+    <p class="eyebrow">Introduction to Statistics · Types of Data</p>
+    <h1>Variable Sorter and Question Builder</h1>
+    <p class="sub">Sort campus survey variables into Categorical or Quantitative, see which statistical summaries are valid, and identify observational units.</p>
+  </div>
+  <nav aria-label="Simulation navigation"><a href="index.html">← All Statistics Simulations</a> <a href="../">Back to Bell and Whisker</a></nav>
+</header>
+
+<main id="main" class="grid3">
+  <section class="card" aria-labelledby="mode-h">
+    <h2 id="mode-h">1. Activity Mode</h2>
+    <div class="btnrow" role="group" aria-label="Activity mode selector">
+      <button type="button" id="modeSortBtn" aria-pressed="true">Sort Variables</button>
+      <button type="button" id="modeUnitBtn" aria-pressed="false" class="secondary">Observational Units</button>
+    </div>
+
+    <div id="sortControls">
+      <p style="font-size:.86rem">Classify each campus survey card below. Use the buttons or press <strong>Left Arrow</strong> (Categorical) / <strong>Right Arrow</strong> (Quantitative).</p>
+      <div class="deck-card" id="activeCardBox" tabindex="0" aria-label="Active variable card. Press Left Arrow for Categorical or Right Arrow for Quantitative.">
+        <span class="badge info" id="cardCounter">Card 1 of 12</span>
+        <div class="card-title" id="cardName">Academic Major</div>
+        <div class="card-ex" id="cardSample">Example values: Biology, Business, Psychology</div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="teal" id="btnCat">← Categorical</button>
+        <button type="button" id="btnQuant">Quantitative →</button>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="btnSkip">Next Card</button>
+        <button type="button" class="warn" id="btnResetSort">Reset Deck</button>
+      </div>
+    </div>
+
+    <div id="unitControls" hidden>
+      <p style="font-size:.86rem">Read the study scenario and identify the <strong>observational unit</strong> (who or what each row in the data table represents).</p>
+      <div class="deck-card" style="text-align:left">
+        <span class="badge info" id="scenCounter">Scenario 1 of 6</span>
+        <p id="scenText" style="font-weight:700;color:var(--navy);margin:.35rem 0"></p>
+      </div>
+      <div id="scenChoices" role="group" aria-label="Observational unit choices"></div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="btnNextScen">Next Scenario</button>
+        <button type="button" class="warn" id="btnResetScen">Reset Scenarios</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="mid-h">
+    <h2 id="mid-h">2. Sorting Bins &amp; Visual Preview</h2>
+    <div class="bins">
+      <div class="bin" aria-labelledby="catBinH">
+        <h3 id="catBinH">Categorical <span class="badge ok" id="catCount">0</span></h3>
+        <div id="catChips" class="chip-list"></div>
+      </div>
+      <div class="bin" aria-labelledby="quantBinH">
+        <h3 id="quantBinH">Quantitative <span class="badge info" id="quantCount">0</span></h3>
+        <div id="quantChips" class="chip-list"></div>
+      </div>
+    </div>
+
+    <svg id="previewSvg" class="chart" viewBox="0 0 600 220" role="img" aria-labelledby="prevTitle prevDesc">
+      <title id="prevTitle">Variable type progress and valid graph preview</title>
+      <desc id="prevDesc">Shows how many cards have been sorted into Categorical and Quantitative bins and previews a matching graph type.</desc>
+    </svg>
+
+    <div id="live" class="live" aria-live="polite">Sort the first card: Academic Major. Is it Categorical or Quantitative?</div>
+  </section>
+
+  <section class="card" aria-labelledby="right-h">
+    <h2 id="right-h">3. What Can I Compute?</h2>
+    <div class="stats">
+      <div class="stat emph"><span class="k">Score</span><span class="v" id="statScore">0 / 0</span></div>
+      <div class="stat"><span class="k">Accuracy</span><span class="v" id="statAcc">—</span></div>
+    </div>
+    <p style="font-size:.85rem">Active variable: <strong id="inspectName">Select or sort a variable</strong> (<span id="inspectType">—</span>)</p>
+    <ul class="summary-list" id="validList"></ul>
+    <div class="note"><strong>Key idea:</strong> Numbers like ZIP codes or student IDs are <em>categorical</em> labels because averaging them is meaningless.</div>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, text){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(text != null) e.textContent = text;
+  return e;
+}
+
+const CARDS = [
+  { id:"major", name:"Academic Major", sample:"Biology, Business, Nursing, Art", type:"cat", why:"Majors are named categories; you count frequencies and compute proportions, not averages." },
+  { id:"units", name:"Units Enrolled", sample:"6, 12, 15, 18 units", type:"quant", why:"Units enrolled is a numeric measurement where differences and averages (mean units) make sense." },
+  { id:"commute", name:"Commute Mode", sample:"Drive alone, Bus, Bike, Walk", type:"cat", why:"Commute mode places each student into a distinct category." },
+  { id:"hours", name:"Weekly Hours Worked", sample:"0, 12, 20, 35 hours", type:"quant", why:"Hours worked is a quantitative measurement with meaningful units and averages." },
+  { id:"zip", name:"Home ZIP Code", sample:"93003, 93010, 93030", type:"cat", why:"Trap! ZIP codes use digits, but they are geographic labels — an 'average ZIP code' is meaningless." },
+  { id:"books", name:"Textbook Spending ($)", sample:"$45, $120, $210, $0", type:"quant", why:"Dollar spending is quantitative; you can compute a mean, median, or IQR." },
+  { id:"standing", name:"Class Standing", sample:"First-year, Sophomore, Returning", type:"cat", why:"Class standing is an ordered category, not a numeric measurement." },
+  { id:"sleep", name:"Sleep Last Night (hours)", sample:"5.5, 7.0, 8.2, 6.5 hours", type:"quant", why:"Sleep duration is a continuous quantitative measurement." },
+  { id:"permit", name:"Has Parking Permit", sample:"Yes, No", type:"cat", why:"A Yes/No indicator is a binary categorical variable summarized by a proportion p̂." },
+  { id:"dist", name:"Commute Distance (miles)", sample:"1.4, 6.2, 14.8, 22.0 miles", type:"quant", why:"Distance in miles is quantitative; differences and ratios are meaningful." },
+  { id:"sid", name:"Student ID Number", sample:"90041283, 90058911", type:"cat", why:"Trap! An ID number uniquely identifies a person — it is a categorical label, not a quantity." },
+  { id:"coffee", name:"Coffee Cups per Week", sample:"0, 3, 7, 14 cups", type:"quant", why:"Count of cups per week is a discrete quantitative variable." }
+];
+
+const SCENARIOS = [
+  { text:"A college registrar records the graduation status and cumulative GPA of 240 transfer students.", choices:["An individual transfer student","A college registrar","The cumulative GPA","All 240 students combined"], ans:0, why:"Each row in the data table corresponds to one individual transfer student; GPA and graduation status are variables measured on each student." },
+  { text:"A campus dining hall weighs leftover food waste (in kilograms) and records the day of the week across 30 randomly chosen weekdays.", choices:["One kilogram of food","A single weekday at the dining hall","The dining hall menu","Total waste over 30 days"], ans:1, why:"Each observation is one weekday; food waste (quantitative) and day of the week (categorical) are measured for each weekday." },
+  { text:"An agricultural researcher measures the sugar content (Brix) and berry weight (grams) of 60 strawberries harvested from two coastal farms.", choices:["One coastal farm","Berry weight in grams","An individual strawberry","The researcher"], ans:2, why:"Measurements are taken on each individual strawberry, so one strawberry is the observational unit." },
+  { text:"A transit analyst records the on-time status (Yes/No) and passenger count for 50 campus shuttle trips.", choices:["One passenger","One campus shuttle trip","The transit analyst","50 shuttle trips combined"], ans:1, why:"Each row records on-time status and passenger count for one shuttle trip." },
+  { text:"A housing office surveys 85 local apartment listings and records monthly rent ($), number of bedrooms, and whether pets are allowed.", choices:["One apartment listing","Monthly rent in dollars","A tenant with a pet","The housing office"], ans:0, why:"Each row is one apartment listing, with rent, bedrooms, and pet policy as its variables." },
+  { text:"A fitness instructor tracks resting heart rate and weekly study hours for 42 students enrolled in an introductory course.", choices:["Resting heart rate","The introductory course","An individual student","One study hour"], ans:2, why:"Each individual student is measured on two quantitative variables (heart rate and study hours)." }
+];
+
+const SUMMARIES = [
+  { name:"Counts & Percentages (1 decimal)", cat:true, quant:false },
+  { name:"Sample Proportion p̂ (3 decimals)", cat:true, quant:false },
+  { name:"Bar Chart / Mosaic Plot", cat:true, quant:false },
+  { name:"Mean & Standard Deviation", cat:false, quant:true },
+  { name:"Median & Interquartile Range (IQR)", cat:false, quant:true },
+  { name:"Histogram / Dotplot / Boxplot", cat:false, quant:true }
+];
+
+let mode = "sort";
+let remaining = CARDS.map((_, i) => i);
+let sortedCat = [];
+let sortedQuant = [];
+let score = 0, attempted = 0;
+let activeInspect = null;
+let scenIdx = 0, scenAnswered = false;
+
+function updateScore(){
+  $("statScore").textContent = score + " / " + attempted;
+  $("statAcc").textContent = attempted ? (score / attempted * 100).toFixed(1) + "%" : "—";
+}
+
+function renderValidPanel(card){
+  activeInspect = card;
+  const ul = $("validList");
+  ul.innerHTML = "";
+  if(!card){
+    $("inspectName").textContent = "Sort or click a variable";
+    $("inspectType").textContent = "—";
+    SUMMARIES.forEach(s => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span>${s.name}</span><span class="badge info">Pending</span>`;
+      ul.appendChild(li);
+    });
+    return;
+  }
+  $("inspectName").textContent = card.name;
+  $("inspectType").textContent = card.type === "cat" ? "Categorical" : "Quantitative";
+  SUMMARIES.forEach(s => {
+    const ok = card.type === "cat" ? s.cat : s.quant;
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${s.name}</span><span class="badge ${ok ? "ok" : "bad"}">${ok ? "✓ Valid" : "✕ Not valid"}</span>`;
+    ul.appendChild(li);
+  });
+}
+
+function drawPreview(){
+  const svg = $("previewSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+
+  // Left half: sorting progress horizontal bars (Modern Clean)
+  svg.appendChild(el("text", { x:18, y:24, fill:"#1F4E79", "font-size":13, "font-weight":700 }, "Cards Sorted"));
+  const totalCat = CARDS.filter(c => c.type === "cat").length;
+  const totalQuant = CARDS.filter(c => c.type === "quant").length;
+  const bars = [
+    { lbl:"Categorical", n:sortedCat.length, max:totalCat, col:"#00695C", y:45 },
+    { lbl:"Quantitative", n:sortedQuant.length, max:totalQuant, col:"#1F4E79", y:92 }
+  ];
+  svg.appendChild(el("line", { x1:105, y1:35, x2:105, y2:135, stroke:"#263238", "stroke-width":2 }));
+  bars.forEach(b => {
+    svg.appendChild(el("text", { x:98, y:b.y+18, "text-anchor":"end", fill:"#263238", "font-size":12, "font-weight":700 }, b.lbl));
+    svg.appendChild(el("rect", { x:105, y:b.y, width:150, height:26, fill:"#E8EEF4", rx:3 }));
+    const w = (b.n / b.max) * 150;
+    svg.appendChild(el("rect", { x:105, y:b.y, width:w, height:26, fill:b.col, rx:3 }));
+    svg.appendChild(el("text", { x:112 + w, y:b.y+18, fill:"#263238", "font-size":12, "font-weight":700 }, b.n + "/" + b.max));
+  });
+
+  // Right half: matching graph preview for inspected variable
+  svg.appendChild(el("line", { x1:305, y1:18, x2:305, y2:202, stroke:"#D0DAE0", "stroke-width":1.5, "stroke-dasharray":"4,4" }));
+  const t = activeInspect ? activeInspect.type : "none";
+  svg.appendChild(el("text", { x:325, y:24, fill:"#1F4E79", "font-size":13, "font-weight":700 },
+    t === "cat" ? "Matching Graph: Bar Chart" : t === "quant" ? "Matching Graph: Histogram" : "Graph Preview (sort a card)"));
+  // Modern Clean L-axes
+  svg.appendChild(el("line", { x1:340, y1:42, x2:340, y2:175, stroke:"#263238", "stroke-width":2 }));
+  svg.appendChild(el("line", { x1:340, y1:175, x2:575, y2:175, stroke:"#263238", "stroke-width":2 }));
+
+  if(t === "cat"){
+    const hs = [105, 72, 48, 30];
+    const lbls = ["A", "B", "C", "D"];
+    hs.forEach((h, i) => {
+      const x = 358 + i * 52;
+      svg.appendChild(el("rect", { x, y:175-h, width:34, height:h, fill:"#00695C", rx:2 }));
+      svg.appendChild(el("text", { x:x+17, y:192, "text-anchor":"middle", fill:"#263238", "font-size":11 }, lbls[i]));
+    });
+    svg.appendChild(el("text", { x:458, y:210, "text-anchor":"middle", fill:"#5B6B73", "font-size":11 }, "Separated bars for distinct categories"));
+  } else if(t === "quant"){
+    const hs = [28, 62, 108, 86, 44, 20];
+    hs.forEach((h, i) => {
+      const x = 352 + i * 34;
+      svg.appendChild(el("rect", { x, y:175-h, width:34, height:h, fill:"#1F4E79", stroke:"#fff", "stroke-width":1.5 }));
+    });
+    svg.appendChild(el("text", { x:455, y:192, "text-anchor":"middle", fill:"#263238", "font-size":11 }, "Continuous numeric scale"));
+    svg.appendChild(el("text", { x:455, y:210, "text-anchor":"middle", fill:"#5B6B73", "font-size":11 }, "Touching bars show numeric intervals"));
+  } else {
+    svg.appendChild(el("text", { x:458, y:112, "text-anchor":"middle", fill:"#5B6B73", "font-size":12 }, "Sort a variable to preview its graph"));
+  }
+  $("prevDesc").textContent = `Sorted ${sortedCat.length} categorical and ${sortedQuant.length} quantitative variables.`;
+}
+
+function renderSort(){
+  $("catCount").textContent = String(sortedCat.length);
+  $("quantCount").textContent = String(sortedQuant.length);
+  const cc = $("catChips"); cc.innerHTML = "";
+  sortedCat.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip cat"; b.textContent = c.name;
+    b.addEventListener("click", () => { renderValidPanel(c); drawPreview(); $("live").textContent = "Inspecting " + c.name + " (Categorical): " + c.why; });
+    cc.appendChild(b);
+  });
+  const qc = $("quantChips"); qc.innerHTML = "";
+  sortedQuant.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = c.name;
+    b.addEventListener("click", () => { renderValidPanel(c); drawPreview(); $("live").textContent = "Inspecting " + c.name + " (Quantitative): " + c.why; });
+    qc.appendChild(b);
+  });
+
+  if(remaining.length === 0){
+    $("cardCounter").textContent = "All 12 cards sorted!";
+    $("cardName").textContent = "Deck Complete ✓";
+    $("cardSample").textContent = "Click any sorted chip to inspect its valid summaries, or switch to Observational Units.";
+    $("btnCat").disabled = true; $("btnQuant").disabled = true; $("btnSkip").disabled = true;
+  } else {
+    const card = CARDS[remaining[0]];
+    $("cardCounter").textContent = `Card ${CARDS.length - remaining.length + 1} of ${CARDS.length}`;
+    $("cardName").textContent = card.name;
+    $("cardSample").textContent = "Example values: " + card.sample;
+    $("btnCat").disabled = false; $("btnQuant").disabled = false; $("btnSkip").disabled = remaining.length <= 1;
+  }
+  updateScore();
+  drawPreview();
+}
+
+function classify(choice){
+  if(remaining.length === 0) return;
+  const idx = remaining[0];
+  const card = CARDS[idx];
+  attempted++;
+  const ok = card.type === choice;
+  if(ok){
+    score++;
+    remaining.shift();
+    if(card.type === "cat") sortedCat.push(card); else sortedQuant.push(card);
+    renderValidPanel(card);
+    renderSort();
+    $("live").textContent = `Correct! "${card.name}" is ${card.type === "cat" ? "Categorical" : "Quantitative"}. ${card.why}`;
+  } else {
+    renderValidPanel(card);
+    updateScore();
+    drawPreview();
+    $("live").textContent = `Not quite — "${card.name}" is ${card.type === "cat" ? "Categorical" : "Quantitative"}, not ${choice === "cat" ? "Categorical" : "Quantitative"}. ${card.why}`;
+  }
+}
+
+function renderScenario(){
+  const sc = SCENARIOS[scenIdx];
+  scenAnswered = false;
+  $("scenCounter").textContent = `Scenario ${scenIdx + 1} of ${SCENARIOS.length}`;
+  $("scenText").textContent = sc.text;
+  const box = $("scenChoices");
+  box.innerHTML = "";
+  sc.choices.forEach((ch, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "secondary choice-btn";
+    b.textContent = String.fromCharCode(65 + i) + ". " + ch;
+    b.addEventListener("click", () => {
+      if(scenAnswered) return;
+      scenAnswered = true;
+      attempted++;
+      const ok = i === sc.ans;
+      if(ok) score++;
+      b.className = ok ? "teal choice-btn" : "warn choice-btn";
+      updateScore();
+      $("live").textContent = (ok ? "Correct! " : "Not quite. ") + sc.why;
+    });
+    box.appendChild(b);
+  });
+}
+
+function setMode(m){
+  mode = m;
+  $("modeSortBtn").setAttribute("aria-pressed", m === "sort" ? "true" : "false");
+  $("modeUnitBtn").setAttribute("aria-pressed", m === "unit" ? "true" : "false");
+  $("modeSortBtn").className = m === "sort" ? "" : "secondary";
+  $("modeUnitBtn").className = m === "unit" ? "" : "secondary";
+  $("sortControls").hidden = m !== "sort";
+  $("unitControls").hidden = m !== "unit";
+  if(m === "unit"){ renderScenario(); $("live").textContent = "Switched to Observational Units mode. Choose the observational unit for Scenario " + (scenIdx + 1) + "."; }
+  else { $("live").textContent = "Switched to Variable Sorter mode."; }
+}
+
+$("modeSortBtn").addEventListener("click", () => setMode("sort"));
+$("modeUnitBtn").addEventListener("click", () => setMode("unit"));
+$("btnCat").addEventListener("click", () => classify("cat"));
+$("btnQuant").addEventListener("click", () => classify("quant"));
+$("btnSkip").addEventListener("click", () => {
+  if(remaining.length > 1){ remaining.push(remaining.shift()); renderSort(); $("live").textContent = "Skipped to " + CARDS[remaining[0]].name + "."; }
+});
+$("btnResetSort").addEventListener("click", () => {
+  remaining = CARDS.map((_, i) => i); sortedCat = []; sortedQuant = []; score = 0; attempted = 0;
+  renderValidPanel(null); renderSort(); $("live").textContent = "Deck reset. Ready to sort all 12 variables.";
+});
+$("activeCardBox").addEventListener("keydown", e => {
+  if(e.key === "ArrowLeft"){ e.preventDefault(); classify("cat"); }
+  else if(e.key === "ArrowRight"){ e.preventDefault(); classify("quant"); }
+});
+$("btnNextScen").addEventListener("click", () => {
+  scenIdx = (scenIdx + 1) % SCENARIOS.length;
+  renderScenario();
+  $("live").textContent = "Loaded Scenario " + (scenIdx + 1) + ".";
+});
+$("btnResetScen").addEventListener("click", () => {
+  scenIdx = 0; score = 0; attempted = 0; updateScore(); renderScenario();
+  $("live").textContent = "Scenarios reset.";
+});
+
+renderValidPanel(null);
+renderSort();
+</script>
+</body>
+</html>

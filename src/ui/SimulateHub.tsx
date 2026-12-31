@@ -14,24 +14,14 @@ const SIMS = [
   { file: "13-anova-between-within-variation.html", title: "Between vs. Within Variation", topic: "ANOVA" },
 ];
 
-const BUNDLED = new Set([
-  "03-central-limit-theorem.html",
-  "06-correlation-and-outliers.html",
-  "09-graph-builder-bin-width.html",
-]);
-
 export function SimulateHub() {
   return (
     <div>
-      <p>These simulations run from this site. No outside host is used. Three simulation files were included with the course materials; the other ten are listed so the hub matches the course set, and each missing file is marked.</p>
+      <p>All 13 course simulations run from this site. Each page links back to Bell and Whisker. No outside host is used.</p>
       <ul className="dataset-list">
         {SIMS.map((sim) => (
           <li key={sim.file}>
-            {BUNDLED.has(sim.file) ? (
-              <a href={`./simulations/${sim.file}`}>{sim.title}</a>
-            ) : (
-              <span>{sim.title} — file not included in this build</span>
-            )}
+            <a href={`./simulations/${sim.file}`}>{sim.title}</a>
             <span className="meta-line"> {sim.topic}</span>
           </li>
         ))}
