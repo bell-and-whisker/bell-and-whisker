@@ -34,7 +34,7 @@ import { TransformPanel } from "./ui/TransformPanel";
 import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "./charts/MoreCharts";
 import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
-import { decodeShareState, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace } from "./workspace/persist";
+import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace, storageAvailable } from "./workspace/persist";
 import { assetUrl } from "./base-url";
 
 interface ManifestEntry {
@@ -105,6 +105,7 @@ export function App() {
   const [gridCollapsed, setGridCollapsed] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
+  const [exportFallback, setExportFallback] = useState<{ name: string; text: string; message: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const projectRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
@@ -113,6 +114,19 @@ export function App() {
   const loadStarted = useRef(performance.now());
 
   const announce = (message: string) => setStatus(message);
+  const saveExport = async (name: string, text: string, mime: string, ok: string, cancelled: string) => {
+    try {
+      await saveTextFile(name, text, mime);
+      announce(ok);
+    } catch (err) {
+      if (err instanceof DownloadBlockedError) {
+        setExportFallback({ name: err.fileName, text: err.text, message: err.message });
+        announce(err.message);
+        return;
+      }
+      announce(cancelled);
+    }
+  };
   const restoreFocus = () => {
     const target = dialogReturnFocus.current;
     requestAnimationFrame(() => target?.focus());
@@ -185,6 +199,9 @@ export function App() {
         announce(`Restored the auto-saved workspace: ${saved.rows.length} rows.`);
       }).catch(() => undefined);
     }
+    void storageAvailable().then((ok) => {
+      if (!ok) announce("Auto-save is unavailable in this browser or embedded page. The app still works. Open Bell and Whisker in a new tab if you need the browser to remember this workspace.");
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest.length]);
 
@@ -341,18 +358,12 @@ export function App() {
       return;
     }
     if (item.proc === "export-csv") {
-      void saveTextFile("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv").then(
-        () => announce("Exported CSV."),
-        () => announce("CSV export was cancelled."),
-      );
+      void saveExport("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv", "Exported CSV.", "CSV export was cancelled.");
       return;
     }
     if (item.proc === "save-project") {
       const project = JSON.stringify({ format: "bw-project", schemaVersion: 1, datasetName, datasetSlug, columns, rows }, null, 2);
-      void saveTextFile("bell-and-whisker.bwproj.json", project, "application/json").then(
-        () => announce("Saved the project file."),
-        () => announce("Project save was cancelled."),
-      );
+      void saveExport("bell-and-whisker.bwproj.json", project, "application/json", "Saved the project file.", "Project save was cancelled.");
       return;
     }
     if (item.proc === "open-project") {
@@ -665,6 +676,19 @@ export function App() {
         <p>UI ui-v1 · Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
         <p>Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed.</p>
       </footer>
+
+      {exportFallback && (
+        <ModalDialog labelledBy="export-blocked-h" returnFocus={dialogReturnFocus.current} onClose={() => { setExportFallback(null); restoreFocus(); }}>
+          <h2 id="export-blocked-h">Download blocked</h2>
+          <p className="alert" role="alert">{exportFallback.message}</p>
+          <p><a href={window.location.href} target="_blank" rel="noreferrer">Open Bell and Whisker in a new tab</a></p>
+          <div className="field">
+            <label htmlFor="export-fallback-text">File text for {exportFallback.name}</label>
+            <textarea id="export-fallback-text" readOnly rows={8} value={exportFallback.text} />
+          </div>
+          <button type="button" onClick={() => { setExportFallback(null); restoreFocus(); }}>Close</button>
+        </ModalDialog>
+      )}
 
       {helpTopic && (
         <ModalDialog labelledBy="help-h" returnFocus={dialogReturnFocus.current} onClose={() => { setHelpTopic(null); restoreFocus(); }}>
