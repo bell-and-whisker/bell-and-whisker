@@ -24,8 +24,11 @@ import {
   summaryMeasures,
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
+import { HelpPage, type HelpTopic } from "./ui/HelpPages";
+import { ModalDialog } from "./ui/ModalDialog";
 import { SurveyPanel } from "./ui/SurveyPanel";
 import { MENUS, type MenuItem } from "./ui/menus";
+import { decodeShareState, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace } from "./workspace/persist";
 
 interface ManifestEntry {
   slug: string;
@@ -79,11 +82,20 @@ export function App() {
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
+  const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const projectRef = useRef<HTMLInputElement>(null);
+  const restored = useRef(false);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const dialogReturnFocus = useRef<HTMLElement | null>(null);
   const loadStarted = useRef(performance.now());
 
   const announce = (message: string) => setStatus(message);
+  const restoreFocus = () => {
+    const target = dialogReturnFocus.current;
+    requestAnimationFrame(() => target?.focus());
+  };
 
   useEffect(() => {
     fetch("./datasets/manifest.json")
@@ -114,6 +126,20 @@ export function App() {
           announce(`No survey is published as ${surveySlug}.`);
         });
     }
+    const hash = window.location.hash.startsWith("#state=") ? window.location.hash.slice(7) : "";
+    if (hash) {
+      void decodeShareState(hash).then((table) => {
+        setColumns(table.columns);
+        setRows(table.rows);
+        setDatasetName("Shared table");
+        setDatasetSlug(undefined);
+        announce(`Loaded a shared table: ${table.rows.length} rows, ${table.columns.length} columns. Do not share personal information in a link.`);
+      }).catch(() => {
+        setLoadError("The share link could not be read.");
+        announce("The share link could not be read.");
+      });
+      return;
+    }
     const state = readUrlState();
     const inline = parseInlineData(state);
     if (inline) {
@@ -126,9 +152,38 @@ export function App() {
     }
     if (state.dataset) {
       void loadDataset(state.dataset, state.proc, state.x, state.y);
+      return;
+    }
+    if (!surveySlug && !restored.current) {
+      restored.current = true;
+      void loadWorkspace().then((saved) => {
+        if (!saved || saved.rows.length === 0) return;
+        setColumns(saved.columns);
+        setRows(saved.rows);
+        setDatasetName(saved.datasetName || "Restored workspace");
+        announce(`Restored the auto-saved workspace: ${saved.rows.length} rows.`);
+      }).catch(() => undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest.length]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      void saveWorkspace({
+        columns,
+        rows,
+        datasetName,
+        savedAt: new Date().toISOString(),
+      }).catch(() => undefined);
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [columns, rows, datasetName]);
+
+  useEffect(() => {
+    const onUpdate = () => setUpdateReady(true);
+    window.addEventListener("bw-update", onUpdate);
+    return () => window.removeEventListener("bw-update", onUpdate);
+  }, []);
 
   async function loadDataset(slug: string, proc?: string, x?: string, y?: string) {
     const entry = manifest.find((d) => d.slug === slug || d.aliases?.includes(slug));
@@ -193,6 +248,8 @@ export function App() {
   }
 
   function onMenuItem(item: MenuItem) {
+    const menuId = MENUS.find((menu) => menu.items.some((entry) => entry.id === item.id))?.id;
+    dialogReturnFocus.current = menuId ? menuButtonRefs.current[menuId] : null;
     setOpenMenu(null);
     if (item.sprint2) {
       setSurveyOpen(false);
@@ -222,8 +279,26 @@ export function App() {
       return;
     }
     if (item.proc === "export-csv") {
-      download("bell-and-whisker.csv", tableToCsv(columns, rows));
-      announce("Exported CSV.");
+      void saveTextFile("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv").then(
+        () => announce("Exported CSV."),
+        () => announce("CSV export was cancelled."),
+      );
+      return;
+    }
+    if (item.proc === "save-project") {
+      const project = JSON.stringify({ format: "bw-project", schemaVersion: 1, datasetName, datasetSlug, columns, rows }, null, 2);
+      void saveTextFile("bell-and-whisker.bwproj.json", project, "application/json").then(
+        () => announce("Saved the project file."),
+        () => announce("Project save was cancelled."),
+      );
+      return;
+    }
+    if (item.proc === "open-project") {
+      projectRef.current?.click();
+      return;
+    }
+    if (item.proc === "help-load" || item.proc === "help-save" || item.proc === "help-install") {
+      setHelpTopic(item.proc === "help-save" ? "save" : item.proc === "help-install" ? "install" : "load");
       return;
     }
     if (item.proc === "copy-data") {
@@ -250,17 +325,41 @@ export function App() {
       return;
     }
     if (item.proc === "share-link") {
-      const q = datasetSlug ? `?dataset=${encodeURIComponent(datasetSlug)}` : window.location.search;
-      const url = `${window.location.origin}${window.location.pathname}${q}`;
-      void navigator.clipboard.writeText(url).then(
-        () => announce("Copied a shareable link."),
-        () => announce(url),
-      );
+      if (rows.length > 300) {
+        announce("This table has more than 300 rows. Save a project file instead of a share link.");
+        return;
+      }
+      void encodeShareState(columns, rows).then((token) => {
+        const url = `${window.location.origin}${window.location.pathname}#state=${token}`;
+        return navigator.clipboard.writeText(url).then(
+          () => announce("Copied a shareable link. Do not include personal information."),
+          () => announce(url),
+        );
+      });
       return;
     }
     if (item.proc) {
       setDialog(item);
       setMobileTab("analyze");
+    }
+  }
+
+  async function onProject(file: File) {
+    try {
+      const parsed = JSON.parse(await file.text()) as { format?: string; columns?: string[]; rows?: string[][]; datasetName?: string; datasetSlug?: string };
+      if (parsed.format !== "bw-project" || !Array.isArray(parsed.columns) || !Array.isArray(parsed.rows)) {
+        throw new Error("This file is not a Bell and Whisker project.");
+      }
+      setColumns(parsed.columns);
+      setRows(parsed.rows);
+      setDatasetName(parsed.datasetName || file.name);
+      setDatasetSlug(parsed.datasetSlug);
+      setLoadError(null);
+      announce(`Opened project ${file.name}: ${parsed.rows.length} rows.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "The project could not be opened.";
+      setLoadError(msg);
+      announce(msg);
     }
   }
 
@@ -324,19 +423,39 @@ export function App() {
                 {menu.label}
               </button>
               {openMenu === menu.id && (
-                <ul id={`menu-${menu.id}`} className="menu-list" role="menu" aria-label={menu.label}>
+                <ul
+                  id={`menu-${menu.id}`}
+                  className="menu-list"
+                  role="menu"
+                  aria-label={menu.label}
+                  onKeyDown={(e) => {
+                    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+                    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      setOpenMenu(null);
+                      menuButtonRefs.current[menu.id]?.focus();
+                    } else if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      items[(index + 1) % items.length]?.focus();
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      items[(index - 1 + items.length) % items.length]?.focus();
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      items[0]?.focus();
+                    } else if (e.key === "End") {
+                      e.preventDefault();
+                      items[items.length - 1]?.focus();
+                    }
+                  }}
+                >
                   {menu.items.map((item) => (
                     <li key={item.id} role="none">
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => onMenuItem(item)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Escape") {
-                            setOpenMenu(null);
-                            menuButtonRefs.current[menu.id]?.focus();
-                          }
-                        }}
                       >
                         {item.label}
                         {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
@@ -371,7 +490,7 @@ export function App() {
             <span className="pill">{rows.length.toLocaleString()} rows × {columns.length} cols</span>
           </div>
           <div className="btnrow">
-            <button type="button" className="secondary" onClick={() => setPickerOpen(true)}>Course sets</button>
+            <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>Course sets</button>
             <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Import CSV</button>
             <button
               type="button"
@@ -410,6 +529,18 @@ export function App() {
               e.target.value = "";
             }}
           />
+          <input
+            ref={projectRef}
+            className="vh"
+            type="file"
+            accept=".json,.bwproj.json,application/json"
+            aria-label="Open project file"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onProject(f);
+              e.target.value = "";
+            }}
+          />
           {loadError && <p className="alert" role="alert">{loadError}</p>}
           <DataGrid
             columns={columns}
@@ -444,6 +575,13 @@ export function App() {
         </section>
       </main>
 
+      {updateReady && (
+        <div className="note" role="status">
+          New version ready.{" "}
+          <button type="button" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      )}
+
       <div className="live" aria-live="polite">{status}</div>
 
       <footer className="site">
@@ -452,8 +590,16 @@ export function App() {
         <p>Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed.</p>
       </footer>
 
+      {helpTopic && (
+        <ModalDialog labelledBy="help-h" returnFocus={dialogReturnFocus.current} onClose={() => { setHelpTopic(null); restoreFocus(); }}>
+          <h2 id="help-h">{helpTopic === "save" ? "Help: Saving a File" : helpTopic === "install" ? "Help: Installing the App" : "Help: Loading a Data File"}</h2>
+          <HelpPage topic={helpTopic} />
+          <button type="button" onClick={() => { setHelpTopic(null); restoreFocus(); }}>Close</button>
+        </ModalDialog>
+      )}
+
       {pickerOpen && (
-        <dialog open className="modal" aria-labelledby="picker-h" onKeyDown={(e) => { if (e.key === "Escape") setPickerOpen(false); }}>
+        <ModalDialog labelledBy="picker-h" returnFocus={dialogReturnFocus.current} onClose={() => { setPickerOpen(false); restoreFocus(); }}>
           <h2 id="picker-h">Open Course Dataset</h2>
           <ul className="dataset-list">
             {manifest.filter((d) => d.slug !== "bikeshare-50k").map((d) => (
@@ -483,18 +629,20 @@ export function App() {
               </button>
             </li>
           </ul>
-          <button type="button" onClick={() => setPickerOpen(false)}>Close</button>
-        </dialog>
+          <button type="button" onClick={() => { setPickerOpen(false); restoreFocus(); }}>Close</button>
+        </ModalDialog>
       )}
 
       {dialog && (
         <ProcedureDialog
+          returnFocus={dialogReturnFocus.current}
           item={dialog}
           columns={columns}
           numericColumns={numericColumns}
-          onClose={() => setDialog(null)}
+          onClose={() => { setDialog(null); restoreFocus(); }}
           onCompute={(next) => {
             setDialog(null);
+            restoreFocus();
             setSurveyOpen(false);
             setResult(next);
             setMobileTab("results");
@@ -522,20 +670,11 @@ function procTitle(proc: string): string {
   return map[proc] ?? proc;
 }
 
-function download(name: string, text: string) {
-  const blob = new Blob([text], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 function ProcedureDialog(props: {
   item: MenuItem;
   columns: string[];
   numericColumns: string[];
+  returnFocus?: HTMLElement | null;
   onClose: () => void;
   onCompute: (result: ResultState) => void;
 }) {
@@ -548,7 +687,7 @@ function ProcedureDialog(props: {
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <dialog open className="modal" aria-labelledby="proc-h" onKeyDown={(e) => { if (e.key === "Escape") props.onClose(); }}>
+    <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
       <h2 id="proc-h">{props.item.label}</h2>
       {needsTwo ? (
         <>
@@ -599,7 +738,7 @@ function ProcedureDialog(props: {
         </button>
         <button type="button" className="secondary" onClick={props.onClose}>Cancel</button>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }
 
