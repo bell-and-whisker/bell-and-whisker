@@ -1,0 +1,196 @@
+Country,Code,Region,MCV1,Cases
+Afghanistan,AFG,Eastern Mediterranean,56,18260
+Albania,ALB,Europe,81,20
+Algeria,DZA,Africa,96,2928
+Andorra,AND,Europe,99,0
+Angola,AGO,Africa,71,2043
+Antigua and Barbuda,ATG,Americas,97,0
+Argentina,ARG,Americas,82,36
+Armenia,ARM,Europe,96,45
+Australia,AUS,Western Pacific,91,181
+Austria,AUT,Europe,95,152
+Azerbaijan,AZE,Europe,71,10
+Bahamas,BHS,Americas,91,0
+Bahrain,BHR,Eastern Mediterranean,99,7
+Bangladesh,BGD,South-East Asia,90,132
+Barbados,BRB,Americas,89,0
+Belarus,BLR,Europe,98,63
+Belgium,BEL,Europe,96,371
+Belize,BLZ,Americas,88,44
+Benin,BEN,Africa,49,747
+Bhutan,BTN,South-East Asia,98,0
+Bolivia (Plurinational State of),BOL,Americas,67,539
+Bosnia and Herzegovina,BIH,Europe,46,103
+Botswana,BWA,Africa,83,3
+Brazil,BRA,Americas,90,38
+Brunei Darussalam,BRN,Western Pacific,99,0
+Bulgaria,BGR,Europe,88,2
+Burkina Faso,BFA,Africa,88,4099
+Burundi,BDI,Africa,86,795
+Cabo Verde,CPV,Africa,95,0
+Cambodia,KHM,Western Pacific,87,4613
+Cameroon,CMR,Africa,75,4117
+Canada,CAN,Americas,92,5072
+Central African Republic,CAF,Africa,44,612
+Chad,TCD,Africa,68,495
+Chile,CHL,Americas,95,1
+China,CHN,Western Pacific,95,1770
+Colombia,COL,Americas,91,0
+Comoros,COM,Africa,70,2
+Congo,COG,Africa,85,519
+Cook Islands,COK,Western Pacific,96,
+Costa Rica,CRI,Americas,98,1
+Cote d'Ivoire,CIV,Africa,58,1013
+Croatia,HRV,Europe,87,7
+Cuba,CUB,Americas,99,0
+Cyprus,CYP,Europe,91,24
+Czechia,CZE,Europe,84,40
+Democratic People's Republic of Korea,PRK,South-East Asia,99,0
+Democratic Republic of the Congo,COD,Africa,55,89100
+Denmark,DNK,Europe,94,12
+Djibouti,DJI,Eastern Mediterranean,75,13
+Dominica,DMA,Americas,80,0
+Dominican Republic,DOM,Americas,95,0
+Ecuador,ECU,Americas,78,0
+Egypt,EGY,Eastern Mediterranean,97,107
+El Salvador,SLV,Americas,98,1
+Equatorial Guinea,GNQ,Africa,62,79
+Eritrea,ERI,Africa,93,27
+Estonia,EST,Europe,83,11
+Eswatini,SWZ,Africa,88,0
+Ethiopia,ETH,Africa,77,5572
+Fiji,FJI,Western Pacific,91,0
+Finland,FIN,Europe,95,1
+France,FRA,Europe,96,873
+Gabon,GAB,Africa,56,5
+Gambia,GMB,Africa,78,13
+Georgia,GEO,Europe,86,526
+Germany,DEU,Europe,96,234
+Ghana,GHA,Africa,93,1794
+Greece,GRC,Europe,94,4
+Grenada,GRD,Americas,83,0
+Guatemala,GTM,Americas,90,1
+Guinea,GIN,Africa,62,567
+Guinea-Bissau,GNB,Africa,69,0
+Guyana,GUY,Americas,99,0
+Haiti,HTI,Americas,62,0
+Honduras,HND,Americas,87,0
+Hungary,HUN,Europe,99,3
+Iceland,ISL,Europe,94,0
+India,IND,South-East Asia,98,17995
+Indonesia,IDN,Western Pacific,85,36590
+Iran (Islamic Republic of),IRN,Eastern Mediterranean,99,1072
+Iraq,IRQ,Eastern Mediterranean,95,143
+Ireland,IRL,Europe,87,51
+Israel,ISR,Europe,98,
+Italy,ITA,Europe,95,533
+Jamaica,JAM,Americas,93,0
+Japan,JPN,Western Pacific,92,265
+Jordan,JOR,Eastern Mediterranean,94,0
+Kazakhstan,KAZ,Europe,65,4240
+Kenya,KEN,Africa,80,751
+Kiribati,KIR,Western Pacific,84,0
+Kuwait,KWT,Eastern Mediterranean,99,2
+Kyrgyzstan,KGZ,Europe,92,8962
+Lao People's Democratic Republic,LAO,Western Pacific,58,3855
+Latvia,LVA,Europe,99,1
+Lebanon,LBN,Eastern Mediterranean,67,15
+Lesotho,LSO,Africa,80,8
+Liberia,LBR,Africa,82,769
+Libya,LBY,Eastern Mediterranean,93,
+Lithuania,LTU,Europe,86,11
+Luxembourg,LUX,Europe,99,1
+Madagascar,MDG,Africa,49,2454
+Malawi,MWI,Africa,88,1158
+Malaysia,MYS,Western Pacific,95,917
+Maldives,MDV,South-East Asia,99,0
+Mali,MLI,Africa,68,251
+Malta,MLT,Europe,92,0
+Marshall Islands,MHL,Western Pacific,88,0
+Mauritania,MRT,Africa,93,102
+Mauritius,MUS,Africa,97,0
+Mexico,MEX,Americas,88,6579
+Micronesia (Federated States of),FSM,Western Pacific,81,
+Monaco,MCO,Europe,88,
+Mongolia,MNG,Western Pacific,97,13846
+Montenegro,MNE,Europe,13,12
+Morocco,MAR,Eastern Mediterranean,98,
+Mozambique,MOZ,Africa,65,823
+Myanmar,MMR,South-East Asia,71,9
+Namibia,NAM,Africa,84,264
+Nauru,NRU,Western Pacific,71,
+Nepal,NPL,South-East Asia,96,24
+Netherlands,NLD,Europe,88,539
+New Zealand,NZL,Western Pacific,89,58
+Nicaragua,NIC,Americas,94,0
+Niger,NER,Africa,82,17686
+Nigeria,NGA,Africa,56,21270
+Niue,NIU,Western Pacific,99,0
+North Macedonia,MKD,Europe,63,0
+Norway,NOR,Europe,96,4
+Occupied Palestinian territory,PSE,Eastern Mediterranean,98,0
+Oman,OMN,Eastern Mediterranean,99,5
+Pakistan,PAK,Eastern Mediterranean,84,20741
+Palau,PLW,Western Pacific,94,0
+Panama,PAN,Americas,87,0
+Papua New Guinea,PNG,Western Pacific,45,0
+Paraguay,PRY,Americas,90,50
+Peru,PER,Americas,84,5
+Philippines,PHL,Western Pacific,72,5042
+Poland,POL,Europe,91,120
+Portugal,PRT,Europe,98,21
+Qatar,QAT,Eastern Mediterranean,99,26
+Republic of Korea,KOR,Western Pacific,97,78
+Republic of Moldova,MDA,Europe,79,193
+Romania,ROU,Europe,66,6837
+Russian Federation,RUS,Europe,97,6627
+Rwanda,RWA,Africa,93,396
+Saint Kitts and Nevis,KNA,Americas,93,0
+Saint Lucia,LCA,Americas,86,0
+Saint Vincent and the Grenadines,VCT,Americas,99,0
+Samoa,WSM,Western Pacific,76,0
+San Marino,SMR,Europe,85,0
+Sao Tome and Principe,STP,Africa,87,
+Saudi Arabia,SAU,Eastern Mediterranean,99,826
+Senegal,SEN,Africa,92,127
+Serbia,SRB,Europe,73,204
+Seychelles,SYC,Africa,98,0
+Sierra Leone,SLE,Africa,90,207
+Singapore,SGP,Western Pacific,97,
+Slovakia,SVK,Europe,94,4
+Slovenia,SVN,Europe,94,3
+Solomon Islands,SLB,Western Pacific,78,0
+Somalia,SOM,Eastern Mediterranean,61,1867
+South Africa,ZAF,Africa,66,2778
+South Sudan,SSD,Africa,72,138
+Spain,ESP,Europe,96,398
+Sri Lanka,LKA,South-East Asia,97,2
+Sudan,SDN,Eastern Mediterranean,68,7708
+Suriname,SUR,Americas,67,0
+Sweden,SWE,Europe,93,9
+Switzerland,CHE,Europe,95,51
+Syrian Arab Republic,SYR,Eastern Mediterranean,69,109
+Tajikistan,TJK,Europe,80,2246
+Thailand,THA,South-East Asia,93,913
+Timor-Leste,TLS,South-East Asia,61,0
+Togo,TGO,Africa,81,928
+Tonga,TON,Western Pacific,95,0
+Trinidad and Tobago,TTO,Americas,93,0
+Tunisia,TUN,Eastern Mediterranean,96,7
+Turkiye,TUR,Europe,92,228
+Turkmenistan,TKM,Europe,98,0
+Tuvalu,TUV,Western Pacific,97,
+Uganda,UGA,Africa,92,12990
+Ukraine,UKR,Europe,96,1502
+United Arab Emirates,ARE,Eastern Mediterranean,98,234
+United Kingdom of Great Britain and Northern Ireland,GBR,Europe,89,1347
+United Republic of Tanzania,TZA,Africa,84,99
+United States of America,USA,Americas,92,
+Uruguay,URY,Americas,98,13
+Uzbekistan,UZB,Europe,99,2041
+Vanuatu,VUT,Western Pacific,74,0
+Venezuela (Bolivarian Republic of),VEN,Americas,53,0
+Viet Nam,VNM,Western Pacific,98,11567
+Yemen,YEM,Eastern Mediterranean,41,32448
+Zambia,ZMB,Africa,92,
+Zimbabwe,ZWE,Africa,90,1671

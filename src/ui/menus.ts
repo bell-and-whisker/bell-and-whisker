@@ -1,0 +1,92 @@
+export interface MenuItem {
+  id: string;
+  label: string;
+  proc?: string;
+  sprint2?: boolean;
+}
+
+export interface MenuDef {
+  id: string;
+  label: string;
+  items: MenuItem[];
+}
+
+export const MENUS: MenuDef[] = [
+  {
+    id: "workspace",
+    label: "Workspace",
+    items: [
+      { id: "open-dataset", label: "Open Course Dataset", proc: "open-dataset" },
+      { id: "import-csv", label: "Import CSV", proc: "import-csv" },
+      { id: "export-csv", label: "Export CSV", proc: "export-csv" },
+      { id: "add-column", label: "Add Column", proc: "add-column" },
+      { id: "rename-column", label: "Rename Column", proc: "rename-column" },
+      { id: "copy-data", label: "Copy Data", proc: "copy-data" },
+      { id: "paste-data", label: "Paste Data", proc: "paste-data" },
+      { id: "save-project", label: "Save Project", sprint2: true },
+      { id: "open-project", label: "Open Project", sprint2: true },
+      { id: "share-link", label: "Copy Shareable Link", proc: "share-link" },
+      { id: "transform", label: "Transform & Generate", sprint2: true },
+      { id: "survey", label: "Survey Builder & Merger", sprint2: true },
+      { id: "help-load", label: "Help: Loading a Data File", sprint2: true },
+    ],
+  },
+  {
+    id: "describe",
+    label: "Describe",
+    items: [
+      { id: "summary", label: "Summary Measures", proc: "summary" },
+      { id: "frequency", label: "Frequency Table", proc: "frequency" },
+      { id: "histogram", label: "Histogram", proc: "histogram" },
+      { id: "boxplot", label: "Boxplot", proc: "boxplot" },
+      { id: "dotplot", label: "Dotplot", proc: "dotplot" },
+      { id: "bar", label: "Bar Chart", proc: "bar" },
+      { id: "pie", label: "Pie Chart", proc: "pie" },
+      { id: "stem", label: "Stem-and-Leaf", sprint2: true },
+      { id: "timeseries", label: "Time-Series Plot", sprint2: true },
+      { id: "qq", label: "Normal Probability Plot", sprint2: true },
+    ],
+  },
+  {
+    id: "relationships",
+    label: "Relationships",
+    items: [
+      { id: "scatter", label: "Scatterplot", proc: "scatter" },
+      { id: "regression", label: "Correlation & Linear Fit", proc: "regression" },
+      { id: "contingency", label: "Contingency Table", proc: "contingency" },
+    ],
+  },
+  {
+    id: "inference",
+    label: "Inference",
+    items: [
+      { id: "one-prop", label: "One Proportion", sprint2: true },
+      { id: "two-prop", label: "Two Proportions", sprint2: true },
+      { id: "one-mean", label: "One Mean", sprint2: true },
+      { id: "two-means", label: "Two Means", sprint2: true },
+      { id: "paired", label: "Paired Differences", sprint2: true },
+      { id: "gof", label: "Chi-Square Goodness-of-Fit", sprint2: true },
+      { id: "independence", label: "Chi-Square Independence", sprint2: true },
+      { id: "anova", label: "One-Way ANOVA", sprint2: true },
+    ],
+  },
+  {
+    id: "probability",
+    label: "Probability",
+    items: [
+      { id: "normal", label: "Normal Distribution", sprint2: true },
+      { id: "binomial", label: "Binomial Distribution", sprint2: true },
+      { id: "t", label: "t Distribution", sprint2: true },
+      { id: "chisq", label: "Chi-Square Distribution", sprint2: true },
+      { id: "f", label: "F Distribution", sprint2: true },
+      { id: "custom", label: "Custom Discrete Distribution", sprint2: true },
+    ],
+  },
+  {
+    id: "simulate",
+    label: "Simulate",
+    items: [
+      { id: "hub", label: "Simulations Hub", sprint2: true },
+    ],
+  },
+];
