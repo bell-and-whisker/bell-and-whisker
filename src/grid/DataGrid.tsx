@@ -1,0 +1,297 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+const ROW_H = 32;
+const OVERSCAN = 8;
+
+export interface DataGridProps {
+  columns: string[];
+  rows: string[][];
+  caption: string;
+  onChange: (columns: string[], rows: string[][]) => void;
+  onAnnounce: (message: string) => void;
+}
+
+export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataGridProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewH, setViewH] = useState(360);
+  const [focus, setFocus] = useState({ r: 0, c: 0 });
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [renameCol, setRenameCol] = useState<number | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+
+  const rowCount = Math.max(rows.length, 1);
+  const colCount = Math.max(columns.length, 1);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setViewH(el.clientHeight));
+    ro.observe(el);
+    setViewH(el.clientHeight);
+    return () => ro.disconnect();
+  }, []);
+
+  const start = Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN);
+  const visible = Math.ceil(viewH / ROW_H) + OVERSCAN * 2;
+  const end = Math.min(rowCount, start + visible);
+
+  const ensureVisible = useCallback((r: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const top = r * ROW_H;
+    if (top < el.scrollTop) el.scrollTop = top;
+    else if (top + ROW_H > el.scrollTop + el.clientHeight) el.scrollTop = top + ROW_H - el.clientHeight;
+  }, []);
+
+  const move = (r: number, c: number) => {
+    const nr = Math.max(0, Math.min(rowCount - 1, r));
+    const nc = Math.max(0, Math.min(colCount - 1, c));
+    setFocus({ r: nr, c: nc });
+    setEditing(false);
+    ensureVisible(nr);
+    requestAnimationFrame(() => {
+      const cell = scrollerRef.current?.querySelector<HTMLElement>(`[data-r="${nr}"][data-c="${nc}"]`);
+      cell?.focus();
+    });
+  };
+
+  const commit = (value: string) => {
+    const next = rows.map((row) => row.slice());
+    while (next.length <= focus.r) next.push(columns.map(() => ""));
+    next[focus.r][focus.c] = value;
+    onChange(columns, next);
+    setEditing(false);
+    onAnnounce(`Updated ${columns[focus.c]} row ${focus.r + 1}`);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (editing) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commit(draft);
+        move(focus.r + 1, focus.c);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setEditing(false);
+      } else if (e.key === "Tab") {
+        commit(draft);
+      }
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      move(focus.r + 1, focus.c);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      move(focus.r - 1, focus.c);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      move(focus.r, focus.c + 1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      move(focus.r, focus.c - 1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      move(focus.r, 0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      move(focus.r, colCount - 1);
+    } else if (e.key === "Enter" || e.key === "F2") {
+      e.preventDefault();
+      setDraft(rows[focus.r]?.[focus.c] ?? "");
+      setEditing(true);
+    } else if (e.key === "Tab") {
+      const lastCol = focus.c === colCount - 1;
+      const firstCol = focus.c === 0;
+      if (!e.shiftKey && !lastCol) {
+        e.preventDefault();
+        move(focus.r, focus.c + 1);
+      } else if (!e.shiftKey && lastCol && focus.r < rowCount - 1) {
+        e.preventDefault();
+        move(focus.r + 1, 0);
+      } else if (e.shiftKey && !firstCol) {
+        e.preventDefault();
+        move(focus.r, focus.c - 1);
+      } else if (e.shiftKey && firstCol && focus.r > 0) {
+        e.preventDefault();
+        move(focus.r - 1, colCount - 1);
+      }
+      // Otherwise allow Tab to leave the grid.
+    }
+  };
+
+  const onPaste = (e: React.ClipboardEvent) => {
+    const text = e.clipboardData.getData("text/plain");
+    if (!text) return;
+    e.preventDefault();
+    const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter((l, i, arr) => !(i === arr.length - 1 && l === ""));
+    const parsed = lines.map((line) => (line.includes("\t") ? line.split("\t") : line.split(",")));
+    const nextCols = columns.slice();
+    const nextRows = rows.map((r) => r.slice());
+    parsed.forEach((prow, i) => {
+      const rr = focus.r + i;
+      while (nextRows.length <= rr) nextRows.push(nextCols.map(() => ""));
+      prow.forEach((val, j) => {
+        const cc = focus.c + j;
+        while (nextCols.length <= cc) {
+          nextCols.push(`Column ${nextCols.length + 1}`);
+          nextRows.forEach((row) => row.push(""));
+        }
+        nextRows[rr][cc] = val;
+      });
+    });
+    onChange(nextCols, nextRows);
+    onAnnounce(`Pasted ${parsed.length} row${parsed.length === 1 ? "" : "s"} starting at row ${focus.r + 1}`);
+  };
+
+  const onCopy = (e: React.ClipboardEvent) => {
+    const value = rows[focus.r]?.[focus.c] ?? "";
+    e.clipboardData.setData("text/plain", value);
+    e.preventDefault();
+    onAnnounce(`Copied ${columns[focus.c]} row ${focus.r + 1}`);
+  };
+
+  const visibleRows = useMemo(() => {
+    const out: number[] = [];
+    for (let r = start; r < end; r++) out.push(r);
+    return out;
+  }, [start, end]);
+
+  return (
+    <div className="grid-shell">
+      <div className="grid-toolbar">
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            const name = `Column ${columns.length + 1}`;
+            onChange([...columns, name], rows.map((r) => [...r, ""]));
+            onAnnounce(`Added column ${name}`);
+          }}
+        >
+          Add column
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            onChange(columns, [...rows, columns.map(() => "")]);
+            onAnnounce(`Added row ${rows.length + 1}`);
+          }}
+        >
+          Add row
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            setRenameCol(focus.c);
+            setRenameDraft(columns[focus.c] ?? "");
+          }}
+        >
+          Rename column
+        </button>
+      </div>
+      {renameCol !== null && (
+        <form
+          className="rename-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = renameDraft.trim();
+            if (!name) return;
+            const next = columns.slice();
+            next[renameCol] = name;
+            onChange(next, rows);
+            onAnnounce(`Renamed column to ${name}`);
+            setRenameCol(null);
+          }}
+        >
+          <label htmlFor="rename-col">New name for {columns[renameCol]}</label>
+          <input id="rename-col" value={renameDraft} onChange={(e) => setRenameDraft(e.target.value)} />
+          <button type="submit">Save name</button>
+          <button type="button" className="secondary" onClick={() => setRenameCol(null)}>Cancel</button>
+        </form>
+      )}
+      <div
+        ref={scrollerRef}
+        className="grid-scroll"
+        role="region"
+        aria-label={`${caption}. Use arrow keys to move, Enter to edit, and paste to insert values.`}
+        tabIndex={0}
+        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      >
+        <div
+          role="grid"
+          aria-label={caption}
+          aria-rowcount={rowCount + 1}
+          aria-colcount={colCount + 1}
+          className="aria-grid"
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          onCopy={onCopy}
+        >
+          <div role="row" aria-rowindex={1} className="grid-row header-row">
+            <div role="columnheader" aria-colindex={1} className="grid-cell rowhead">#</div>
+            {columns.map((col, c) => (
+              <div key={col + c} role="columnheader" aria-colindex={c + 2} className="grid-cell colhead">
+                {col}
+              </div>
+            ))}
+          </div>
+          <div className="grid-spacer" style={{ height: rowCount * ROW_H }}>
+            {visibleRows.map((r) => (
+              <div
+                key={r}
+                role="row"
+                aria-rowindex={r + 2}
+                className="grid-row"
+                style={{ transform: `translateY(${r * ROW_H}px)` }}
+              >
+                <div role="rowheader" aria-colindex={1} className="grid-cell rowhead">{r + 1}</div>
+                {columns.map((col, c) => {
+                  const selected = focus.r === r && focus.c === c;
+                  const value = rows[r]?.[c] ?? "";
+                  return (
+                    <div
+                      key={c}
+                      role="gridcell"
+                      aria-colindex={c + 2}
+                      aria-selected={selected}
+                      data-r={r}
+                      data-c={c}
+                      tabIndex={selected ? 0 : -1}
+                      className={`grid-cell${selected ? " focused" : ""}`}
+                      onFocus={() => setFocus({ r, c })}
+                      onDoubleClick={() => {
+                        setFocus({ r, c });
+                        setDraft(value);
+                        setEditing(true);
+                      }}
+                    >
+                      {selected && editing ? (
+                        <input
+                          aria-label={`Edit ${col}, row ${r + 1}`}
+                          value={draft}
+                          autoFocus
+                          onChange={(e) => setDraft(e.target.value)}
+                          onBlur={() => commit(draft)}
+                        />
+                      ) : (
+                        value
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <p className="meta-line">
+        {rows.length.toLocaleString()} rows × {columns.length} columns. Arrow keys move. Enter edits. Tab moves across cells and then leaves the grid.
+      </p>
+    </div>
+  );
+}
