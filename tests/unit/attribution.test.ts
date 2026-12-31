@@ -22,12 +22,21 @@ describe("dataset attribution", () => {
 
   it("records the unresolved third-party licenses", () => {
     for (const phrase of [
-      "Capital Bikeshare Data License Agreement",
       "Citation required",
       "GSS citation required",
       "extract license not settled",
     ]) {
       expect(text).toContain(phrase);
     }
+  });
+
+  it("documents the NHTS replacement as public domain", () => {
+    expect(text).toMatch(/nhts-trips\.csv/);
+    expect(text).toMatch(/nhts-trips-50k\.csv/);
+    expect(text).toMatch(/nhts\.ornl\.gov\/downloads/);
+    expect(text).not.toMatch(/capital-bikeshare-rides\.csv/);
+    expect(catalog).toMatch(/nhts-trips/);
+    expect(catalog).toMatch(/17 U\.S\.C\. §105/);
+    expect(catalog).toMatch(/This dataset was replaced|dataset was replaced/);
   });
 });

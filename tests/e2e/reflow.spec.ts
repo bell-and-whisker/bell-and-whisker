@@ -3,7 +3,7 @@ import { expectNoPageOverflow } from "./helpers";
 
 test("320 px reflow keeps controls usable", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/?dataset=capital-bikeshare-rides");
+  await page.goto("/?dataset=nhts-trips");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expectNoPageOverflow(page);
   await page.getByRole("tab", { name: "Analyze" }).click();

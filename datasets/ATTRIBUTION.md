@@ -10,8 +10,8 @@ Only `bike-share-temperature-and-rentals.csv` is an illustrative course example 
 
 | File | Source | Link | License note |
 |---|---|---|---|
-| `bikeshare-50k.csv` | Capital Bikeshare trip history, January 2024 extract: duration, rider type, bike type, time of day, and straight-line distance. The raw monthly zip is not committed. | https://capitalbikeshare.com/system-data | Capital Bikeshare Data License Agreement; stand-alone redistribution unresolved |
-| `capital-bikeshare-rides.csv` | Capital Bikeshare trip records, 60-row course sample | https://capitalbikeshare.com/system-data | Capital Bikeshare Data License Agreement; stand-alone redistribution unresolved |
+| `nhts-trips-50k.csv` | FHWA 2025 National Household Travel Survey trip file: mode group, trip purpose, time of day, duration, and distance. 50,000-row benchmark extract. The raw zip is not committed. | https://nhts.ornl.gov/downloads | U.S. federal public domain; cite FHWA. License notes: https://www.fhwa.dot.gov/disclaim.cfm and https://www.copyright.gov/title17/92chap1.html#105 |
+| `nhts-trips.csv` | FHWA 2025 National Household Travel Survey, 60-row course sample of household trips | https://nhts.ornl.gov/downloads | U.S. federal public domain; cite FHWA. Same license notes as the 50k extract. |
 | `u-s-union-membership.csv` | Union membership rates and counts, unionstats.com (Hirsch, Macpherson, and Even), the series used in the course chapter | https://www.unionstats.com/ | Citation required; no standard open license stated |
 | `lab-union-membership-rates.csv` | unionstats.com membership rates, 1983–2025 | https://www.unionstats.com/ | Citation required; no standard open license stated |
 | `lab-union-membership-sample-of-400.csv` | Sample drawn for the course lab from the unionstats / BLS union-membership setting | https://www.unionstats.com/ | Confirm whether the rows came from the CPS public-use file or the Unionstats compilation |

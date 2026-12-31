@@ -40,10 +40,12 @@ import { assetUrl } from "./base-url";
 interface ManifestEntry {
   slug: string;
   name: string;
-  file: string;
+  file?: string;
   rows: number;
   columns: string[];
   aliases?: string[];
+  replacedBy?: string;
+  benchmark?: boolean;
 }
 
 type ResultKind =
@@ -69,6 +71,7 @@ interface ResultState {
   x?: string;
   y?: string;
   message?: string;
+  replacedBy?: string;
   binStart?: number;
   binWidth?: number;
   group?: string;
@@ -240,6 +243,31 @@ export function App() {
       announce(`No course dataset is named ${slug}.`);
       return;
     }
+    if (entry.replacedBy) {
+      const next = manifest.find((d) => d.slug === entry.replacedBy);
+      const nextSlug = entry.replacedBy;
+      const nextName = next?.name ?? nextSlug;
+      const message = `This dataset was replaced. Open ${nextSlug}.`;
+      setLoadError(null);
+      setColumns(EMPTY_COLS);
+      setRows(EMPTY_ROWS);
+      setDatasetName("Untitled workspace");
+      setDatasetSlug(undefined);
+      setResult({
+        kind: "notice",
+        title: "Dataset replaced",
+        message: `${message} ${nextName} is the replacement for ${entry.name}.`,
+        replacedBy: nextSlug,
+      });
+      setMobileTab("results");
+      announce(message);
+      return;
+    }
+    if (!entry.file) {
+      setLoadError(`No course dataset is named “${slug}”.`);
+      announce(`No course dataset is named ${slug}.`);
+      return;
+    }
     const t0 = performance.now();
     try {
       const res = await fetch(assetUrl(`datasets/${entry.file}`));
@@ -251,6 +279,7 @@ export function App() {
       setDatasetName(entry.name);
       setDatasetSlug(entry.slug);
       setLoadError(null);
+      setResult((prev) => (prev?.replacedBy ? null : prev));
       const ms = performance.now() - t0;
       announce(`Loaded ${entry.name}: ${table.rows.length} rows, ${table.columns.length} columns.`);
       (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = {
@@ -626,6 +655,12 @@ export function App() {
             }}
           />
           {loadError && <p className="alert" role="alert">{loadError}</p>}
+          {result?.kind === "notice" && result.replacedBy && (
+            <p className="note">
+              This dataset was replaced. Open {result.replacedBy}.{" "}
+              <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>Open {result.replacedBy}</a>
+            </p>
+          )}
           <DataGrid
             columns={columns}
             rows={rows}
@@ -649,7 +684,16 @@ export function App() {
           {surveyOpen && (
             <SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
-          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result?.kind === "notice" && <p className="note">{result.message}</p>}
+          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result?.kind === "notice" && (
+            <div className="note">
+              <p>{result.message}</p>
+              {result.replacedBy && (
+                <p>
+                  <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>Open {result.replacedBy}</a>
+                </p>
+              )}
+            </div>
+          )}
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result && result.kind !== "notice" && (
             <ResultView
               result={result}
@@ -702,7 +746,7 @@ export function App() {
         <ModalDialog labelledBy="picker-h" returnFocus={dialogReturnFocus.current} onClose={() => { setPickerOpen(false); restoreFocus(); }}>
           <h2 id="picker-h">Open Course Dataset</h2>
           <ul className="dataset-list">
-            {manifest.filter((d) => d.slug !== "bikeshare-50k").map((d) => (
+            {manifest.filter((d) => !d.benchmark && !d.replacedBy).map((d) => (
               <li key={d.slug}>
                 <button
                   type="button"
@@ -722,10 +766,10 @@ export function App() {
                 className="secondary"
                 onClick={() => {
                   setPickerOpen(false);
-                  void loadDataset("bikeshare-50k");
+                  void loadDataset("nhts-trips-50k");
                 }}
               >
-                Capital Bikeshare 50,000-row benchmark
+                NHTS household trips, 50,000-row benchmark
               </button>
             </li>
           </ul>

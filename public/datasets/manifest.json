@@ -2,35 +2,51 @@
   "version": 1,
   "datasets": [
     {
-      "slug": "bikeshare-50k",
-      "name": "Capital Bikeshare trips (January 2024, 50,000-row benchmark extract)",
-      "file": "bikeshare-50k.csv",
+      "slug": "nhts-trips-50k",
+      "name": "NHTS household trips (2025, 50,000-row benchmark extract)",
+      "file": "nhts-trips-50k.csv",
       "rows": 50000,
       "columns": [
-        "RiderType",
-        "BikeType",
+        "ModeGroup",
+        "TripPurpose",
         "TimeOfDay",
         "DurationMin",
         "DistanceMi"
       ],
       "usedBy": "Gate 1 performance benchmark",
-      "sourceFile": "derived from 202401-capitalbikeshare-tripdata.csv",
+      "sourceFile": "derived from 2025 NHTS trippub.csv",
       "benchmark": true
     },
     {
-      "slug": "capital-bikeshare-rides",
-      "name": "Intro Stats - Capital Bikeshare Rides",
-      "file": "capital-bikeshare-rides.csv",
+      "slug": "nhts-trips",
+      "name": "Intro Stats - Household Travel Trips",
+      "file": "nhts-trips.csv",
       "rows": 60,
       "columns": [
-        "RiderType",
-        "BikeType",
+        "ModeGroup",
+        "TripPurpose",
         "TimeOfDay",
         "DurationMin",
         "DistanceMi"
       ],
       "usedBy": "Videos: StatCrunch: Frequency Tables and Graphs; StatCrunch: Summary Stats and Boxplots; StatCrunch: Confidence Intervals; StatCrunch: Hypothesis Testing; StatCrunch: Chi-Square Tests; StatCrunch: One-Way ANOVA",
-      "sourceFile": "capital_bikeshare_sample.csv",
+      "sourceFile": "derived from 2025 NHTS trippub.csv"
+    },
+    {
+      "slug": "bikeshare-50k",
+      "name": "Capital Bikeshare trips (replaced)",
+      "rows": 0,
+      "columns": [],
+      "usedBy": "Former Gate 1 performance benchmark",
+      "replacedBy": "nhts-trips-50k"
+    },
+    {
+      "slug": "capital-bikeshare-rides",
+      "name": "Intro Stats - Capital Bikeshare Rides (replaced)",
+      "rows": 0,
+      "columns": [],
+      "usedBy": "Videos: StatCrunch: Frequency Tables and Graphs; StatCrunch: Summary Stats and Boxplots; StatCrunch: Confidence Intervals; StatCrunch: Hypothesis Testing; StatCrunch: Chi-Square Tests; StatCrunch: One-Way ANOVA",
+      "replacedBy": "nhts-trips",
       "aliases": [
         "bikeshare"
       ]

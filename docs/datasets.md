@@ -7,7 +7,7 @@ Third-party data are not relicensed as CC BY 4.0. See `LICENSES/DATA.md` and `da
 ## License findings that stay open
 
 - **WHO measles coverage** (`lab-measles-vaccine-coverage-by-country.csv`): WHO copyright policy licenses WHO publications under CC BY-NC-SA 3.0 IGO. WHO data compilations also have separate WHO data terms: public-health use, attribution, and limits on modification and commercial promotion. Either reading is incompatible with relicensing the file as CC BY 4.0. The file stays bundled under the WHO terms.
-- **Capital Bikeshare** (`capital-bikeshare-rides.csv`, `bikeshare-50k.csv`): the [Data License Agreement](https://capitalbikeshare.com/data-license-agreement) allows use in a product or service and forbids distributing the data as a stand-alone dataset. Bundling the extracts in this repository is an open redistribution question.
+- **Capital Bikeshare** was removed from the working tree. The [Data License Agreement](https://capitalbikeshare.com/data-license-agreement) forbids stand-alone redistribution. Old slugs `capital-bikeshare-rides`, `bikeshare`, and `bikeshare-50k` now show a replacement notice. The CSV files remain in git history.
 - **Unionstats**: [unionstats.com](https://unionstats.com/contents.htm) says use of the data requires citation of Hirsch, Macpherson, and Even. No standard open license is stated. The `u-s-union-membership` series matches that compilation. The December 2025 worker-level lab files are described in the course notes as CPS public-use extracts; if they were taken from Unionstats rather than the Census or BLS file, the same citation applies.
 - **GSS** (`astrological-signs.csv`, `happiness-by-age-group.csv`): [NORC terms](https://gss.norc.org/terms-and-conditions.html) require the GSS citation and responsible use. A separate open redistribution license for derived count tables was not found.
 - **chickwts** (`chick-weights-by-feed.csv`): R documents the source as Snedecor, "60. Query," Biometrics 4(3), 1948. The R `datasets` package is GPL-2 or later. The course file is a small reshaped extract. The license that applies to that extract is not settled.
@@ -17,8 +17,8 @@ Third-party data are not relicensed as CC BY 4.0. See `LICENSES/DATA.md` and `da
 
 | Slug | File | Source | License and attribution |
 |---|---|---|---|
-| `capital-bikeshare-rides` | `capital-bikeshare-rides.csv` | [Capital Bikeshare trip history](https://capitalbikeshare.com/system-data) | Capital Bikeshare Data License Agreement. Cite Capital Bikeshare. Redistribution as a stand-alone extract is unresolved. |
-| `bikeshare-50k` | `bikeshare-50k.csv` | Same Capital Bikeshare trip history, January 2024 benchmark extract | Same agreement. Hidden from the course dataset picker. |
+| `nhts-trips` | `nhts-trips.csv` | [2025 National Household Travel Survey](https://nhts.ornl.gov/downloads), FHWA trip file | U.S. federal public domain. [FHWA ownership notice](https://www.fhwa.dot.gov/disclaim.cfm); [17 U.S.C. §105](https://www.copyright.gov/title17/92chap1.html#105). Cite FHWA. |
+| `nhts-trips-50k` | `nhts-trips-50k.csv` | Same 2025 NHTS trip file, 50,000-row benchmark extract | Same public-domain terms. Hidden from the main course dataset list. |
 | `u-s-union-membership` | `u-s-union-membership.csv` | [Unionstats](https://www.unionstats.com/), from BLS CPS | Citation required: Hirsch, Barry T., David A. Macpherson, and William E. Even, Union Membership, Coverage, and Earnings from the CPS, https://unionstats.com. |
 | `lab-union-membership-rates` | `lab-union-membership-rates.csv` | BLS CPS union series; course notes also point at Unionstats | If the figures are the Unionstats compilation, cite Unionstats. BLS material is public domain with citation: https://www.bls.gov/opub/copyright-information.htm. |
 | `lab-union-membership-sample-of-400` | `lab-union-membership-sample-of-400.csv` | CPS December 2025 union question, course sample | Census and BLS public-use data are public domain. Cite Census/BLS. Confirm the file was drawn from the public-use file rather than a Unionstats table. |
@@ -58,4 +58,17 @@ Third-party data are not relicensed as CC BY 4.0. See `LICENSES/DATA.md` and `da
 
 ## Course links
 
-Each course slug opens with `?dataset=<slug>`. `bikeshare` is an alias for `capital-bikeshare-rides`.
+Each course slug opens with `?dataset=<slug>`. The old Capital Bikeshare slugs `capital-bikeshare-rides`, `bikeshare`, and `bikeshare-50k` stay reserved. They open a notice that the dataset was replaced and a one-click link to `nhts-trips` or `nhts-trips-50k`. They do not load the NHTS rows under the old name.
+
+## Replacement map for the former Capital Bikeshare sample
+
+| Old lesson use | Old variable | New variable |
+|---|---|---|
+| Right-skewed continuous duration for histograms, boxplots, outliers, intervals, and tests | `DurationMin` | `DurationMin` (NHTS `TRVLCMIN`) |
+| Distance paired with duration | `DistanceMi` | `DistanceMi` (NHTS `TRPMILES`) |
+| Two-level categorical for pies and chi-square | `RiderType` (Member, Casual) | `TripPurpose` (Work, Other) |
+| Three-level categorical for ANOVA | `BikeType` (Classic, Electric, Docked) | `ModeGroup` (Vehicle, Transit, Walk or bike) |
+| Time-of-day bars and pies | `TimeOfDay` | `TimeOfDay` from NHTS `STRTTIME` |
+| 50,000-row performance benchmark | `bikeshare-50k` | `nhts-trips-50k` |
+
+Citation: Federal Highway Administration. (2025). 2025 National Household Travel Survey, U.S. Department of Transportation, Washington, DC. Available online: https://nhts.ornl.gov.

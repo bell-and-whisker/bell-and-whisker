@@ -9,7 +9,6 @@ Checked December 31, 2026 against the source pages named in `docs/datasets.md`.
 | File | License | Why it is not CC BY 4.0 |
 |---|---|---|
 | `lab-measles-vaccine-coverage-by-country.csv` | WHO data terms, and WHO publications under CC BY-NC-SA 3.0 IGO | NonCommercial and ShareAlike terms are incompatible with relicensing as CC BY 4.0. The file stays in the app under the WHO terms. |
-| `capital-bikeshare-rides.csv`, `bikeshare-50k.csv` | Capital Bikeshare Data License Agreement | The license allows use in a product or service, and it forbids distributing the data as a stand-alone dataset. These extracts are bundled for the course. That redistribution question is still open. |
 | `chick-weights-by-feed.csv` | Source: Snedecor (1948), Biometrics. R `datasets` package is GPL-2 or later. | The numeric table is a published teaching example. Whether the R package license applies to this reshaped extract is not settled. |
 
 ## Citation required, no standard open license found
@@ -21,7 +20,11 @@ Checked December 31, 2026 against the source pages named in `docs/datasets.md`.
 
 ## Public-domain or open terms, with attribution
 
-U.S. federal tables from CDC, Census, BLS, NOAA, NHTSA, BTS, and NCES are public domain. Cite the agency.
+U.S. federal tables from CDC, Census, BLS, NOAA, NHTSA, BTS, NCES, and FHWA are public domain. Cite the agency.
+
+`nhts-trips.csv` and `nhts-trips-50k.csv` are teaching extracts from the 2025 National Household Travel Survey trip file published by FHWA at https://nhts.ornl.gov/downloads. FHWA states that information on its site is public information and may be distributed or copied: https://www.fhwa.dot.gov/disclaim.cfm. Copyright protection is not available for U.S. Government works: https://www.copyright.gov/title17/92chap1.html#105. Cite: Federal Highway Administration. (2025). 2025 National Household Travel Survey, U.S. Department of Transportation, Washington, DC. Available online: https://nhts.ornl.gov.
+
+Capital Bikeshare extracts are no longer in the working tree. Those files remain in git history.
 
 Federal Reserve Board information is public domain unless marked otherwise. Cite the Board.
 
