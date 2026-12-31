@@ -12,7 +12,7 @@ import {
   type SurveyQuestion,
 } from "../survey/survey";
 import { readZip, zipTextFiles } from "../survey/zip";
-import { saveTextFile } from "../workspace/persist";
+import { DownloadBlockedError, saveTextFile } from "../workspace/persist";
 
 type Tab = "build" | "take" | "merge";
 
@@ -86,6 +86,8 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
           });
           void saveTextFile(`${def.surveyId}.bw-survey.json`, JSON.stringify(def, null, 2), "application/json").then(() => {
             onAnnounce(`Saved survey definition ${def.surveyId}.`);
+          }).catch((err: unknown) => {
+            onAnnounce(err instanceof DownloadBlockedError ? err.message : "The survey definition could not be saved.");
           });
           setError(null);
         } catch (err) {
@@ -199,8 +201,12 @@ function TakeSurvey({ hosted, onAnnounce }: { hosted: SurveyDefinition | null; o
             setErrors(next);
             if (next.length) return;
             void signResponse(def, typed).then(async (resp) => {
-              await saveTextFile(`response-${def.surveyId}.bw-resp.json`, JSON.stringify(resp, null, 2), "application/json");
-              onAnnounce("Downloaded the response file. Upload it to the Canvas assignment.");
+              try {
+                await saveTextFile(`response-${def.surveyId}.bw-resp.json`, JSON.stringify(resp, null, 2), "application/json");
+                onAnnounce("Downloaded the response file. Upload it to the Canvas assignment.");
+              } catch (err) {
+                onAnnounce(err instanceof DownloadBlockedError ? err.message : "The response file could not be saved.");
+              }
             });
           }}
         >
@@ -316,8 +322,10 @@ function Merger({ onAnnounce }: { onAnnounce: (m: string) => void }) {
           <button
             type="button"
             onClick={() => {
-              void saveTextFile(`survey-${def?.surveyId ?? "section"}.csv`, rowsToCsv(result.columns, result.rows), "text/csv");
-              onAnnounce("Exported the anonymized survey CSV.");
+              void saveTextFile(`survey-${def?.surveyId ?? "section"}.csv`, rowsToCsv(result.columns, result.rows), "text/csv").then(
+                () => onAnnounce("Exported the anonymized survey CSV."),
+                (err: unknown) => onAnnounce(err instanceof DownloadBlockedError ? err.message : "The survey CSV could not be saved."),
+              );
             }}
           >
             Export anonymized CSV
