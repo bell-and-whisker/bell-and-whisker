@@ -138,19 +138,25 @@
       "sourceFile": "state_gini.csv"
     },
     {
-      "slug": "lab-measles-vaccine-coverage-by-country",
-      "name": "Intro Stats Lab - Measles Vaccine Coverage by Country",
-      "file": "lab-measles-vaccine-coverage-by-country.csv",
-      "rows": 195,
+      "slug": "lab-nis-mmr-coverage-by-state",
+      "name": "Intro Stats Lab - MMR Coverage by State",
+      "file": "lab-nis-mmr-coverage-by-state.csv",
+      "rows": 51,
       "columns": [
-        "Country",
-        "Code",
-        "Region",
-        "MCV1",
-        "Cases"
+        "State",
+        "MMR",
+        "SampleSize"
       ],
       "usedBy": "Lab: Probability Lab",
-      "sourceFile": "mcv1_2025.csv"
+      "sourceFile": "CDC ChildVaxView NIS-Child, \u22651 dose MMR, birth cohort 2016-2019"
+    },
+    {
+      "slug": "lab-measles-vaccine-coverage-by-country",
+      "name": "Intro Stats Lab - Measles Vaccine Coverage by Country (replaced)",
+      "rows": 0,
+      "columns": [],
+      "usedBy": "Lab: Probability Lab",
+      "replacedBy": "lab-nis-mmr-coverage-by-state"
     },
     {
       "slug": "lab-health-insurance-by-region",
@@ -470,44 +476,68 @@
       "sourceFile": "intro_stats_fatal_crashes_by_day.csv"
     },
     {
-      "slug": "astrological-signs",
-      "name": "Intro Stats - Astrological Signs",
-      "file": "astrological-signs.csv",
+      "slug": "births-by-month",
+      "name": "Intro Stats - Births by Month",
+      "file": "births-by-month.csv",
       "rows": 12,
       "columns": [
-        "Sign",
+        "Month",
         "Days",
-        "Observed"
+        "Births"
       ],
       "usedBy": "Videos: CS-1 The Chi-Square Goodness-of-Fit Test",
-      "sourceFile": "intro_stats_astrological_signs.csv"
+      "sourceFile": "CDC NVSS provisional state birth counts, 2023, summed across states"
     },
     {
-      "slug": "happiness-by-age-group",
-      "name": "Intro Stats - Happiness by Age Group",
-      "file": "happiness-by-age-group.csv",
+      "slug": "astrological-signs",
+      "name": "Intro Stats - Astrological Signs (replaced)",
+      "rows": 0,
+      "columns": [],
+      "usedBy": "Videos: CS-1 The Chi-Square Goodness-of-Fit Test",
+      "replacedBy": "births-by-month"
+    },
+    {
+      "slug": "health-status-by-age-group",
+      "name": "Intro Stats - Health Status by Age Group",
+      "file": "health-status-by-age-group.csv",
       "rows": 4,
       "columns": [
         "Age group",
-        "Very happy",
-        "Pretty happy",
-        "Not too happy"
+        "Excellent or very good",
+        "Good",
+        "Fair or poor"
       ],
       "usedBy": "Videos: CS-2 Contingency Tables and the Chi-Square Test of Independence",
-      "sourceFile": "intro_stats_happiness_by_age_group.csv"
+      "sourceFile": "CDC NHIS 2023 sample adult public-use file"
+    },
+    {
+      "slug": "happiness-by-age-group",
+      "name": "Intro Stats - Happiness by Age Group (replaced)",
+      "rows": 0,
+      "columns": [],
+      "usedBy": "Videos: CS-2 Contingency Tables and the Chi-Square Test of Independence",
+      "replacedBy": "health-status-by-age-group"
+    },
+    {
+      "slug": "oat-yields-by-variety",
+      "name": "Intro Stats - Oat Yields by Variety",
+      "file": "oat-yields-by-variety.csv",
+      "rows": 8,
+      "columns": [
+        "Reins",
+        "Sumo",
+        "Natty"
+      ],
+      "usedBy": "Videos: AN-2 One-Way ANOVA Requirements and Table; AN-3 One-Way ANOVA from Start to Finish; SC-AN StatCrunch: One-Way ANOVA",
+      "sourceFile": "USDA ARS oat trial, Brookings SD, 2023 extract"
     },
     {
       "slug": "chick-weights-by-feed",
-      "name": "Intro Stats - Chick Weights by Feed",
-      "file": "chick-weights-by-feed.csv",
-      "rows": 6,
-      "columns": [
-        "Horsebean",
-        "Linseed",
-        "Soybean"
-      ],
+      "name": "Intro Stats - Chick Weights by Feed (replaced)",
+      "rows": 0,
+      "columns": [],
       "usedBy": "Videos: AN-2 One-Way ANOVA Requirements and Table; AN-3 One-Way ANOVA from Start to Finish; SC-AN StatCrunch: One-Way ANOVA",
-      "sourceFile": "intro_stats_chick_weights_by_feed.csv"
+      "replacedBy": "oat-yields-by-variety"
     },
     {
       "slug": "bike-share-temperature-and-rentals",
