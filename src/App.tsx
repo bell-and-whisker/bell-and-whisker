@@ -26,6 +26,7 @@ import {
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { ModalDialog } from "./ui/ModalDialog";
+import { InferenceDialog, InferenceResult, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
 import { SurveyPanel } from "./ui/SurveyPanel";
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace } from "./workspace/persist";
@@ -82,6 +83,8 @@ export function App() {
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
+  const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
+  const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -221,6 +224,7 @@ export function App() {
 
   function openProc(proc: string, cols = columns, x?: string, y?: string, dataRows = rows) {
     setSurveyOpen(false);
+    setInferenceCard(null);
     const numeric = cols.filter((c) => collectNumeric(columnCells(c, cols, dataRows)).n > 0);
     const first = numeric[0] ?? cols[0];
     const second = numeric[1] ?? cols[1] ?? first;
@@ -260,6 +264,12 @@ export function App() {
       });
       setMobileTab("results");
       announce(`${item.label} is scheduled for the next sprint.`);
+      return;
+    }
+    if (item.proc && ["one-prop", "two-prop", "one-mean", "two-means", "paired", "gof", "independence", "anova"].includes(item.proc)) {
+      setSurveyOpen(false);
+      setInferenceProc(item.proc as InferenceProc);
+      setMobileTab("analyze");
       return;
     }
     if (item.proc === "survey") {
@@ -509,6 +519,7 @@ export function App() {
                 perf.summaryHistMs = ms;
                 (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
                 setSurveyOpen(false);
+                setInferenceCard(null);
                 setResult({ kind: "summary", title: "Summary Measures", column: col });
                 setMobileTab("results");
                 announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
@@ -559,11 +570,12 @@ export function App() {
           {!result && (
             <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
           )}
+          {inferenceCard && !surveyOpen && <InferenceResult card={inferenceCard} />}
           {surveyOpen && (
             <SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
-          {!surveyOpen && result?.kind === "notice" && <p className="note">{result.message}</p>}
-          {!surveyOpen && result && result.kind !== "notice" && (
+          {!surveyOpen && !inferenceCard && result?.kind === "notice" && <p className="note">{result.message}</p>}
+          {!surveyOpen && !inferenceCard && result && result.kind !== "notice" && (
             <ResultView
               result={result}
               columns={columns}
@@ -633,6 +645,26 @@ export function App() {
         </ModalDialog>
       )}
 
+      {inferenceProc && (
+        <InferenceDialog
+          proc={inferenceProc}
+          columns={columns}
+          rows={rows}
+          numericColumns={numericColumns}
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => { setInferenceProc(null); restoreFocus(); }}
+          onResult={(card) => {
+            setInferenceProc(null);
+            setSurveyOpen(false);
+            setInferenceCard(card);
+            setResult({ kind: "notice", title: card.title, message: card.title });
+            setMobileTab("results");
+            announce(`${card.title} computed.`);
+            restoreFocus();
+          }}
+        />
+      )}
+
       {dialog && (
         <ProcedureDialog
           returnFocus={dialogReturnFocus.current}
@@ -644,6 +676,7 @@ export function App() {
             setDialog(null);
             restoreFocus();
             setSurveyOpen(false);
+            setInferenceCard(null);
             setResult(next);
             setMobileTab("results");
             announce(`${next.title} computed.`);
