@@ -4,6 +4,10 @@ Free, accessible, browser-only statistics for Introduction to Statistics (STAT C
 
 Bell and Whisker runs entirely in the browser. It does not use accounts, cookies, analytics, or third-party CDNs. Student data stays on the device.
 
+## Preview
+
+A public test deployment is published at `https://bell-and-whisker.github.io/bell-and-whisker/` after a push to `main`. This is a preview for checking the build. It is not linked from the course, and it is marked `noindex` with a `robots.txt` disallow so search engines should not list it.
+
 ## Develop
 
 ```bash
