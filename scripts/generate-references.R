@@ -298,6 +298,27 @@ course <- list(
 bike <- read.csv(file.path(data_dir, "bikeshare-50k.csv"), stringsAsFactors = FALSE)
 bike_sum <- summary_vec(bike$DurationMin)
 
+# Sprint 2A probability calculators and optional Tukey HSD
+probability <- list(
+  normal_left_70_65_4 = pnorm(70, 65, 4),
+  normal_right_70_65_4 = 1 - pnorm(70, 65, 4),
+  normal_between_60_70_65_4 = pnorm(70, 65, 4) - pnorm(60, 65, 4),
+  normal_outside_60_70_65_4 = 1 - (pnorm(70, 65, 4) - pnorm(60, 65, 4)),
+  normal_inverse_left_975_100_15 = qnorm(0.975, 100, 15),
+  t_left_1_5_10 = pt(1.5, 10),
+  t_inverse_right_05_12 = qt(0.95, 12),
+  chisq_left_5_4 = pchisq(5, 4),
+  chisq_inverse_right_05_6 = qchisq(0.95, 6),
+  f_left_2_5_10 = pf(2, 5, 10),
+  f_inverse_right_05_3_20 = qf(0.95, 3, 20),
+  binom_left_5_10_0_5 = pbinom(5, 10, 0.5),
+  binom_right_6_10_0_5 = 1 - pbinom(5, 10, 0.5),
+  binom_between_4_6_10_0_5 = pbinom(6, 10, 0.5) - pbinom(3, 10, 0.5),
+  binom_inverse_90_20_0_4 = qbinom(0.9, 20, 0.4)
+)
+
+chick_tukey <- TukeyHSD(aov(weight ~ feed, data = chick_long))$feed
+
 payload <- list(
   generated_by = paste(R.version$major, R.version$minor, sep = "."),
   distributions = dist,
@@ -306,7 +327,17 @@ payload <- list(
   nist_regression = nist_reg,
   nist_anova = nist_anova,
   course = course,
-  bikeshare_50k_duration = bike_sum
+  bikeshare_50k_duration = bike_sum,
+  probability = probability,
+  tukey_chick = list(
+    horsebean_linseed = list(
+      diff = unname(chick_tukey["Linseed-Horsebean", "diff"]),
+      p = unname(chick_tukey["Linseed-Horsebean", "p adj"]),
+      lower = unname(chick_tukey["Linseed-Horsebean", "lwr"]),
+      upper = unname(chick_tukey["Linseed-Horsebean", "upr"])
+    )
+  ),
+  tukey_ptukey_3_5_3_20 = ptukey(3.5, 3, 20)
 )
 
 json <- jsonlite::toJSON(payload, auto_unbox = TRUE, digits = 16, pretty = TRUE, na = "null")

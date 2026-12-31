@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formula Balance Scale — Introduction to Statistics</title>
+<style>
+:root{
+  --navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;
+  --slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4;--grid:#D0DAE0;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.45;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:30;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:.75rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+header.site .head-text{min-width:0;flex:1 1 260px}
+header.site .eyebrow{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+header.site h1{margin:.1rem 0 .2rem;font-size:1.35rem;line-height:1.2}
+header.site .sub{margin:0;font-size:.9rem;color:#EEF5FB}
+header.site nav{flex:none}
+header.site nav a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .75rem;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.08)}
+header.site nav a:hover{background:rgba(255,255,255,.2)}
+main{max-width:1360px;margin:0 auto;padding:.75rem;display:grid;grid-template-columns:1fr;gap:.75rem}
+@media (min-width:1000px){
+  main.grid3{grid-template-columns:minmax(255px,295px) minmax(0,1fr) minmax(275px,325px);align-items:start}
+}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.85rem .95rem;min-width:0}
+h2{color:var(--navy);margin:0 0 .5rem;font-size:1.12rem;line-height:1.25}
+h3{color:var(--teal);margin:.65rem 0 .35rem;font-size:.98rem;line-height:1.25}
+p{margin:.35rem 0}
+button,select,input[type=number],input[type=range],input[type=text]{font:inherit;max-width:100%}
+button{min-height:44px;padding:.38rem .75rem;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer;line-height:1.2}
+button.secondary{background:#fff;color:var(--navy)}
+button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+button.warn{background:#fff;color:var(--crimson);border-color:var(--crimson)}
+button.active-tab,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{background:#E0E4E8;border-color:#5B6B73;color:#3E4C54;cursor:not-allowed;filter:none}
+select,input[type=number],input[type=text]{min-height:44px;padding:.3rem .5rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--slate);width:100%}
+input[type=range]{min-height:40px;accent-color:var(--navy);width:100%}
+input[type=radio],input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--navy);vertical-align:middle;margin-right:.3rem}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.field{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.55rem;min-width:0}
+.field label,legend{font-weight:700;font-size:.9rem;color:var(--slate)}
+fieldset{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .65rem .55rem;margin:0 0 .55rem;min-width:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
+.btnrow button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.45rem;margin:.45rem 0}
+.stat{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .55rem;background:#F8FBFD;min-width:0}
+.stat .k{display:block;font-size:.8rem;color:var(--slate)}
+.stat .v{display:block;font-size:1.15rem;font-weight:800;color:var(--navy);word-break:break-word}
+.stat.emph{border-color:var(--teal);border-width:3px}
+.stat.emph .v{color:var(--teal)}
+.stat.warn-stat{border-color:var(--crimson);background:#FFF5F5}
+.stat.warn-stat .v{color:var(--crimson)}
+.note{border-left:5px solid var(--amber);background:#FFF8EE;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.alert{border-left:5px solid var(--crimson);background:#FFF3F3;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;color:#5A0E0E}
+.live{border-left:5px solid var(--teal);background:#F1FAF8;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;min-height:2.2rem}
+.live::before{content:"Status: ";font-weight:700}
+.tablewrap{overflow-x:auto;margin:.4rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.84rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.25rem;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid #D0DAE0;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem .85rem;list-style:none;padding:0;margin:.35rem 0;font-size:.84rem}
+.legend li{display:flex;align-items:center;gap:.35rem}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--slate);flex:none}
+.badge{display:inline-block;padding:.15rem .45rem;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.badge.ok{color:var(--teal);background:#E8F6F3}
+.badge.bad{color:var(--crimson);background:#FDECEC}
+.badge.info{color:var(--navy);background:#EBF2F8}
+footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy);margin-top:.6rem;background:#fff;font-size:.86rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:1000px){
+  button,select,input[type=number],input[type=text]{min-height:36px;font-size:.88rem}
+  header.site h1{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.tile-grid{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0}
+.tile{min-height:38px;padding:.25rem .6rem;border-radius:8px;border:2px solid var(--navy);background:#EBF2F8;color:var(--navy);font-weight:800;cursor:pointer}
+.tile[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#fff}
+.eq-banner{font-size:1.15rem;font-weight:800;color:var(--navy);background:#F8FBFD;border:2px solid var(--navy);border-radius:8px;padding:.5rem .75rem;text-align:center;margin:.35rem 0;font-variant-numeric:tabular-nums}
+.eq-banner.tilted{border-color:var(--crimson);background:#FFF5F5;color:var(--crimson)}
+.eq-banner.solved{border-color:var(--teal);background:#E8F6F3;color:var(--teal)}
+header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
+header.site nav a{max-width:100%;white-space:normal}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <div class="head-text">
+    <p class="eyebrow">Introduction to Statistics · Foundations &amp; Formulas</p>
+    <h1>Formula Balance Scale</h1>
+    <p class="sub">Solve core statistics formulas step by step on a physical balance scale, and see why legal algebra operations must be applied to both sides.</p>
+  </div>
+  <nav aria-label="Simulation navigation"><a href="index.html">← All Statistics Simulations</a> <a href="../">Back to Bell and Whisker</a></nav>
+</header>
+
+<main id="main" class="grid3">
+  <section class="card" aria-labelledby="ctrl-h">
+    <h2 id="ctrl-h">1. Formula &amp; Operations</h2>
+    <div class="field">
+      <label for="problemSel">Choose a formula problem</label>
+      <select id="problemSel"></select>
+    </div>
+    <p id="problemContext" style="font-size:.86rem"></p>
+
+    <fieldset>
+      <legend>Pick a tile (operand)</legend>
+      <div id="tileGrid" class="tile-grid" role="group" aria-label="Formula value tiles"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Apply to which pan(s)?</legend>
+      <label style="display:block;margin:.2rem 0"><input type="radio" name="panMode" value="both" checked> Both pans (keeps balance)</label>
+      <label style="display:block;margin:.2rem 0"><input type="radio" name="panMode" value="left"> Left pan only (test imbalance)</label>
+    </fieldset>
+
+    <div class="field">
+      <label for="opVal">Operand value (from tile or custom)</label>
+      <input type="number" id="opVal" step="any" value="8">
+    </div>
+
+    <div class="btnrow" role="group" aria-label="Algebra step buttons">
+      <button type="button" id="btnAdd">Add (+)</button>
+      <button type="button" id="btnSub">Subtract (−)</button>
+      <button type="button" id="btnMul">Multiply (×)</button>
+      <button type="button" id="btnDiv">Divide (÷)</button>
+    </div>
+
+    <div class="btnrow">
+      <button type="button" class="secondary" id="btnUndo">Undo Step</button>
+      <button type="button" class="secondary" id="btnHint">Hint</button>
+      <button type="button" class="warn" id="btnReset">Reset</button>
+    </div>
+    <div id="hintBox" class="note" hidden></div>
+  </section>
+
+  <section class="card" aria-labelledby="vis-h">
+    <h2 id="vis-h">2. Balance Scale</h2>
+    <div id="eqBanner" class="eq-banner"></div>
+    <svg id="scaleSvg" class="chart" viewBox="0 0 640 360" role="img" aria-labelledby="scaleTitle scaleDesc">
+      <title id="scaleTitle">Interactive algebraic balance scale</title>
+      <desc id="scaleDesc">A balance beam with left and right pans holding the two sides of a statistics formula.</desc>
+    </svg>
+    <ul class="legend">
+      <li><span class="swatch" style="background:#1F4E79"></span>Unknown / variable term</li>
+      <li><span class="swatch" style="background:#00695C"></span>Balanced equation (=)</li>
+      <li><span class="swatch" style="background:#B71C1C"></span>Tilted / unbalanced (≠)</li>
+    </ul>
+    <div id="live" class="live" aria-live="polite">Choose an operand tile and apply an operation to both pans to isolate the unknown.</div>
+  </section>
+
+  <section class="card" aria-labelledby="out-h">
+    <h2 id="out-h">3. Progress &amp; Step History</h2>
+    <div class="stats">
+      <div class="stat emph"><span class="k">Solving for</span><span class="v" id="statTarget">x</span></div>
+      <div class="stat" id="statBalCard"><span class="k">Scale state</span><span class="v" id="statBal">Balanced</span></div>
+      <div class="stat"><span class="k">Steps taken</span><span class="v" id="statSteps">0</span></div>
+    </div>
+    <div class="note"><strong>Classroom prompt:</strong> <span id="promptText"></span></div>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Algebra step history table">
+      <table>
+        <caption>Step-by-step equation log</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Action</th><th scope="col">Left Pan</th><th scope="col">Right Pan</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, text){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(text != null) e.textContent = text;
+  return e;
+}
+function fmtNum(v, sig){
+  if(Math.abs(v) < 1e-10) return "0";
+  if(Number.isInteger(Math.round(v*1e6)/1e6) && Math.abs(v - Math.round(v)) < 1e-7) return String(Math.round(v));
+  if(sig) return Number(v.toPrecision(sig)).toString();
+  return Number(v.toFixed(4)).toString();
+}
+function fmtLin(a, b, sym){
+  // Formats a*sym + b cleanly
+  const aClean = Math.abs(a) < 1e-9 ? 0 : a;
+  const bClean = Math.abs(b) < 1e-9 ? 0 : b;
+  if(aClean === 0) return fmtNum(bClean);
+  let term = "";
+  if(Math.abs(aClean - 1) < 1e-9) term = sym;
+  else if(Math.abs(aClean + 1) < 1e-9) term = "−" + sym;
+  else if(Math.abs(1/aClean - Math.round(1/aClean)) < 1e-6 && Math.abs(aClean) < 1){
+    const d = Math.round(1/aClean);
+    term = (d < 0 ? "−" : "") + sym + " / " + Math.abs(d);
+  } else {
+    term = fmtNum(aClean) + sym;
+  }
+  if(bClean === 0) return term;
+  // Special pretty form for (sym - c)/d when both share denominator
+  if(Math.abs(aClean) < 1 && Math.abs(1/aClean - Math.round(1/aClean)) < 1e-6){
+    const d = Math.round(1/aClean);
+    const numConst = bClean * d;
+    if(Math.abs(numConst - Math.round(numConst)) < 1e-6 && d > 0){
+      const c = Math.round(numConst);
+      return "(" + sym + (c < 0 ? " − " + Math.abs(c) : " + " + c) + ") / " + d;
+    }
+  }
+  return term + (bClean > 0 ? " + " + fmtNum(bClean) : " − " + fmtNum(Math.abs(bClean)));
+}
+
+// Each side is a linear expression a*u + b in unknown u, with trueValue = a*trueU + b
+const PROBLEMS = [
+  {
+    id:"z-x",
+    label:"Z-score formula: solve for x",
+    formula:"z = (x − μ) / σ",
+    context:"Given z = 1.5, μ = 70, and σ = 8, solve 1.5 = (x − 70) / 8 for x.",
+    sym:"x", trueU:82,
+    init:{ la:0, lb:1.5, ra:1/8, rb:-70/8 },
+    tiles:[{lbl:"σ = 8", val:8},{lbl:"μ = 70", val:70},{lbl:"z = 1.5", val:1.5}],
+    hints:[
+      "Look at the right pan: (x − 70) is divided by 8. Multiply both pans by 8 first to clear the fraction.",
+      "Now x − 70 is on the right pan. Add 70 to both pans to isolate x."
+    ],
+    prompt:"Why must we multiply by σ = 8 before adding μ = 70 when undoing (x − 70) / 8?",
+    sig:null
+  },
+  {
+    id:"z-mu",
+    label:"Z-score formula: solve for μ",
+    formula:"z = (x − μ) / σ",
+    context:"Given z = −2, x = 54, and σ = 6, solve −2 = (54 − μ) / 6 for μ.",
+    sym:"μ", trueU:66,
+    init:{ la:0, lb:-2, ra:-1/6, rb:54/6 },
+    tiles:[{lbl:"σ = 6", val:6},{lbl:"x = 54", val:54},{lbl:"−1", val:-1}],
+    hints:[
+      "Multiply both pans by σ = 6 to clear the denominator.",
+      "Subtract 54 from both pans, then multiply (or divide) both pans by −1 to isolate μ."
+    ],
+    prompt:"What happens to the sign in front of μ after you clear the fraction and subtract 54?",
+    sig:null
+  },
+  {
+    id:"me-se",
+    label:"Margin of error: solve for SE",
+    formula:"ME = z* · SE",
+    context:"A 95% confidence interval has ME = 0.049 and z* = 1.96. Solve 0.049 = 1.96 · SE for SE.",
+    sym:"SE", trueU:0.025,
+    init:{ la:0, lb:0.049, ra:1.96, rb:0 },
+    tiles:[{lbl:"z* = 1.96", val:1.96},{lbl:"ME = 0.049", val:0.049}],
+    hints:[
+      "SE is multiplied by 1.96. Divide both pans by 1.96 to isolate SE."
+    ],
+    prompt:"How does dividing both sides by z* = 1.96 recover the standard error from the margin of error?",
+    sig:3
+  },
+  {
+    id:"phat-x",
+    label:"Sample proportion: solve for count x",
+    formula:"p̂ = x / n",
+    context:"In a survey of n = 120 students, p̂ = 0.625. Solve 0.625 = x / 120 for the count x.",
+    sym:"x", trueU:75,
+    init:{ la:0, lb:0.625, ra:1/120, rb:0 },
+    tiles:[{lbl:"n = 120", val:120},{lbl:"p̂ = 0.625", val:0.625}],
+    hints:[
+      "x is divided by 120. Multiply both pans by 120 to find the count x."
+    ],
+    prompt:"Why is a count equal to sample proportion times sample size (x = n · p̂)?",
+    sig:null
+  },
+  {
+    id:"pct-part",
+    label:"Percentage formula: solve for part",
+    formula:"percent = (part / total) × 100",
+    context:"37.5% of 80 students commute by bus. Solve 37.5 = (p / 80) × 100 for p.",
+    sym:"p", trueU:30,
+    init:{ la:0, lb:37.5, ra:100/80, rb:0 },
+    tiles:[{lbl:"100", val:100},{lbl:"total = 80", val:80},{lbl:"1.25", val:1.25}],
+    hints:[
+      "Divide both pans by 100 to convert the percent to a decimal proportion (0.375), then multiply by 80 (or divide directly by 1.25)."
+    ],
+    prompt:"How does converting 37.5% to 0.375 connect the percentage formula to the proportion formula?",
+    sig:null
+  }
+];
+
+let curProb = PROBLEMS[0];
+let state = null;
+let history = [];
+let hintIdx = 0;
+
+function evalSide(a, b, u){ return a * u + b; }
+function isBalanced(st){
+  const lv = evalSide(st.la, st.lb, curProb.trueU);
+  const rv = evalSide(st.ra, st.rb, curProb.trueU);
+  return Math.abs(lv - rv) < 1e-6;
+}
+function isSolved(st){
+  if(!isBalanced(st)) return false;
+  const leftIsolated = Math.abs(st.la - 1) < 1e-7 && Math.abs(st.lb) < 1e-7 && Math.abs(st.ra) < 1e-7;
+  const rightIsolated = Math.abs(st.ra - 1) < 1e-7 && Math.abs(st.rb) < 1e-7 && Math.abs(st.la) < 1e-7;
+  return leftIsolated || rightIsolated;
+}
+
+function loadProblem(idx){
+  curProb = PROBLEMS[idx];
+  state = { ...curProb.init };
+  history = [{ step:0, action:"Start (" + curProb.formula + ")", left:fmtLin(state.la,state.lb,curProb.sym), right:fmtLin(state.ra,state.rb,curProb.sym) }];
+  hintIdx = 0;
+  $("hintBox").hidden = true;
+  $("problemContext").textContent = curProb.context;
+  $("statTarget").textContent = curProb.sym;
+  $("promptText").textContent = curProb.prompt;
+  // Render tiles
+  const tg = $("tileGrid");
+  tg.innerHTML = "";
+  curProb.tiles.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tile";
+    b.textContent = t.lbl;
+    b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    b.addEventListener("click", () => {
+      tg.querySelectorAll(".tile").forEach(x => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      $("opVal").value = t.val;
+      $("live").textContent = "Selected operand tile " + t.lbl + " (" + t.val + ").";
+    });
+    tg.appendChild(b);
+  });
+  $("opVal").value = curProb.tiles[0].val;
+  render("Loaded: " + curProb.label + ". Choose an operation to isolate " + curProb.sym + ".");
+}
+
+function applyOp(op){
+  const v = parseFloat($("opVal").value);
+  if(!Number.isFinite(v)){ $("live").textContent = "Enter a valid number for the operand."; return; }
+  if(op === "div" && Math.abs(v) < 1e-12){ $("live").textContent = "Cannot divide by zero! Choose a nonzero operand."; return; }
+  const mode = document.querySelector('input[name="panMode"]:checked').value;
+  const prev = { ...state };
+  const next = { ...state };
+  const symMap = { add:"+", sub:"−", mul:"×", div:"÷" };
+  const doSide = (a, b) => {
+    if(op === "add") return [a, b + v];
+    if(op === "sub") return [a, b - v];
+    if(op === "mul") return [a * v, b * v];
+    return [a / v, b / v];
+  };
+  [next.la, next.lb] = doSide(next.la, next.lb);
+  if(mode === "both"){ [next.ra, next.rb] = doSide(next.ra, next.rb); }
+  state = next;
+  const actTxt = symMap[op] + " " + fmtNum(v) + (mode === "both" ? " (both pans)" : " (LEFT ONLY)");
+  history.push({ step: history.length, action: actTxt, left: fmtLin(state.la,state.lb,curProb.sym), right: fmtLin(state.ra,state.rb,curProb.sym), prev });
+  let msg = "Applied " + actTxt + ". Equation is now " + fmtLin(state.la,state.lb,curProb.sym) + (isBalanced(state) ? " = " : " ≠ ") + fmtLin(state.ra,state.rb,curProb.sym) + ".";
+  if(!isBalanced(state)) msg += " The scale tipped! Undo and apply the operation to both pans.";
+  else if(isSolved(state)) msg += " Solved! " + curProb.sym + " = " + fmtNum(curProb.trueU, curProb.sig) + ".";
+  render(msg);
+}
+
+function drawScale(){
+  const svg = $("scaleSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+  const bal = isBalanced(state);
+  const solved = isSolved(state);
+  const lv = evalSide(state.la, state.lb, curProb.trueU);
+  const rv = evalSide(state.ra, state.rb, curProb.trueU);
+  // Tilt angle: positive tilts right pan down, negative tilts left pan down
+  let tiltDeg = 0;
+  if(!bal){
+    tiltDeg = lv > rv ? -11 : 11;
+  }
+  const cx = 320, cy = 175;
+
+  // Background subtle guide line for level horizon
+  svg.appendChild(el("line", { x1:60, y1:cy, x2:580, y2:cy, stroke:"#D0DAE0", "stroke-width":1.5, "stroke-dasharray":"6,4" }));
+  svg.appendChild(el("text", { x:575, y:cy-6, "text-anchor":"end", fill:"#5B6B73", "font-size":11 }, "Level reference"));
+
+  // Base & fulcrum
+  svg.appendChild(el("rect", { x:220, y:318, width:200, height:18, rx:5, fill:"#1F4E79" }));
+  svg.appendChild(el("polygon", { points:"320,175 280,318 360,318", fill:"#E8EEF4", stroke:"#1F4E79", "stroke-width":3 }));
+  svg.appendChild(el("circle", { cx, cy, r:9, fill: bal ? (solved ? "#00695C" : "#1F4E79") : "#B71C1C" }));
+
+  // Rotated beam endpoints
+  const rad = tiltDeg * Math.PI / 180;
+  const halfLen = 195;
+  const lx = cx - halfLen * Math.cos(rad), ly = cy - halfLen * Math.sin(rad);
+  const rx = cx + halfLen * Math.cos(rad), ry = cy + halfLen * Math.sin(rad);
+
+  const beamCol = bal ? (solved ? "#00695C" : "#1F4E79") : "#B71C1C";
+  svg.appendChild(el("line", { x1:lx, y1:ly, x2:rx, y2:ry, stroke:beamCol, "stroke-width":7, "stroke-linecap":"round" }));
+
+  // Center status badge above fulcrum
+  const badgeTxt = solved ? "SOLVED ✓" : (bal ? "BALANCED (=)" : "UNBALANCED (≠)");
+  svg.appendChild(el("rect", { x:cx-72, y:24, width:144, height:30, rx:15, fill: bal ? (solved ? "#E8F6F3" : "#EBF2F8") : "#FDECEC", stroke:beamCol, "stroke-width":2 }));
+  svg.appendChild(el("text", { x:cx, y:44, "text-anchor":"middle", fill:beamCol, "font-size":13, "font-weight":700 }, badgeTxt));
+
+  // Helper to draw a hanging pan
+  function drawPan(px, py, label, expr, hasVar){
+    const panY = py + 78;
+    // Chains
+    svg.appendChild(el("line", { x1:px, y1:py, x2:px-76, y2:panY, stroke:"#5B6B73", "stroke-width":2 }));
+    svg.appendChild(el("line", { x1:px, y1:py, x2:px+76, y2:panY, stroke:"#5B6B73", "stroke-width":2 }));
+    svg.appendChild(el("circle", { cx:px, cy:py, r:5, fill:beamCol }));
+    // Expression block sitting on pan
+    const boxFill = hasVar ? "#EBF2F8" : "#F8FBFD";
+    const boxStroke = hasVar ? "#1F4E79" : "#5B6B73";
+    svg.appendChild(el("rect", { x:px-88, y:panY-44, width:176, height:42, rx:7, fill:boxFill, stroke:boxStroke, "stroke-width":2.5 }));
+    svg.appendChild(el("text", { x:px, y:panY-18, "text-anchor":"middle", fill:"#1F4E79", "font-size":16, "font-weight":800 }, expr));
+    // Pan dish
+    svg.appendChild(el("path", { d:`M ${px-92} ${panY} Q ${px} ${panY+22} ${px+92} ${panY} Z`, fill:beamCol }));
+    svg.appendChild(el("text", { x:px, y:panY+30, "text-anchor":"middle", fill:"#263238", "font-size":12, "font-weight":700 }, label));
+  }
+
+  const lExpr = fmtLin(state.la, state.lb, curProb.sym);
+  const rExpr = fmtLin(state.ra, state.rb, curProb.sym);
+  drawPan(lx, ly, "Left Pan", lExpr, Math.abs(state.la) > 1e-9);
+  drawPan(rx, ry, "Right Pan", rExpr, Math.abs(state.ra) > 1e-9);
+
+  $("scaleDesc").textContent = "Left pan holds " + lExpr + "; right pan holds " + rExpr + ". Scale is " + (solved ? "balanced and solved" : bal ? "balanced" : "tilted and unbalanced") + ".";
+}
+
+function render(msg){
+  const bal = isBalanced(state);
+  const solved = isSolved(state);
+  const lExpr = fmtLin(state.la, state.lb, curProb.sym);
+  const rExpr = fmtLin(state.ra, state.rb, curProb.sym);
+  const banner = $("eqBanner");
+  banner.textContent = lExpr + (bal ? "  =  " : "  ≠  ") + rExpr + (solved ? "   ✓ Solved!" : "");
+  banner.className = "eq-banner" + (solved ? " solved" : (!bal ? " tilted" : ""));
+
+  $("statBal").textContent = solved ? "Solved ✓" : (bal ? "Balanced" : "Tilted!");
+  $("statBalCard").className = "stat" + (!bal ? " warn-stat" : (solved ? " emph" : ""));
+  $("statSteps").textContent = String(history.length - 1);
+  $("btnUndo").disabled = history.length <= 1;
+
+  const tb = $("histBody");
+  tb.innerHTML = "";
+  history.forEach(h => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th scope="row">${h.step}</th><td>${h.action}</td><td>${h.left}</td><td>${h.right}</td>`;
+    tb.appendChild(tr);
+  });
+  drawScale();
+  if(msg) $("live").textContent = msg;
+}
+
+// Init dropdown & events
+PROBLEMS.forEach((p, i) => {
+  const o = document.createElement("option");
+  o.value = String(i);
+  o.textContent = p.label;
+  $("problemSel").appendChild(o);
+});
+$("problemSel").addEventListener("change", e => loadProblem(Number(e.target.value)));
+$("btnAdd").addEventListener("click", () => applyOp("add"));
+$("btnSub").addEventListener("click", () => applyOp("sub"));
+$("btnMul").addEventListener("click", () => applyOp("mul"));
+$("btnDiv").addEventListener("click", () => applyOp("div"));
+$("btnUndo").addEventListener("click", () => {
+  if(history.length <= 1) return;
+  const last = history.pop();
+  state = { ...last.prev };
+  render("Undid step " + last.step + " (" + last.action + ").");
+});
+$("btnHint").addEventListener("click", () => {
+  const box = $("hintBox");
+  box.hidden = false;
+  box.innerHTML = "<strong>Hint:</strong> " + curProb.hints[hintIdx % curProb.hints.length];
+  hintIdx++;
+  $("live").textContent = "Hint shown: " + curProb.hints[(hintIdx - 1) % curProb.hints.length];
+});
+$("btnReset").addEventListener("click", () => loadProblem(Number($("problemSel").value)));
+
+loadProblem(0);
+</script>
+</body>
+</html>

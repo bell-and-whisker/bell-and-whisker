@@ -1,0 +1,160 @@
+import { useState } from "react";
+import {
+  binColumn,
+  computeColumn,
+  filterRows,
+  randomNormalColumn,
+  randomSampleRows,
+  sequenceColumn,
+  sortRows,
+} from "../stats/transform";
+import { ModalDialog } from "./ModalDialog";
+
+export function TransformPanel(props: {
+  columns: string[];
+  rows: string[][];
+  returnFocus?: HTMLElement | null;
+  onClose: () => void;
+  onApply: (columns: string[], rows: string[][], message: string) => void;
+}) {
+  const [tool, setTool] = useState("compute");
+  const [formula, setFormula] = useState("comb(5, 2)");
+  const [column, setColumn] = useState(props.columns[0] ?? "");
+  const [name, setName] = useState("Result");
+  const [start, setStart] = useState("0");
+  const [width, setWidth] = useState("1");
+  const [seed, setSeed] = useState("1");
+  const [count, setCount] = useState("10");
+  const [op, setOp] = useState("ge");
+  const [value, setValue] = useState("0");
+  const [error, setError] = useState<string | null>(null);
+
+  function apply() {
+    try {
+      const col = props.columns.indexOf(column);
+      if (tool === "compute") {
+        const values = computeColumn(formula, props.columns, props.rows);
+        props.onApply([...props.columns, name], props.rows.map((r, i) => [...r, values[i]]), `Computed ${name}.`);
+      } else if (tool === "bin") {
+        const values = binColumn(props.rows.map((r) => r[col] ?? ""), Number(start), Number(width));
+        props.onApply([...props.columns, name], props.rows.map((r, i) => [...r, values[i]]), `Binned ${column} into ${name}.`);
+      } else if (tool === "sample") {
+        const next = randomSampleRows(props.rows, Number(count), Number(seed));
+        props.onApply(props.columns, next, `Drew a random sample of ${next.length} rows with seed ${seed}.`);
+      } else if (tool === "sequence") {
+        const values = sequenceColumn(Number(start), Number(width), Number(count));
+        const rows = props.rows.slice();
+        while (rows.length < values.length) rows.push(props.columns.map(() => ""));
+        props.onApply([...props.columns, name], rows.map((r, i) => [...r, values[i] ?? ""]), `Added sequence ${name}.`);
+      } else if (tool === "random") {
+        const values = randomNormalColumn(Number(count), Number(start), Number(width), Number(seed));
+        const rows = props.rows.slice();
+        while (rows.length < values.length) rows.push(props.columns.map(() => ""));
+        props.onApply([...props.columns, name], rows.map((r, i) => [...r, values[i] ?? ""]), `Added random normal column ${name} with seed ${seed}.`);
+      } else if (tool === "sort") {
+        props.onApply(props.columns, sortRows(props.rows, col, op !== "desc"), `Sorted by ${column}.`);
+      } else if (tool === "filter") {
+        const next = filterRows(props.rows, col, op, value);
+        props.onApply(props.columns, next, `Filtered to ${next.length} rows.`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The transform could not be applied.");
+    }
+  }
+
+  return (
+    <ModalDialog labelledBy="xf-h" returnFocus={props.returnFocus} onClose={props.onClose}>
+      <h2 id="xf-h">Transform &amp; Generate</h2>
+      <div className="field">
+        <label htmlFor="xf-tool">Tool</label>
+        <select id="xf-tool" value={tool} onChange={(e) => setTool(e.target.value)}>
+          <option value="compute">Compute expression</option>
+          <option value="bin">Bin column</option>
+          <option value="sample">Draw random sample</option>
+          <option value="sequence">Sequence</option>
+          <option value="random">Random data</option>
+          <option value="sort">Sort</option>
+          <option value="filter">Filter</option>
+        </select>
+      </div>
+      {tool === "compute" && (
+        <div className="field">
+          <label htmlFor="xf-formula">Expression</label>
+          <input id="xf-formula" value={formula} onChange={(e) => setFormula(e.target.value)} />
+          <p className="meta-line">Use column names, comb(n, k), perm(n, k), and zscore(column).</p>
+        </div>
+      )}
+      {(tool === "bin" || tool === "sort" || tool === "filter") && (
+        <div className="field">
+          <label htmlFor="xf-col">Column</label>
+          <select id="xf-col" value={column} onChange={(e) => setColumn(e.target.value)}>
+            {props.columns.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+      {(tool === "compute" || tool === "bin" || tool === "sequence" || tool === "random") && (
+        <div className="field">
+          <label htmlFor="xf-name">New column name</label>
+          <input id="xf-name" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+      )}
+      {(tool === "bin" || tool === "sequence" || tool === "random") && (
+        <>
+          <div className="field">
+            <label htmlFor="xf-start">{tool === "random" ? "Mean" : "Start"}</label>
+            <input id="xf-start" value={start} onChange={(e) => setStart(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="xf-width">{tool === "bin" ? "Bin width" : tool === "random" ? "Standard deviation" : "Step"}</label>
+            <input id="xf-width" value={width} onChange={(e) => setWidth(e.target.value)} />
+          </div>
+        </>
+      )}
+      {(tool === "sample" || tool === "sequence" || tool === "random") && (
+        <div className="field">
+          <label htmlFor="xf-count">Count</label>
+          <input id="xf-count" value={count} onChange={(e) => setCount(e.target.value)} />
+        </div>
+      )}
+      {(tool === "sample" || tool === "random") && (
+        <div className="field">
+          <label htmlFor="xf-seed">Seed</label>
+          <input id="xf-seed" value={seed} onChange={(e) => setSeed(e.target.value)} />
+        </div>
+      )}
+      {(tool === "sort" || tool === "filter") && (
+        <div className="field">
+          <label htmlFor="xf-op">{tool === "sort" ? "Order" : "Comparison"}</label>
+          <select id="xf-op" value={op} onChange={(e) => setOp(e.target.value)}>
+            {tool === "sort" ? (
+              <>
+                <option value="asc">Ascending</option>
+                <option value="desc">Descending</option>
+              </>
+            ) : (
+              <>
+                <option value="eq">Equals</option>
+                <option value="neq">Does not equal</option>
+                <option value="lt">Less than</option>
+                <option value="le">Less than or equal</option>
+                <option value="gt">Greater than</option>
+                <option value="ge">Greater than or equal</option>
+              </>
+            )}
+          </select>
+        </div>
+      )}
+      {tool === "filter" && (
+        <div className="field">
+          <label htmlFor="xf-value">Value</label>
+          <input id="xf-value" value={value} onChange={(e) => setValue(e.target.value)} />
+        </div>
+      )}
+      {error && <p className="alert" role="alert">{error}</p>}
+      <div className="btnrow">
+        <button type="button" onClick={apply}>Apply</button>
+        <button type="button" className="secondary" onClick={props.onClose}>Cancel</button>
+      </div>
+    </ModalDialog>
+  );
+}

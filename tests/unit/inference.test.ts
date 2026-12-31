@@ -5,6 +5,7 @@ import {
   chiSquareGof,
   chiSquareIndependence,
   oneMeanInterval,
+  oneMeanTest,
   oneProportionInterval,
   oneProportionTest,
   oneWayAnova,
@@ -202,6 +203,110 @@ describe("course verified corpus", () => {
     const ci = oneMeanInterval(cols.Sleep, 0.95);
     expectRel(ci.lower, refs.course.sleep_ci.lower, 1e-9, "lo");
     expectRel(ci.upper, refs.course.sleep_ci.upper, 1e-9, "hi");
+  });
+
+  it("asserts every inference procedure against its R fixture", () => {
+    const one = refs.course.one_prop_108_150_p08;
+    const oneTest = oneProportionTest(108, 150, 0.8, "less");
+    expectRel(oneTest.estimate, one.phat, 1e-12, "one prop phat");
+    expectRel(oneTest.statistic, one.z, 1e-8, "one prop z");
+    expectRel(oneTest.se, one.se, 1e-8, "one prop se");
+    expectAbs(oneTest.pValue, one.p, 1e-7, "one prop p");
+
+    const two = refs.course.two_prop_108_150_131_160;
+    const twoTest = twoProportionTest(108, 150, 131, 160, "two");
+    expectRel(twoTest.estimate, two.diff, 1e-10, "two prop diff");
+    expectRel(twoTest.se, two.se, 1e-8, "two prop se");
+    expectRel(twoTest.statistic, two.z, 1e-8, "two prop z");
+    expectAbs(twoTest.pValue, two.p, 1e-7, "two prop p");
+
+    const bmi = csvColumns("public/datasets/bmi-of-men.csv");
+    const bmiTest = oneMeanTest(bmi.var1, 25, "two");
+    const bmiRef = refs.course.bmi_t_mu25;
+    expectRel(bmiTest.estimate, bmiRef.mean, 1e-9, "bmi mean");
+    expectRel(bmiTest.statistic, bmiRef.statistic, 1e-8, "bmi t");
+    expect(bmiTest.df).toBe(bmiRef.df);
+    expectAbs(bmiTest.pValue, bmiRef.p, 1e-7, "bmi p");
+
+    const sleep = csvColumns("public/datasets/weekday-sleep-hours.csv");
+    const sleepCi = oneMeanInterval(sleep.Sleep, 0.95);
+    expectRel(sleepCi.estimate, refs.course.sleep_ci.mean, 1e-9, "sleep mean");
+    expectRel(sleepCi.lower, refs.course.sleep_ci.lower, 1e-9, "sleep lo");
+    expectRel(sleepCi.upper, refs.course.sleep_ci.upper, 1e-9, "sleep hi");
+    expect(sleepCi.df).toBe(refs.course.sleep_ci.df);
+
+    const waist = csvColumns("public/datasets/waist-circumference-older-and-younger.csv");
+    const welch = twoMeanTest(waist.Older, waist.Younger, "two", false);
+    const welchRef = refs.course.welch_waist;
+    expectRel(welch.estimate, welchRef.estimate, 1e-8, "welch diff");
+    expectRel(welch.statistic, welchRef.statistic, 1e-8, "welch t");
+    expectRel(welch.df!, welchRef.df, 1e-8, "welch df");
+    expectRel(welch.se, welchRef.se, 1e-8, "welch se");
+    expectAbs(welch.pValue, welchRef.p, 1e-7, "welch p");
+
+    const pooled = twoMeanTest(waist.Older, waist.Younger, "two", true);
+    const pooledRef = refs.course.pooled_waist;
+    expectRel(pooled.statistic, pooledRef.statistic, 1e-8, "pooled t");
+    expect(pooled.df).toBe(pooledRef.df);
+    expectAbs(pooled.pValue, pooledRef.p, 1e-7, "pooled p");
+
+    const mmr = csvColumns("public/datasets/state-mmr-coverage-paired.csv");
+    const mmrTest = pairedTest(mmr.MMR_2023_24, mmr.MMR_2014_15, 0, "two");
+    const mmrRef = refs.course.paired_mmr;
+    expectRel(mmrTest.estimate, mmrRef.estimate, 1e-8, "mmr diff");
+    expectRel(mmrTest.statistic, mmrRef.statistic, 1e-8, "mmr t");
+    expect(mmrTest.df).toBe(mmrRef.df);
+    expectRel(mmrTest.se, mmrRef.se, 1e-8, "mmr se");
+    expectAbs(mmrTest.pValue, mmrRef.p, 1e-7, "mmr p");
+
+    const bp = csvColumns("public/datasets/blood-pressure-first-and-third.csv");
+    const bpTest = pairedTest(bp.First, bp.Third, 0, "two");
+    const bpRef = refs.course.paired_bp;
+    expectRel(bpTest.estimate, bpRef.estimate, 1e-8, "bp diff");
+    expectRel(bpTest.statistic, bpRef.statistic, 1e-8, "bp t");
+    expect(bpTest.df).toBe(bpRef.df);
+    expectAbs(bpTest.pValue, bpRef.p, 1e-7, "bp p");
+
+    const gof = chiSquareGof([38, 41, 35, 44, 52, 71, 59]);
+    expectRel(gof.statistic, refs.course.gof_equal.statistic, 1e-8, "gof equal");
+    expect(gof.df).toBe(refs.course.gof_equal.df);
+    expectAbs(gof.pValue, refs.course.gof_equal.p, 1e-7, "gof equal p");
+
+    const days = [30, 31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30];
+    const gofDays = chiSquareGof([48, 39, 43, 46, 52, 57, 45, 30, 45, 41, 52, 50], days);
+    expectRel(gofDays.statistic, refs.course.gof_days.statistic, 1e-8, "gof days");
+    expect(gofDays.df).toBe(refs.course.gof_days.df);
+    expectAbs(gofDays.pValue, refs.course.gof_days.p, 1e-7, "gof days p");
+
+    const happy = [
+      ["18-29", 78, 252, 125],
+      ["30-49", 233, 658, 239],
+      ["50-64", 160, 441, 157],
+      ["65 and older", 189, 487, 164],
+    ] as const;
+    const labels = ["Very happy", "Pretty happy", "Not too happy"];
+    const rowCells: string[] = [];
+    const colCells: string[] = [];
+    for (const row of happy) {
+      for (let j = 0; j < 3; j++) {
+        for (let k = 0; k < Number(row[j + 1]); k++) {
+          rowCells.push(row[0]);
+          colCells.push(labels[j]);
+        }
+      }
+    }
+    const independence = chiSquareIndependence(rowCells, colCells);
+    expectRel(independence.statistic, refs.course.chisq_happiness.statistic, 1e-8, "independence");
+    expect(independence.df).toBe(refs.course.chisq_happiness.df);
+    expectAbs(independence.pValue, refs.course.chisq_happiness.p, 1e-7, "independence p");
+
+    const chicks = csvColumns("public/datasets/chick-weights-by-feed.csv");
+    const anova = oneWayAnova(["Horsebean", "Linseed", "Soybean"].map((name) => ({ name, cells: chicks[name] })));
+    const anovaRef = refs.course.anova_chick;
+    expectRel(anova.f, anovaRef.f, 1e-9, "anova F");
+    expectAbs(anova.pValue, anovaRef.p, 1e-10, "anova p");
+    expect(anova.dfBetween).toBe(anovaRef.df_between);
+    expect(anova.dfWithin).toBe(anovaRef.df_within);
   });
 
   it("frequency relative counts sum to 1", () => {

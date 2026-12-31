@@ -1,0 +1,311 @@
+import { boxplotStats } from "../stats/descriptive";
+import type { QQPoint } from "../stats/describe-extra";
+import { ChartFrame, ticksInside } from "./Charts";
+import { PLOT, PLOT_H, PLOT_W } from "./clip";
+import { formatTick } from "./format";
+
+const NAVY = "#1F4E79";
+const TEAL = "#00695C";
+const AMBER = "#9A5B00";
+const SLATE = "#263238";
+const GRID = "#D0DAE0";
+const FILLS = ["#1F4E79", "#00695C", "#9A5B00", "#5B6B73"];
+
+function scale(min: number, max: number, a: number, b: number) {
+  const span = max - min || 1;
+  return (v: number) => a + ((v - min) / span) * (b - a);
+}
+
+export function GroupedBoxplotChart(props: { column: string; groups: Array<{ group: string; values: number[] }> }) {
+  const stats = props.groups.map((g) => ({ group: g.group, stats: boxplotStats({ values: g.values, n: g.values.length, missing: 0 }) }));
+  const lows = stats.map((s) => s.stats.min);
+  const highs = stats.map((s) => s.stats.max);
+  const min = Math.min(...lows);
+  const max = Math.max(...highs);
+  const yMap = scale(min, max, PLOT.bottom, PLOT.top);
+  const ticks = ticksInside(min, max);
+  const slot = PLOT_W / Math.max(1, stats.length);
+  return (
+    <ChartFrame
+      title={`Side-by-side boxplots of ${props.column}`}
+      desc={`Boxplots of ${props.column} for ${stats.length} groups. Whiskers use the 1.5 IQR rule.`}
+      alt={`Side-by-side boxplots of ${props.column} by group.`}
+      table={{
+        caption: `Grouped boxplot values for ${props.column}`,
+        columns: ["Group", "n", "Min", "Q1", "Median", "Q3", "Max"],
+        rows: stats.map((s) => [s.group, s.stats.n, s.stats.min, s.stats.q1, s.stats.median, s.stats.q3, s.stats.max]),
+      }}
+    >
+      <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={PLOT.left} x2={PLOT.right} y1={yMap(t)} y2={yMap(t)} stroke={GRID} />
+          <text data-tick="y" x={PLOT.left - 8} y={yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>{formatTick(t)}</text>
+        </g>
+      ))}
+      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      {stats.map((s, i) => {
+        const cx = PLOT.left + slot * i + slot / 2;
+        const w = Math.min(36, slot * 0.45);
+        return (
+          <g key={s.group}>
+            <line x1={cx} x2={cx} y1={yMap(s.stats.whiskerLow)} y2={yMap(s.stats.whiskerHigh)} stroke={NAVY} strokeWidth={2} />
+            <rect data-plot-mark="box" x={cx - w / 2} y={yMap(s.stats.q3)} width={w} height={Math.max(1, yMap(s.stats.q1) - yMap(s.stats.q3))} fill={FILLS[i % FILLS.length]} stroke={SLATE} />
+            <line x1={cx - w / 2} x2={cx + w / 2} y1={yMap(s.stats.median)} y2={yMap(s.stats.median)} stroke="#fff" strokeWidth={2} />
+            {s.stats.outliers.map((o, k) => (
+              <circle key={k} data-plot-mark="point" cx={cx} cy={yMap(o)} r={3.5} fill="#fff" stroke={AMBER} strokeWidth={2} />
+            ))}
+            <text x={cx} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>{s.group}</text>
+          </g>
+        );
+      })}
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.column}</text>
+    </ChartFrame>
+  );
+}
+
+export function GroupedBarChart(props: {
+  rowName: string;
+  colName: string;
+  rowLabels: string[];
+  colLabels: string[];
+  counts: number[][];
+  stacked: boolean;
+}) {
+  const totals = props.stacked
+    ? props.rowLabels.map((_, i) => props.counts[i].reduce((s, v) => s + v, 0))
+    : props.counts.flat();
+  const max = Math.max(1, ...totals);
+  const yMap = scale(0, max, PLOT.bottom, PLOT.top);
+  const ticks = ticksInside(0, max);
+  const slot = PLOT_W / Math.max(1, props.rowLabels.length);
+  return (
+    <ChartFrame
+      title={`${props.stacked ? "Stacked" : "Grouped"} bar chart of ${props.rowName} by ${props.colName}`}
+      desc={`${props.stacked ? "Stacked" : "Side-by-side"} bars. Each group is labeled on the horizontal axis.`}
+      alt={`${props.stacked ? "Stacked" : "Grouped"} bar chart of ${props.rowName} and ${props.colName}.`}
+      table={{
+        caption: `Counts of ${props.rowName} by ${props.colName}`,
+        columns: [props.rowName, ...props.colLabels],
+        rows: props.rowLabels.map((r, i) => [r, ...props.counts[i]]),
+      }}
+    >
+      <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={PLOT.left} x2={PLOT.right} y1={yMap(t)} y2={yMap(t)} stroke={GRID} />
+          <text data-tick="y" x={PLOT.left - 8} y={yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>{formatTick(t)}</text>
+        </g>
+      ))}
+      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      {props.rowLabels.map((lab, i) => {
+        const x0 = PLOT.left + slot * i + 8;
+        if (props.stacked) {
+          let acc = 0;
+          return (
+            <g key={lab}>
+              {props.colLabels.map((c, j) => {
+                const v = props.counts[i][j];
+                const y = yMap(acc + v);
+                const h = yMap(acc) - y;
+                acc += v;
+                return <rect key={c} data-plot-mark="bar" x={x0} y={y} width={Math.max(8, slot - 16)} height={Math.max(0, h)} fill={FILLS[j % FILLS.length]} stroke={SLATE} />;
+              })}
+              <text x={x0 + (slot - 16) / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>{lab}</text>
+            </g>
+          );
+        }
+        const bw = Math.max(6, (slot - 16) / Math.max(1, props.colLabels.length));
+        return (
+          <g key={lab}>
+            {props.colLabels.map((c, j) => {
+              const v = props.counts[i][j];
+              return <rect key={c} data-plot-mark="bar" x={x0 + j * bw} y={yMap(v)} width={bw - 2} height={PLOT.bottom - yMap(v)} fill={FILLS[j % FILLS.length]} stroke={SLATE} />;
+            })}
+            <text x={PLOT.left + slot * i + slot / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>{lab}</text>
+          </g>
+        );
+      })}
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.rowName}</text>
+    </ChartFrame>
+  );
+}
+
+export function QQChart(props: { column: string; points: QQPoint[] }) {
+  const xs = props.points.map((p) => p.theoretical);
+  const ys = props.points.map((p) => p.sample);
+  const xmin = Math.min(...xs);
+  const xmax = Math.max(...xs);
+  const ymin = Math.min(...ys);
+  const ymax = Math.max(...ys);
+  const xMap = scale(xmin, xmax, PLOT.left, PLOT.right);
+  const yMap = scale(ymin, ymax, PLOT.bottom, PLOT.top);
+  return (
+    <ChartFrame
+      title={`Normal probability plot of ${props.column}`}
+      desc={`Each point pairs a sorted ${props.column} value with a standard normal quantile at plotting position (i − 0.5) / n. A straight pattern supports a normal model.`}
+      alt={`Normal probability plot of ${props.column}.`}
+      table={{
+        caption: `Normal probability plot points for ${props.column}`,
+        columns: ["Order", "Theoretical quantile", "Sample value"],
+        rows: props.points.map((p) => [p.order, Number(p.theoretical.toFixed(4)), p.sample]),
+      }}
+    >
+      <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
+      {ticksInside(ymin, ymax).map((t) => (
+        <g key={t}>
+          <line x1={PLOT.left} x2={PLOT.right} y1={yMap(t)} y2={yMap(t)} stroke={GRID} />
+          <text data-tick="y" x={PLOT.left - 8} y={yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>{formatTick(t)}</text>
+        </g>
+      ))}
+      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      {props.points.map((p) => (
+        <circle key={p.order} data-plot-mark="point" cx={xMap(p.theoretical)} cy={yMap(p.sample)} r={3.5} fill={TEAL} stroke={NAVY} />
+      ))}
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>Theoretical normal quantile</text>
+    </ChartFrame>
+  );
+}
+
+export function TimeSeriesChart(props: { column: string; values: number[]; xLabel: string; xs: number[] }) {
+  const ymin = Math.min(...props.values);
+  const ymax = Math.max(...props.values);
+  const xmin = Math.min(...props.xs);
+  const xmax = Math.max(...props.xs);
+  const xMap = scale(xmin, xmax, PLOT.left, PLOT.right);
+  const yMap = scale(ymin, ymax, PLOT.bottom, PLOT.top);
+  const path = props.values.map((v, i) => `${i === 0 ? "M" : "L"}${xMap(props.xs[i]).toFixed(2)},${yMap(v).toFixed(2)}`).join(" ");
+  return (
+    <ChartFrame
+      title={`Time plot of ${props.column}`}
+      desc={`Line plot of ${props.column} against ${props.xLabel}.`}
+      alt={`Time plot of ${props.column} against ${props.xLabel}.`}
+      table={{
+        caption: `Time plot values for ${props.column}`,
+        columns: [props.xLabel, props.column],
+        rows: props.values.map((v, i) => [props.xs[i], v]),
+      }}
+    >
+      <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
+      {ticksInside(ymin, ymax).map((t) => (
+        <g key={`y${t}`}>
+          <line x1={PLOT.left} x2={PLOT.right} y1={yMap(t)} y2={yMap(t)} stroke={GRID} />
+          <text data-tick="y" x={PLOT.left - 8} y={yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>{formatTick(t)}</text>
+        </g>
+      ))}
+      {ticksInside(xmin, xmax).map((t, i, arr) => (
+        <text key={`x${t}`} data-tick="x" x={xMap(t)} y={PLOT.bottom + 18} textAnchor={i === 0 ? "start" : i === arr.length - 1 ? "end" : "middle"} fontSize={12} fill={SLATE}>{formatTick(t)}</text>
+      ))}
+      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <path d={path} fill="none" stroke={NAVY} strokeWidth={2} />
+      {props.values.map((v, i) => (
+        <circle key={i} data-plot-mark="point" cx={xMap(props.xs[i])} cy={yMap(v)} r={3} fill={TEAL} stroke={NAVY} />
+      ))}
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.xLabel}</text>
+    </ChartFrame>
+  );
+}
+
+export function DistributionChart(props: {
+  title: string;
+  desc: string;
+  xs: number[];
+  ys: number[];
+  shade: (x: number) => boolean;
+  boundaries?: Array<{ x: number; label: string }>;
+  discrete?: boolean;
+  digits?: number;
+}) {
+  const xmin = Math.min(...props.xs);
+  const xmax = Math.max(...props.xs);
+  const ymax = Math.max(...props.ys, 1e-9);
+  const xMap = scale(xmin, xmax, PLOT.left, PLOT.right);
+  const yMap = scale(0, ymax * 1.08, PLOT.bottom, PLOT.top);
+  return (
+    <ChartFrame
+      title={props.title}
+      desc={props.desc}
+      alt={props.desc}
+      tableOpen={false}
+      table={{
+        caption: `${props.title} plotted values`,
+        columns: ["x", "density or probability", "shaded"],
+        rows: props.xs.filter((_, i) => i % 4 === 0).map((x) => {
+          const i = props.xs.indexOf(x);
+          const digits = props.digits ?? 4;
+          return [Number(x.toFixed(digits)), Number(props.ys[i].toFixed(digits)), props.shade(x) ? "yes" : "no"];
+        }),
+      }}
+    >
+      <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
+      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      {ticksInside(xmin, xmax).map((t, i, arr) => (
+        <text key={t} data-tick="x" x={xMap(t)} y={PLOT.bottom + 20} textAnchor={i === 0 ? "start" : i === arr.length - 1 ? "end" : "middle"} fontSize={16} fill={SLATE}>{formatTick(t)}</text>
+      ))}
+      {props.discrete
+        ? props.xs.map((x, i) => (
+          <rect
+            key={x}
+            data-plot-mark="bar"
+            x={xMap(x) - 6}
+            y={yMap(props.ys[i])}
+            width={12}
+            height={Math.max(0, PLOT.bottom - yMap(props.ys[i]))}
+            fill={props.shade(x) ? TEAL : "#D0DAE0"}
+            stroke={SLATE}
+          />
+        ))
+        : (
+          <>
+            <path data-shade="true" d={shadePath(props.xs, props.ys, props.shade, xMap, yMap)} fill="#D7EBE7" stroke="none" />
+            <path
+              d={props.xs.map((x, i) => `${i === 0 ? "M" : "L"}${xMap(x).toFixed(2)},${yMap(props.ys[i]).toFixed(2)}`).join(" ")}
+              fill="none"
+              stroke={NAVY}
+              strokeWidth={2}
+            />
+            {(props.boundaries ?? []).map((b) => (
+              <g key={b.label}>
+                <line x1={xMap(b.x)} x2={xMap(b.x)} y1={PLOT.top} y2={PLOT.bottom} stroke={AMBER} strokeWidth={2} />
+                <text x={xMap(b.x)} y={PLOT.top - 8} textAnchor="middle" fontSize={14} fontWeight={700} fill={AMBER}>{b.label}</text>
+              </g>
+            ))}
+          </>
+        )}
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={15} fontWeight={700} fill={NAVY}>Value</text>
+    </ChartFrame>
+  );
+}
+
+function shadePath(
+  xs: number[],
+  ys: number[],
+  shade: (x: number) => boolean,
+  xMap: (v: number) => number,
+  yMap: (v: number) => number,
+): string {
+  const parts: string[] = [];
+  let open = false;
+  for (let i = 0; i < xs.length; i++) {
+    if (!shade(xs[i])) {
+      open = false;
+      continue;
+    }
+    const x = xMap(xs[i]).toFixed(2);
+    const y = yMap(ys[i]).toFixed(2);
+    if (!open) {
+      parts.push(`M${x},${PLOT.bottom} L${x},${y}`);
+      open = true;
+    } else {
+      parts.push(`L${x},${y}`);
+    }
+    const nextShaded = i + 1 < xs.length && shade(xs[i + 1]);
+    if (!nextShaded) parts.push(`L${x},${PLOT.bottom} Z`);
+  }
+  return parts.join(" ");
+}

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distribution Builder: Expected Value as a Balance Point — Introduction to Statistics</title>
+<style>
+:root{
+  --navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;
+  --slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4;--grid:#D0DAE0;
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.45;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:30;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:.75rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+header.site .head-text{min-width:0;flex:1 1 260px}
+header.site .eyebrow{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+header.site h1{margin:.1rem 0 .2rem;font-size:1.35rem;line-height:1.2}
+header.site .sub{margin:0;font-size:.9rem;color:#EEF5FB}
+header.site nav{flex:none}
+header.site nav a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .75rem;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.08)}
+header.site nav a:hover{background:rgba(255,255,255,.2)}
+main{max-width:1360px;margin:0 auto;padding:.75rem;display:grid;grid-template-columns:1fr;gap:.75rem}
+@media (min-width:1000px){
+  main.grid3{grid-template-columns:minmax(255px,295px) minmax(0,1fr) minmax(275px,325px);align-items:start}
+}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.85rem .95rem;min-width:0}
+h2{color:var(--navy);margin:0 0 .5rem;font-size:1.12rem;line-height:1.25}
+h3{color:var(--teal);margin:.65rem 0 .35rem;font-size:.98rem;line-height:1.25}
+p{margin:.35rem 0}
+button,select,input[type=number],input[type=range],input[type=text]{font:inherit;max-width:100%}
+button{min-height:44px;padding:.38rem .75rem;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer;line-height:1.2}
+button.secondary{background:#fff;color:var(--navy)}
+button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+button.warn{background:#fff;color:var(--crimson);border-color:var(--crimson)}
+button.active-tab,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{background:#E0E4E8;border-color:#5B6B73;color:#3E4C54;cursor:not-allowed;filter:none}
+select,input[type=number],input[type=text]{min-height:44px;padding:.3rem .5rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--slate);width:100%}
+input[type=range]{min-height:40px;accent-color:var(--navy);width:100%}
+input[type=radio],input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--navy);vertical-align:middle;margin-right:.3rem}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.field{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.55rem;min-width:0}
+.field label,legend{font-weight:700;font-size:.9rem;color:var(--slate)}
+fieldset{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .65rem .55rem;margin:0 0 .55rem;min-width:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
+.btnrow button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.45rem;margin:.45rem 0}
+.stat{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .55rem;background:#F8FBFD;min-width:0}
+.stat .k{display:block;font-size:.8rem;color:var(--slate)}
+.stat .v{display:block;font-size:1.15rem;font-weight:800;color:var(--navy);word-break:break-word}
+.stat.emph{border-color:var(--teal);border-width:3px}
+.stat.emph .v{color:var(--teal)}
+.stat.warn-stat{border-color:var(--crimson);background:#FFF5F5}
+.stat.warn-stat .v{color:var(--crimson)}
+.note{border-left:5px solid var(--amber);background:#FFF8EE;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.alert{border-left:5px solid var(--crimson);background:#FFF3F3;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;color:#5A0E0E}
+.live{border-left:5px solid var(--teal);background:#F1FAF8;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;min-height:2.2rem}
+.live::before{content:"Status: ";font-weight:700}
+.tablewrap{overflow-x:auto;margin:.4rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.84rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.25rem;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid #D0DAE0;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem .85rem;list-style:none;padding:0;margin:.35rem 0;font-size:.84rem}
+.legend li{display:flex;align-items:center;gap:.35rem}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--slate);flex:none}
+.badge{display:inline-block;padding:.15rem .45rem;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.badge.ok{color:var(--teal);background:#E8F6F3}
+.badge.bad{color:var(--crimson);background:#FDECEC}
+.badge.info{color:var(--navy);background:#EBF2F8}
+footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy);margin-top:.6rem;background:#fff;font-size:.86rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:1000px){
+  button,select,input[type=number],input[type=text]{min-height:36px;font-size:.88rem}
+  header.site h1{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.prob-row{display:grid;grid-template-columns:42px 1fr 72px;gap:.35rem;align-items:center;margin:.25rem 0}
+.prob-row label{font-weight:700;font-size:.86rem}
+.prob-row input[type=number]{min-height:34px;padding:.2rem .35rem;font-size:.84rem}
+.sum-meter{border:2px solid var(--teal);background:#E8F6F3;border-radius:8px;padding:.45rem .65rem;margin:.45rem 0;font-weight:700;font-size:.9rem;color:var(--teal);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.3rem}
+.sum-meter.invalid{border-color:var(--crimson);background:#FFF3F3;color:var(--crimson)}
+header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
+header.site nav a{max-width:100%;white-space:normal}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <div class="head-text">
+    <p class="eyebrow">Introduction to Statistics · Probability Distributions</p>
+    <h1>Distribution Builder: Expected Value as a Balance Point</h1>
+    <p class="sub">Build a discrete probability distribution, verify that probabilities sum to 1, see expected value as the balance fulcrum, and compare with simulated random draws.</p>
+  </div>
+  <nav aria-label="Simulation navigation"><a href="index.html">← All Statistics Simulations</a> <a href="../">Back to Bell and Whisker</a></nav>
+</header>
+
+<main id="main" class="grid3">
+  <section class="card" aria-labelledby="ctrl-h">
+    <h2 id="ctrl-h">1. Build Distribution</h2>
+    <div class="field">
+      <label for="ctxSel">Campus context preset</label>
+      <select id="ctxSel">
+        <option value="tutor">Tutoring Visits per Week (Right-Skewed)</option>
+        <option value="rooms">Study Rooms Booked per Day (Symmetric)</option>
+        <option value="clubs">Campus Events Attended per Month (Left-Skewed)</option>
+      </select>
+    </div>
+
+    <fieldset>
+      <legend>Edit probabilities P(X = x)</legend>
+      <div id="probInputs"></div>
+    </fieldset>
+
+    <div id="sumMeter" class="sum-meter">
+      <span>Sum Σ P(x) = <strong id="sumVal">1.000</strong></span>
+      <span id="sumTag">✓ Valid</span>
+    </div>
+
+    <div class="btnrow">
+      <button type="button" class="secondary" id="btnNorm">Normalize to Sum = 1</button>
+    </div>
+
+    <h3>Simulate Random Draws</h3>
+    <div class="btnrow">
+      <button type="button" id="btnDraw1">Draw 1</button>
+      <button type="button" id="btnDraw25">Draw 25</button>
+      <button type="button" class="teal" id="btnDraw1000">Draw 1,000</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="warn" id="btnClear">Clear Draws</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="vis-h">
+    <h2 id="vis-h">2. Theoretical vs. Simulated Distribution</h2>
+    <svg id="distSvg" class="chart" viewBox="0 0 640 370" role="img" aria-labelledby="dTitle dDesc">
+      <title id="dTitle">Discrete probability distribution and simulated histogram with expected value fulcrum</title>
+      <desc id="dDesc">Paired bar chart comparing theoretical probabilities and simulated relative frequencies, with the expected value shown as a balance fulcrum.</desc>
+    </svg>
+    <ul class="legend">
+      <li><span class="swatch" style="background:#1F4E79"></span>Theoretical P(x) (solid)</li>
+      <li><span class="swatch" style="background:repeating-linear-gradient(45deg,#00695C,#00695C 3px,#E8F6F3 3px,#E8F6F3 6px)"></span>Simulated Rel. Freq. (hatched)</li>
+      <li><span class="swatch" style="background:#1F4E79"></span>▲ E(X) = μ</li>
+      <li><span class="swatch" style="background:#9A5B00"></span>◆ Simulated x̄</li>
+    </ul>
+    <div id="live" class="live" aria-live="polite">Loaded Tutoring Visits per Week. Sum of probabilities is 1.000. Click Draw 1,000 to test the long-run average.</div>
+  </section>
+
+  <section class="card" aria-labelledby="out-h">
+    <h2 id="out-h">3. Expected Value &amp; Probability Table</h2>
+    <div class="stats">
+      <div class="stat emph"><span class="k">Expected Value E(X)</span><span class="v" id="vMu">1.56</span></div>
+      <div class="stat"><span class="k">Theoretical SD (σ)</span><span class="v" id="vSig">1.31</span></div>
+      <div class="stat"><span class="k">Simulated Mean (x̄)</span><span class="v" id="vSimMean">—</span></div>
+      <div class="stat"><span class="k">Total Draws (N)</span><span class="v" id="vDraws">0</span></div>
+    </div>
+    <div class="note"><strong>Classroom prompt:</strong> After clicking <em>Draw 1,000</em>, how close is the simulated mean x̄ to the theoretical balance point E(X)?</div>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Discrete probability distribution table">
+      <table>
+        <caption>Distribution &amp; simulation comparison</caption>
+        <thead><tr><th scope="col">x</th><th scope="col">P(x)</th><th scope="col">x·P(x)</th><th scope="col">Sim. Count</th><th scope="col">Sim. Rel. Freq.</th></tr></thead>
+        <tbody id="probBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, text){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(text != null) e.textContent = text;
+  return e;
+}
+
+const CONTEXTS = {
+  tutor: { name:"Tutoring Visits per Week", xs:[0,1,2,3,4,5], ps:[0.25, 0.30, 0.22, 0.13, 0.07, 0.03] },
+  rooms: { name:"Study Rooms Booked per Day", xs:[0,1,2,3,4,5], ps:[0.05, 0.15, 0.30, 0.30, 0.15, 0.05] },
+  clubs: { name:"Campus Events per Month", xs:[0,1,2,3,4,5], ps:[0.04, 0.08, 0.14, 0.24, 0.30, 0.20] }
+};
+
+let curKey = "tutor";
+let xs = [...CONTEXTS.tutor.xs];
+let ps = [...CONTEXTS.tutor.ps];
+let counts = [0,0,0,0,0,0];
+let totalDraws = 0;
+
+function fmtProb(v){
+  if(v === 0) return "0.000";
+  return Number(v.toPrecision(3)).toString();
+}
+
+function buildInputs(){
+  const wrap = $("probInputs");
+  wrap.innerHTML = "";
+  xs.forEach((x, i) => {
+    const row = document.createElement("div");
+    row.className = "prob-row";
+    row.innerHTML = `
+      <label for="pNum${i}">x = ${x}</label>
+      <input type="range" id="pRng${i}" min="0" max="1" step="0.01" value="${ps[i].toFixed(2)}" aria-label="Slider for probability of x equals ${x}">
+      <input type="number" id="pNum${i}" min="0" max="1" step="0.01" value="${ps[i].toFixed(2)}" aria-label="Probability of x equals ${x}">
+    `;
+    wrap.appendChild(row);
+    const rng = $("pRng" + i), num = $("pNum" + i);
+    rng.addEventListener("input", () => {
+      ps[i] = Math.max(0, Math.min(1, parseFloat(rng.value) || 0));
+      num.value = ps[i].toFixed(2);
+      clearDrawsOnly();
+      render("Updated P(X = " + x + ") to " + ps[i].toFixed(2) + ".");
+    });
+    num.addEventListener("input", () => {
+      const v = parseFloat(num.value);
+      ps[i] = Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+      rng.value = ps[i].toFixed(2);
+      clearDrawsOnly();
+      render("Updated P(X = " + x + ") to " + ps[i].toFixed(2) + ".");
+    });
+  });
+}
+
+function clearDrawsOnly(){
+  counts = xs.map(() => 0);
+  totalDraws = 0;
+}
+
+function getSum(){ return ps.reduce((s,p)=>s+p, 0); }
+function isValid(){ return Math.abs(getSum() - 1) <= 0.0015 && ps.every(p => p >= 0); }
+
+function drawN(n){
+  if(!isValid()){
+    $("live").textContent = "Cannot simulate while probabilities do not sum to 1.000. Click Normalize to Sum = 1 first.";
+    return;
+  }
+  const sum = getSum();
+  const cdf = [];
+  let acc = 0;
+  for(let i = 0; i < ps.length; i++){ acc += ps[i] / sum; cdf.push(acc); }
+  cdf[cdf.length - 1] = 1;
+  for(let k = 0; k < n; k++){
+    const u = Math.random();
+    let idx = 0;
+    while(idx < cdf.length - 1 && u > cdf[idx]) idx++;
+    counts[idx]++;
+  }
+  totalDraws += n;
+  const simMean = xs.reduce((s, x, i) => s + x * counts[i], 0) / totalDraws;
+  render(`Drew ${n.toLocaleString()} random observation${n>1?"s":""} (total N = ${totalDraws.toLocaleString()}). Simulated mean x̄ = ${simMean.toFixed(3)}.`);
+}
+
+function drawChart(mu, simMean, valid){
+  const svg = $("distSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+  // Add hatch pattern for simulated bars (WCAG 1.4.1 non-color cue)
+  const defs = el("defs");
+  const pat = el("pattern", { id:"simHatch", width:8, height:8, patternUnits:"userSpaceOnUse", patternTransform:"rotate(45)" });
+  pat.appendChild(el("rect", { width:8, height:8, fill:"#E8F6F3" }));
+  pat.appendChild(el("line", { x1:0, y1:0, x2:0, y2:8, stroke:"#00695C", "stroke-width":4 }));
+  defs.appendChild(pat);
+  svg.appendChild(defs);
+
+  const W = 640, H = 370, padL = 58, padR = 24, padT = 30, padB = 96;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxP = Math.max(0.4, ...ps, ...counts.map(c => totalDraws ? c / totalDraws : 0));
+  const yTop = Math.min(1, Math.ceil(maxP * 10) / 10 + 0.05);
+  const mapY = p => padT + plotH - (p / yTop) * plotH;
+  const slotW = plotW / xs.length;
+  const mapXVal = val => padL + ((val - xs[0]) / (xs[xs.length - 1] - xs[0])) * (plotW - slotW) + slotW / 2;
+
+  // Modern Clean L-axes
+  svg.appendChild(el("line", { x1:padL, y1:padT, x2:padL, y2:padT+plotH, stroke:"#263238", "stroke-width":2 }));
+  svg.appendChild(el("line", { x1:padL, y1:padT+plotH, x2:padL+plotW, y2:padT+plotH, stroke:"#263238", "stroke-width":3 }));
+
+  // Y gridlines
+  for(let i = 0; i <= 4; i++){
+    const v = (i / 4) * yTop;
+    const y = mapY(v);
+    svg.appendChild(el("line", { x1:padL, y1:y, x2:padL+plotW, y2:y, stroke:"#D8E1E8", "stroke-width":1, "stroke-dasharray":"4,4" }));
+    svg.appendChild(el("text", { x:padL-8, y:y+4, "text-anchor":"end", fill:"#263238", "font-size":12 }, v.toFixed(2)));
+  }
+
+  // Paired bars
+  xs.forEach((x, i) => {
+    const cx = mapXVal(x);
+    const bw = Math.min(32, slotW * 0.36);
+    // Theoretical bar (left)
+    const ty = mapY(ps[i]);
+    svg.appendChild(el("rect", { x:cx - bw - 1, y:ty, width:bw, height:(padT+plotH)-ty, fill:"#1F4E79", rx:2 }));
+    svg.appendChild(el("text", { x:cx - bw/2 - 1, y:Math.max(padT+12, ty-5), "text-anchor":"middle", fill:"#1F4E79", "font-size":10, "font-weight":700 }, ps[i].toFixed(2)));
+
+    // Simulated bar (right)
+    const rf = totalDraws ? counts[i] / totalDraws : 0;
+    const sy = mapY(rf);
+    svg.appendChild(el("rect", { x:cx + 1, y:sy, width:bw, height:(padT+plotH)-sy, fill:"url(#simHatch)", stroke:"#00695C", "stroke-width":1.5, rx:2 }));
+    if(totalDraws > 0){
+      svg.appendChild(el("text", { x:cx + bw/2 + 1, y:Math.max(padT+12, sy-5), "text-anchor":"middle", fill:"#00695C", "font-size":10, "font-weight":700 }, rf.toFixed(2)));
+    }
+
+    // X label
+    svg.appendChild(el("text", { x:cx, y:padT+plotH+20, "text-anchor":"middle", fill:"#263238", "font-size":13, "font-weight":700 }, String(x)));
+  });
+
+  // Balance fulcrum for Expected Value E(X)
+  if(valid){
+    const fx = mapXVal(mu);
+    const fy = padT + plotH;
+    svg.appendChild(el("polygon", { points:`${fx},${fy+2} ${fx-15},${fy+36} ${fx+15},${fy+36}`, fill:"#1F4E79" }));
+    svg.appendChild(el("text", { x:Math.min(W-85, Math.max(85, fx)), y:fy+54, "text-anchor":"middle", fill:"#1F4E79", "font-size":12, "font-weight":800 }, "▲ E(X) = " + mu.toFixed(2)));
+  }
+
+  // Simulated mean diamond
+  if(totalDraws > 0 && simMean !== null){
+    const sx = mapXVal(simMean);
+    const fy = padT + plotH;
+    svg.appendChild(el("line", { x1:sx, y1:padT, x2:sx, y2:fy, stroke:"#9A5B00", "stroke-width":2.2, "stroke-dasharray":"5,3" }));
+    svg.appendChild(el("polygon", { points:`${sx},${padT-8} ${sx+7},${padT} ${sx},${padT+8} ${sx-7},${padT}`, fill:"#9A5B00" }));
+    svg.appendChild(el("text", { x:Math.min(W-75, Math.max(85, sx)), y:padT-12, "text-anchor":"middle", fill:"#9A5B00", "font-size":12, "font-weight":800 }, "◆ Sim x̄ = " + simMean.toFixed(2)));
+  }
+
+  svg.appendChild(el("text", { x:16, y:padT+plotH/2, transform:`rotate(-90 16 ${padT+plotH/2})`, "text-anchor":"middle", fill:"#263238", "font-size":12, "font-weight":700 }, "Probability / Rel. Freq."));
+  svg.appendChild(el("text", { x:padL+plotW/2, y:H-10, "text-anchor":"middle", fill:"#263238", "font-size":12, "font-weight":700 }, CONTEXTS[curKey].name + " (x)"));
+  $("dDesc").textContent = `Discrete distribution for ${CONTEXTS[curKey].name}. Expected value E(X) = ${valid ? mu.toFixed(2) : "invalid (sum not 1)"}. Total simulated draws: ${totalDraws}.`;
+}
+
+function render(msg){
+  const sum = getSum();
+  const valid = isValid();
+  $("sumVal").textContent = sum.toFixed(3);
+  $("sumTag").textContent = valid ? "✓ Valid" : "✕ Must equal 1.000";
+  $("sumMeter").className = "sum-meter" + (valid ? "" : " invalid");
+  $("btnDraw1").disabled = !valid;
+  $("btnDraw25").disabled = !valid;
+  $("btnDraw1000").disabled = !valid;
+
+  const mu = valid ? xs.reduce((s, x, i) => s + x * ps[i], 0) : NaN;
+  const sig = valid ? Math.sqrt(xs.reduce((s, x, i) => s + ((x - mu) ** 2) * ps[i], 0)) : NaN;
+  const simMean = totalDraws > 0 ? xs.reduce((s, x, i) => s + x * counts[i], 0) / totalDraws : null;
+
+  $("vMu").textContent = valid ? mu.toFixed(2) : "—";
+  $("vSig").textContent = valid ? sig.toFixed(2) : "—";
+  $("vSimMean").textContent = simMean !== null ? simMean.toFixed(2) : "—";
+  $("vDraws").textContent = totalDraws.toLocaleString();
+
+  const tb = $("probBody");
+  tb.innerHTML = "";
+  xs.forEach((x, i) => {
+    const rf = totalDraws ? (counts[i] / totalDraws).toFixed(3) : "—";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th scope="row">${x}</th><td>${ps[i].toFixed(3)}</td><td>${(x * ps[i]).toFixed(3)}</td><td>${counts[i]}</td><td>${rf}</td>`;
+    tb.appendChild(tr);
+  });
+
+  drawChart(mu, simMean, valid);
+  if(msg) $("live").textContent = msg;
+}
+
+$("ctxSel").addEventListener("change", e => {
+  curKey = e.target.value;
+  xs = [...CONTEXTS[curKey].xs];
+  ps = [...CONTEXTS[curKey].ps];
+  clearDrawsOnly();
+  buildInputs();
+  render("Loaded preset: " + CONTEXTS[curKey].name + ".");
+});
+$("btnNorm").addEventListener("click", () => {
+  const sum = getSum();
+  if(sum <= 0){ ps = xs.map(() => 1 / xs.length); }
+  else { ps = ps.map(p => p / sum); }
+  // Round to 2 decimals except last so sum is exact 1.00
+  let rem = 1;
+  for(let i = 0; i < ps.length - 1; i++){ ps[i] = Math.round(ps[i] * 100) / 100; rem -= ps[i]; }
+  ps[ps.length - 1] = Math.max(0, Math.round(rem * 100) / 100);
+  clearDrawsOnly();
+  buildInputs();
+  render("Normalized probabilities to sum to 1.000.");
+});
+$("btnDraw1").addEventListener("click", () => drawN(1));
+$("btnDraw25").addEventListener("click", () => drawN(25));
+$("btnDraw1000").addEventListener("click", () => drawN(1000));
+$("btnClear").addEventListener("click", () => { clearDrawsOnly(); render("Cleared simulated draws."); });
+
+buildInputs();
+render();
+</script>
+</body>
+</html>

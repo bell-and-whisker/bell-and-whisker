@@ -11,12 +11,16 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Workspace > Rename Column
 - Workspace > Copy Data
 - Workspace > Paste Data
-- Workspace > Save Project *(next sprint)*
-- Workspace > Open Project *(next sprint)*
+- Workspace > Save Project
+- Workspace > Open Project
 - Workspace > Copy Shareable Link
-- Workspace > Transform & Generate *(next sprint)*
-- Workspace > Survey Builder & Merger *(next sprint)*
-- Workspace > Help: Loading a Data File *(next sprint)*
+- Workspace > Transform & Generate
+- Workspace > Sort
+- Workspace > Filter
+- Workspace > Survey Builder & Merger
+- Workspace > Help: Loading a Data File
+- Workspace > Help: Saving a File
+- Workspace > Help: Installing the App
 
 ## Describe
 
@@ -27,9 +31,9 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Describe > Dotplot
 - Describe > Bar Chart
 - Describe > Pie Chart
-- Describe > Stem-and-Leaf *(next sprint)*
-- Describe > Time-Series Plot *(next sprint)*
-- Describe > Normal Probability Plot *(next sprint)*
+- Describe > Stem-and-Leaf
+- Describe > Time-Series Plot
+- Describe > Normal Probability Plot
 
 ## Relationships
 
@@ -39,27 +43,27 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 
 ## Inference
 
-- Inference > One Proportion *(next sprint UI; engine ready)*
-- Inference > Two Proportions *(next sprint UI; engine ready)*
-- Inference > One Mean *(next sprint UI; engine ready)*
-- Inference > Two Means *(next sprint UI; engine ready)*
-- Inference > Paired Differences *(next sprint UI; engine ready)*
-- Inference > Chi-Square Goodness-of-Fit *(next sprint UI; engine ready)*
-- Inference > Chi-Square Independence *(next sprint UI; engine ready)*
-- Inference > One-Way ANOVA *(next sprint UI; engine ready)*
+- Inference > One Proportion
+- Inference > Two Proportions
+- Inference > One Mean
+- Inference > Two Means
+- Inference > Paired Differences
+- Inference > Chi-Square Goodness-of-Fit
+- Inference > Chi-Square Independence
+- Inference > One-Way ANOVA
 
 ## Probability
 
-- Probability > Normal Distribution *(next sprint UI; engine ready)*
-- Probability > Binomial Distribution *(next sprint UI; engine ready)*
-- Probability > t Distribution *(next sprint UI; engine ready)*
-- Probability > Chi-Square Distribution *(next sprint UI; engine ready)*
-- Probability > F Distribution *(next sprint UI; engine ready)*
-- Probability > Custom Discrete Distribution *(next sprint)*
+- Probability > Normal Distribution
+- Probability > Binomial Distribution
+- Probability > t Distribution
+- Probability > Chi-Square Distribution
+- Probability > F Distribution
+- Probability > Custom Discrete Distribution
 
 ## Simulate
 
-- Simulate > Simulations Hub *(next sprint)*
+- Simulate > Simulations Hub
 
 ## Dialog field names used in this sprint
 
