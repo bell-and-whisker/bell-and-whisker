@@ -59,11 +59,11 @@ test("regression line stays inside the plot and tick labels do not overlap", asy
 });
 
 test("histogram uses nice bins, solid bars, and adjustable width", async ({ page }) => {
-  await page.goto("/?dataset=capital-bikeshare-rides&proc=histogram&x=DurationMin");
+  await page.goto("/?dataset=nhts-trips&proc=histogram&x=DurationMin");
   await expect(page.locator("svg[role='img']")).toBeVisible();
   await expect(page.getByLabel("Bin start")).toHaveValue("0");
-  await expect(page.getByLabel("Bin width")).toHaveValue("5");
-  await expect(page.locator("table")).toContainText("[0 to 5)");
+  await expect(page.getByLabel("Bin width")).toHaveValue("20");
+  await expect(page.locator("table")).toContainText("[0 to 20)");
   await expect(page.locator("svg[role='img'] pattern")).toHaveCount(0);
   await expectTicksDoNotOverlap(page);
   await expectMarksInsidePlot(page);
@@ -75,10 +75,10 @@ test("histogram uses nice bins, solid bars, and adjustable width", async ({ page
 
 test("boxplot, dotplot, bar, and pie keep labels apart and marks inside the plot", async ({ page }) => {
   const cases = [
-    ["/?dataset=capital-bikeshare-rides&proc=boxplot&x=DurationMin", true],
-    ["/?dataset=capital-bikeshare-rides&proc=dotplot&x=DurationMin", true],
-    ["/?dataset=capital-bikeshare-rides&proc=bar&x=TimeOfDay", true],
-    ["/?dataset=capital-bikeshare-rides&proc=pie&x=TimeOfDay", false],
+    ["/?dataset=nhts-trips&proc=boxplot&x=DurationMin", true],
+    ["/?dataset=nhts-trips&proc=dotplot&x=DurationMin", true],
+    ["/?dataset=nhts-trips&proc=bar&x=TimeOfDay", true],
+    ["/?dataset=nhts-trips&proc=pie&x=TimeOfDay", false],
   ] as const;
   for (const [url, checkPlot] of cases) {
     await page.goto(url);

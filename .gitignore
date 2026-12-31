@@ -8,3 +8,5 @@ coverage/
 .vite/
 *.zip
 202401-capitalbikeshare-tripdata.csv
+trippub.csv
+nhts-*-csv.zip

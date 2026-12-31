@@ -294,8 +294,8 @@ course <- list(
   chisq_happiness = list(statistic = unname(chi_ind$statistic), df = unname(chi_ind$parameter), p = chi_ind$p.value)
 )
 
-# Bikeshare 50k summary of DurationMin
-bike <- read.csv(file.path(data_dir, "bikeshare-50k.csv"), stringsAsFactors = FALSE)
+# NHTS 50k summary of DurationMin
+bike <- read.csv(file.path(data_dir, "nhts-trips-50k.csv"), stringsAsFactors = FALSE)
 bike_sum <- summary_vec(bike$DurationMin)
 
 # Sprint 2A probability calculators and optional Tukey HSD
@@ -327,7 +327,7 @@ payload <- list(
   nist_regression = nist_reg,
   nist_anova = nist_anova,
   course = course,
-  bikeshare_50k_duration = bike_sum,
+  nhts_50k_duration = bike_sum,
   probability = probability,
   tukey_chick = list(
     horsebean_linseed = list(

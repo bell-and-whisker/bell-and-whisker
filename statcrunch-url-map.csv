@@ -1,5 +1,5 @@
 dataid,dataset_name,slug,query,old_url
-5208283,Intro Stats - Capital Bikeshare Rides,capital-bikeshare-rides,?dataset=capital-bikeshare-rides,https://statcrunch.pearson.com/app/?dataid=5208283
+5208283,Intro Stats - Household Travel Trips,nhts-trips,?dataset=nhts-trips,https://statcrunch.pearson.com/app/?dataid=5208283
 5208284,Intro Stats - U.S. Union Membership,u-s-union-membership,?dataset=u-s-union-membership,https://statcrunch.pearson.com/app/?dataid=5208284
 5208285,Intro Stats - State MMR Coverage Paired,state-mmr-coverage-paired,?dataset=state-mmr-coverage-paired,https://statcrunch.pearson.com/app/?dataid=5208285
 5208286,Intro Stats Lab - Monthly CO2 Mauna Loa,lab-monthly-co2-mauna-loa,?dataset=lab-monthly-co2-mauna-loa,https://statcrunch.pearson.com/app/?dataid=5208286
