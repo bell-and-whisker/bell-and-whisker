@@ -23,6 +23,8 @@ import {
   linearFit,
   summaryMeasures,
 } from "./stats";
+import { validateDefinition, type SurveyDefinition } from "./survey/survey";
+import { SurveyPanel } from "./ui/SurveyPanel";
 import { MENUS, type MenuItem } from "./ui/menus";
 
 interface ManifestEntry {
@@ -74,6 +76,9 @@ export function App() {
   const [result, setResult] = useState<ResultState | null>(null);
   const [mobileTab, setMobileTab] = useState<"data" | "analyze" | "results">("data");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
+  const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const loadStarted = useRef(performance.now());
@@ -88,6 +93,27 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const surveySlug = new URLSearchParams(window.location.search).get("survey");
+    if (surveySlug) {
+      void fetch(`./surveys/${encodeURIComponent(surveySlug)}.bw-survey.json`)
+        .then((r) => {
+          if (!r.ok) throw new Error("missing");
+          return r.json();
+        })
+        .then((raw) => {
+          const def = validateDefinition(raw);
+          setHostedSurvey(def);
+          setSurveyTab("take");
+          setSurveyOpen(true);
+          setResult({ kind: "notice", title: def.title, message: "Survey" });
+          setMobileTab("results");
+          announce(`Opened survey ${def.title}.`);
+        })
+        .catch(() => {
+          setLoadError(`No survey is published as “${surveySlug}”.`);
+          announce(`No survey is published as ${surveySlug}.`);
+        });
+    }
     const state = readUrlState();
     const inline = parseInlineData(state);
     if (inline) {
@@ -139,6 +165,7 @@ export function App() {
   }
 
   function openProc(proc: string, cols = columns, x?: string, y?: string, dataRows = rows) {
+    setSurveyOpen(false);
     const numeric = cols.filter((c) => collectNumeric(columnCells(c, cols, dataRows)).n > 0);
     const first = numeric[0] ?? cols[0];
     const second = numeric[1] ?? cols[1] ?? first;
@@ -168,6 +195,7 @@ export function App() {
   function onMenuItem(item: MenuItem) {
     setOpenMenu(null);
     if (item.sprint2) {
+      setSurveyOpen(false);
       setResult({
         kind: "notice",
         title: item.label,
@@ -175,6 +203,14 @@ export function App() {
       });
       setMobileTab("results");
       announce(`${item.label} is scheduled for the next sprint.`);
+      return;
+    }
+    if (item.proc === "survey") {
+      setSurveyTab("build");
+      setSurveyOpen(true);
+      setResult({ kind: "notice", title: "Survey Builder & Merger", message: "Survey" });
+      setMobileTab("results");
+      announce("Survey builder, response form, and merger are open.");
       return;
     }
     if (item.proc === "open-dataset") {
@@ -353,6 +389,7 @@ export function App() {
                 const perf = (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf ?? {};
                 perf.summaryHistMs = ms;
                 (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
+                setSurveyOpen(false);
                 setResult({ kind: "summary", title: "Summary Measures", column: col });
                 setMobileTab("results");
                 announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
@@ -391,8 +428,11 @@ export function App() {
           {!result && (
             <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
           )}
-          {result?.kind === "notice" && <p className="note">{result.message}</p>}
-          {result && result.kind !== "notice" && (
+          {surveyOpen && (
+            <SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
+          )}
+          {!surveyOpen && result?.kind === "notice" && <p className="note">{result.message}</p>}
+          {!surveyOpen && result && result.kind !== "notice" && (
             <ResultView
               result={result}
               columns={columns}
@@ -409,6 +449,7 @@ export function App() {
       <footer className="site">
         <p>Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.</p>
         <p>UI ui-v1 · Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
+        <p>Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed.</p>
       </footer>
 
       {pickerOpen && (
@@ -454,6 +495,7 @@ export function App() {
           onClose={() => setDialog(null)}
           onCompute={(next) => {
             setDialog(null);
+            setSurveyOpen(false);
             setResult(next);
             setMobileTab("results");
             announce(`${next.title} computed.`);

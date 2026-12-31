@@ -27,7 +27,7 @@ export const MENUS: MenuDef[] = [
       { id: "open-project", label: "Open Project", sprint2: true },
       { id: "share-link", label: "Copy Shareable Link", proc: "share-link" },
       { id: "transform", label: "Transform & Generate", sprint2: true },
-      { id: "survey", label: "Survey Builder & Merger", sprint2: true },
+      { id: "survey", label: "Survey Builder & Merger", proc: "survey" },
       { id: "help-load", label: "Help: Loading a Data File", sprint2: true },
     ],
   },

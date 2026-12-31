@@ -229,6 +229,9 @@ thead th { background: var(--navy); color: #fff; }
   width: 100%;
 }
 .modal::backdrop { background: rgba(17, 35, 52, 0.45); }
+.survey-q { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; margin: 0.5rem 0; }
+.check { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; min-height: 44px; }
+.check input { width: auto; min-height: 1.2rem; }
 .dataset-list { list-style: none; padding: 0; max-height: 50vh; overflow: auto; }
 .dataset-list button { width: 100%; margin-bottom: 0.3rem; text-align: left; }
 .mobile-tabs { display: flex; gap: 0.35rem; padding: 0.5rem 0.75rem 0; }
