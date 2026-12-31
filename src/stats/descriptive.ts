@@ -232,17 +232,13 @@ export function histogramBins(
   let binStart = start;
   let binWidth = width;
   if (binWidth === undefined || !(binWidth > 0)) {
-    const s = summaryMeasures({ values, n: values.length, missing: 0 });
-    const iqr = s.iqr;
-    const fd = iqr > 0 ? (2 * iqr) / Math.cbrt(values.length) : 0;
-    const sturges = (max - min) / Math.max(1, Math.ceil(Math.log2(values.length) + 1));
-    const raw = fd > 0 ? fd : sturges > 0 ? sturges : 1;
-    const mag = 10 ** Math.floor(Math.log10(raw));
-    const norm = raw / mag;
-    binWidth = (norm >= 5 ? 5 : norm >= 2 ? 2 : 1) * mag;
+    binWidth = niceHistogramDefaults(values).width;
   }
   if (binStart === undefined) {
-    binStart = Math.floor(min / binWidth) * binWidth;
+    // Non-negative measurements that begin near zero use a textbook start of 0
+    // (for example 5-minute ride durations). Otherwise start on a bin boundary
+    // at or below the minimum.
+    binStart = min >= 0 && min <= binWidth ? 0 : Math.floor(min / binWidth) * binWidth;
   }
   const bins: HistogramBin[] = [];
   let edge = binStart;
@@ -280,7 +276,23 @@ export function histogramBins(
   return bins;
 }
 
-function formatEdge(x: number): string {
-  if (Number.isInteger(x)) return String(x);
-  return String(Number(x.toPrecision(8)));
+export function formatEdge(x: number): string {
+  if (!Number.isFinite(x)) return "—";
+  if (Math.abs(x - Math.round(x)) < 1e-9) return String(Math.round(x));
+  const rounded = Number(x.toFixed(2));
+  return String(rounded);
+}
+
+/** Default histogram start and width using 1-2-5 nice numbers. */
+export function niceHistogramDefaults(values: number[]): { start: number; width: number } {
+  if (values.length === 0) return { start: 0, width: 1 };
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = Math.max(max - min, 1e-9);
+  const raw = span / 8;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / mag;
+  const width = (norm >= 5 ? 5 : norm >= 2 ? 2 : 1) * mag;
+  const start = min >= 0 && min <= width ? 0 : Math.floor(min / width) * width;
+  return { start, width };
 }

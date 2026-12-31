@@ -85,6 +85,14 @@ describe("missing values and histogram", () => {
     const bins = histogramBins([0, 9.9, 10, 19, 20], 0, 10);
     expect(bins.map((b) => b.count)).toEqual([2, 2, 1]);
   });
+
+  it("defaults non-negative durations to a start of 0 and a nice width", () => {
+    const values = [3, 6, 8, 9, 10, 11, 23, 30, 43];
+    const bins = histogramBins(values);
+    expect(bins[0].start).toBe(0);
+    expect(bins[0].end - bins[0].start).toBe(5);
+    expect(bins.every((b) => !/\d\.\d{3,}/.test(b.label))).toBe(true);
+  });
 });
 
 describe("P-value display", () => {

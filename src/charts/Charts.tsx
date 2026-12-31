@@ -1,6 +1,9 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { BoxplotStats, HistogramBin } from "../stats/descriptive";
+import { formatEdge } from "../stats/descriptive";
 import type { LinearFit } from "../stats/regression";
+import { clipSegment, PLOT, PLOT_H, PLOT_W } from "./clip";
+import { axisTitle, formatTick, regressionEquation } from "./format";
 
 const NAVY = "#1F4E79";
 const TEAL = "#00695C";
@@ -14,27 +17,26 @@ export interface ChartTable {
   rows: Array<Array<string | number>>;
 }
 
-function niceTicks(min: number, max: number, count = 5): number[] {
-  if (!Number.isFinite(min) || !Number.isFinite(max) || min === max) {
-    const v = Number.isFinite(min) ? min : 0;
-    return [v - 1, v, v + 1];
-  }
-  const span = max - min;
-  const step0 = span / Math.max(1, count - 1);
-  const mag = 10 ** Math.floor(Math.log10(step0));
-  const norm = step0 / mag;
-  const step = (norm >= 5 ? 5 : norm >= 2 ? 2 : 1) * mag;
-  const start = Math.floor(min / step) * step;
-  const ticks: number[] = [];
-  for (let v = start; v <= max + step * 0.5 && ticks.length < 12; v += step) ticks.push(Number(v.toPrecision(8)));
-  return ticks;
+function niceStep(span: number, count: number): number {
+  const raw = span / Math.max(1, count);
+  const mag = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-12)));
+  const norm = raw / mag;
+  const nice = norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1;
+  return nice * mag;
 }
 
-function fmt(n: number): string {
-  if (!Number.isFinite(n)) return "—";
-  if (Math.abs(n) >= 10000) return `${Number((n / 1000).toPrecision(4))}k`;
-  if (Math.abs(n) >= 1000) return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
-  return Number(n.toPrecision(4)).toString();
+/** Ticks that lie inside [min, max], using a 1-2-5 step. */
+export function ticksInside(min: number, max: number, count = 5): number[] {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
+  if (min === max) return [min];
+  const step = niceStep(max - min, count);
+  const start = Math.ceil((min - step * 1e-9) / step) * step;
+  const ticks: number[] = [];
+  for (let v = start; v <= max + step * 1e-9 && ticks.length < 12; v += step) {
+    ticks.push(Number(v.toPrecision(10)));
+  }
+  if (ticks.length === 0) return [min, max];
+  return ticks;
 }
 
 function ChartFrame(props: {
@@ -51,7 +53,7 @@ function ChartFrame(props: {
   const [alt, setAlt] = useState(props.alt);
   return (
     <figure className="chart-card">
-      <svg className="chart" viewBox="0 0 640 360" role="img" aria-labelledby={`${titleId} ${descId}`}>
+      <svg className="chart" viewBox="0 0 640 372" role="img" aria-labelledby={`${titleId} ${descId}`}>
         <title id={titleId}>{props.title}</title>
         <desc id={descId}>{props.desc}</desc>
         {props.children}
@@ -95,75 +97,124 @@ function ChartFrame(props: {
 function Axes(props: {
   xTicks: number[];
   yTicks: number[];
-  xMin: number;
-  xMax: number;
-  yMin: number;
-  yMax: number;
   xLabel: string;
   yLabel: string;
   xMap: (v: number) => number;
   yMap: (v: number) => number;
+  clipId: string;
 }) {
   return (
     <g>
+      <defs>
+        <clipPath id={props.clipId}>
+          <rect x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} />
+        </clipPath>
+      </defs>
+      <rect
+        data-plot-area="true"
+        x={PLOT.left}
+        y={PLOT.top}
+        width={PLOT_W}
+        height={PLOT_H}
+        fill="#fff"
+      />
       {props.yTicks.map((t) => (
         <g key={`y${t}`}>
-          <line x1={88} x2={612} y1={props.yMap(t)} y2={props.yMap(t)} stroke={GRID} />
-          <text x={82} y={props.yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>{fmt(t)}</text>
+          <line x1={PLOT.left} x2={PLOT.right} y1={props.yMap(t)} y2={props.yMap(t)} stroke={GRID} />
+          <text data-tick="y" x={PLOT.left - 8} y={props.yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>
+            {formatTick(t)}
+          </text>
         </g>
       ))}
-      {props.xTicks.map((t) => (
-        <text key={`x${t}`} x={props.xMap(t)} y={318} textAnchor="middle" fontSize={12} fill={SLATE}>{fmt(t)}</text>
-      ))}
-      <line x1={88} x2={88} y1={28} y2={300} stroke={SLATE} strokeWidth={1.6} />
-      <line x1={88} x2={612} y1={300} y2={300} stroke={SLATE} strokeWidth={1.6} />
-      <text x={342} y={346} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.xLabel}</text>
-      <text x={18} y={164} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY} transform="rotate(-90 18 164)">{props.yLabel}</text>
+      {props.xTicks.map((t, i) => {
+        const x = props.xMap(t);
+        const anchor = i === 0 ? "start" : i === props.xTicks.length - 1 ? "end" : "middle";
+        return (
+          <text key={`x${t}`} data-tick="x" x={x} y={PLOT.bottom + 18} textAnchor={anchor} fontSize={12} fill={SLATE}>
+            {formatTick(t)}
+          </text>
+        );
+      })}
+      {props.yTicks.length > 0 && (
+        <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      )}
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>
+        {props.xLabel}
+      </text>
+      <text
+        x={16}
+        y={(PLOT.top + PLOT.bottom) / 2}
+        textAnchor="middle"
+        fontSize={13}
+        fontWeight={700}
+        fill={NAVY}
+        transform={`rotate(-90 16 ${(PLOT.top + PLOT.bottom) / 2})`}
+      >
+        {props.yLabel}
+      </text>
     </g>
   );
+}
+
+function domain(values: number[], pad = 0.06): { min: number; max: number } {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
+  return { min: lo - span * pad, max: hi + span * pad };
 }
 
 export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number }) {
   const maxCount = Math.max(1, ...props.bins.map((b) => b.count));
   const xMin = props.bins[0]?.start ?? 0;
   const xMax = props.bins[props.bins.length - 1]?.end ?? 1;
-  const yTicks = niceTicks(0, maxCount, 5);
+  const yTicks = ticksInside(0, maxCount * 1.08, 5).filter((t) => t >= 0);
   const yMax = Math.max(maxCount, yTicks[yTicks.length - 1] ?? maxCount);
-  const xMap = (v: number) => 88 + ((v - xMin) / (xMax - xMin || 1)) * 524;
-  const yMap = (v: number) => 300 - (v / (yMax || 1)) * 260;
-  const title = `Histogram of ${props.column}`;
-  const desc = `Histogram of ${props.n} values of ${props.column} in ${props.bins.length} bins. Bar height is frequency. The tallest bin is ${Math.max(...props.bins.map((b) => b.count))}.`;
+  const xMap = (v: number) => PLOT.left + ((v - xMin) / (xMax - xMin || 1)) * PLOT_W;
+  const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
+  const clipId = `clip-hist-${props.column.replace(/\W/g, "")}`;
+  const title = `Histogram of ${axisTitle(props.column)}`;
+  const desc = `Histogram of ${props.n} values of ${axisTitle(props.column)} in ${props.bins.length} bins. Bar height is frequency. The tallest bin is ${Math.max(...props.bins.map((b) => b.count))}.`;
   return (
     <ChartFrame
       title={title}
       desc={desc}
       alt={desc}
       table={{
-        caption: `Histogram bins for ${props.column}`,
+        caption: `Histogram bins for ${axisTitle(props.column)}`,
         columns: ["Bin", "Frequency", "Relative frequency"],
-        rows: props.bins.map((b) => [b.label, b.count, b.relative.toFixed(4)]),
+        rows: props.bins.map((b) => [`[${formatEdge(b.start)} to ${formatEdge(b.end)})`, b.count, b.relative.toFixed(3)]),
       }}
     >
-      <Axes xTicks={niceTicks(xMin, xMax, 6)} yTicks={yTicks.filter((t) => t >= 0)} xMin={xMin} xMax={xMax} yMin={0} yMax={yMax} xLabel={props.column} yLabel="Frequency" xMap={xMap} yMap={yMap} />
-      {props.bins.map((b, i) => {
-        const x = xMap(b.start);
-        const w = Math.max(1, xMap(b.end) - x - 1);
-        const y = yMap(b.count);
-        const h = 300 - y;
-        return (
-          <g key={b.label}>
-            <rect x={x} y={y} width={w} height={h} fill={NAVY} stroke={SLATE} />
-            {i % 2 === 1 && (
-              <rect x={x} y={y} width={w} height={h} fill="url(#hatch)" opacity={0.35} />
-            )}
-          </g>
-        );
-      })}
-      <defs>
-        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse">
-          <path d="M0 6 L6 0" stroke="#fff" strokeWidth="1.5" />
-        </pattern>
-      </defs>
+      <Axes
+        xTicks={ticksInside(xMin, xMax, 6)}
+        yTicks={yTicks}
+        xLabel={axisTitle(props.column)}
+        yLabel="Frequency"
+        xMap={xMap}
+        yMap={yMap}
+        clipId={clipId}
+      />
+      <g clipPath={`url(#${clipId})`}>
+        {props.bins.map((b) => {
+          const x = xMap(b.start);
+          const w = Math.max(1, xMap(b.end) - x);
+          const y = yMap(b.count);
+          return (
+            <rect
+              key={b.label}
+              data-plot-mark="bar"
+              x={x}
+              y={y}
+              width={w}
+              height={Math.max(0, PLOT.bottom - y)}
+              fill={NAVY}
+              stroke="#fff"
+              strokeWidth={1.2}
+            />
+          );
+        })}
+      </g>
     </ChartFrame>
   );
 }
@@ -171,62 +222,63 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
 export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
   const s = props.stats;
   const vals = [s.whiskerLow, s.whiskerHigh, ...s.outliers, s.min, s.max];
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const pad = (max - min) * 0.08 || 1;
-  const xMin = min - pad;
-  const xMax = max + pad;
-  const xMap = (v: number) => 88 + ((v - xMin) / (xMax - xMin || 1)) * 524;
-  const y = 160;
-  const title = `Boxplot of ${props.column}`;
-  const desc = `Boxplot of ${props.column}: n = ${s.n}, minimum ${fmt(s.min)}, Q1 ${fmt(s.q1)}, median ${fmt(s.median)}, Q3 ${fmt(s.q3)}, maximum ${fmt(s.max)}. Whiskers run from ${fmt(s.whiskerLow)} to ${fmt(s.whiskerHigh)}. ${s.outliers.length} outlier${s.outliers.length === 1 ? "" : "s"} marked with open circles.`;
+  const d = domain(vals, 0.08);
+  const xMap = (v: number) => PLOT.left + ((v - d.min) / (d.max - d.min || 1)) * PLOT_W;
+  const y = (PLOT.top + PLOT.bottom) / 2;
+  const clipId = `clip-box-${props.column.replace(/\W/g, "")}`;
+  const title = `Boxplot of ${axisTitle(props.column)}`;
+  const desc = `Boxplot of ${axisTitle(props.column)}: n = ${s.n}, minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}. Whiskers run from ${formatTick(s.whiskerLow)} to ${formatTick(s.whiskerHigh)}. ${s.outliers.length} outlier${s.outliers.length === 1 ? "" : "s"} marked with open circles.`;
   return (
     <ChartFrame
       title={title}
       desc={desc}
       alt={desc}
       table={{
-        caption: `Five-number summary and fences for ${props.column}`,
+        caption: `Five-number summary and fences for ${axisTitle(props.column)}`,
         columns: ["Statistic", "Value"],
         rows: [
           ["n", s.n],
-          ["Min", s.min],
-          ["Q1", s.q1],
-          ["Median", s.median],
-          ["Q3", s.q3],
-          ["Max", s.max],
-          ["IQR", s.iqr],
-          ["Lower whisker", s.whiskerLow],
-          ["Upper whisker", s.whiskerHigh],
-          ["Outliers", s.outliers.length ? s.outliers.join(", ") : "None"],
+          ["Min", formatTick(s.min)],
+          ["Q1", formatTick(s.q1)],
+          ["Median", formatTick(s.median)],
+          ["Q3", formatTick(s.q3)],
+          ["Max", formatTick(s.max)],
+          ["IQR", formatTick(s.iqr)],
+          ["Lower whisker", formatTick(s.whiskerLow)],
+          ["Upper whisker", formatTick(s.whiskerHigh)],
+          ["Outliers", s.outliers.length ? s.outliers.map(formatTick).join(", ") : "None"],
         ],
       }}
     >
-      <line x1={88} x2={612} y1={300} y2={300} stroke={SLATE} strokeWidth={1.6} />
-      {niceTicks(xMin, xMax, 6).map((t) => (
-        <text key={t} x={xMap(t)} y={318} textAnchor="middle" fontSize={12} fill={SLATE}>{fmt(t)}</text>
-      ))}
-      <text x={342} y={346} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.column}</text>
-      <line x1={xMap(s.whiskerLow)} x2={xMap(s.q1)} y1={y} y2={y} stroke={SLATE} strokeWidth={2} />
-      <line x1={xMap(s.q3)} x2={xMap(s.whiskerHigh)} y1={y} y2={y} stroke={SLATE} strokeWidth={2} />
-      <line x1={xMap(s.whiskerLow)} x2={xMap(s.whiskerLow)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
-      <line x1={xMap(s.whiskerHigh)} x2={xMap(s.whiskerHigh)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
-      <rect x={xMap(s.q1)} y={y - 36} width={Math.max(1, xMap(s.q3) - xMap(s.q1))} height={72} fill="#E8F6F3" stroke={TEAL} strokeWidth={2} />
-      <line x1={xMap(s.median)} x2={xMap(s.median)} y1={y - 36} y2={y + 36} stroke={NAVY} strokeWidth={3} />
-      {s.outliers.map((v, i) => (
-        <circle key={`${v}-${i}`} cx={xMap(v)} cy={y} r={5} fill="#fff" stroke={AMBER} strokeWidth={2} />
-      ))}
-      <text x={80} y={48} fontSize={12} fill={SLATE}>Box = Q1 to Q3 · line = median · open circles = outliers</text>
+      <Axes
+        xTicks={ticksInside(d.min, d.max, 6)}
+        yTicks={[]}
+        xLabel={axisTitle(props.column)}
+        yLabel=""
+        xMap={xMap}
+        yMap={() => y}
+        clipId={clipId}
+      />
+      <g clipPath={`url(#${clipId})`}>
+        <line data-plot-mark="whisker" x1={xMap(s.whiskerLow)} x2={xMap(s.q1)} y1={y} y2={y} stroke={SLATE} strokeWidth={2} />
+        <line data-plot-mark="whisker" x1={xMap(s.q3)} x2={xMap(s.whiskerHigh)} y1={y} y2={y} stroke={SLATE} strokeWidth={2} />
+        <line x1={xMap(s.whiskerLow)} x2={xMap(s.whiskerLow)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
+        <line x1={xMap(s.whiskerHigh)} x2={xMap(s.whiskerHigh)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
+        <rect data-plot-mark="box" x={xMap(s.q1)} y={y - 36} width={Math.max(1, xMap(s.q3) - xMap(s.q1))} height={72} fill="#E8F6F3" stroke={TEAL} strokeWidth={2} />
+        <line x1={xMap(s.median)} x2={xMap(s.median)} y1={y - 36} y2={y + 36} stroke={NAVY} strokeWidth={3} />
+        {s.outliers.map((v, i) => (
+          <circle key={`${v}-${i}`} data-plot-mark="outlier" cx={xMap(v)} cy={y} r={5} fill="#fff" stroke={AMBER} strokeWidth={2} />
+        ))}
+      </g>
+      <text x={PLOT.left} y={28} fontSize={12} fill={SLATE}>Box = Q1 to Q3 · line = median · open circles = outliers</text>
     </ChartFrame>
   );
 }
 
 export function DotplotChart(props: { column: string; values: number[] }) {
   const values = props.values;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const xMap = (v: number) => 88 + ((v - min) / (max - min || 1)) * 524;
-  // Stack identical values.
+  const d = domain(values, 0.06);
+  const xMap = (v: number) => PLOT.left + ((v - d.min) / (d.max - d.min || 1)) * PLOT_W;
   const stacks = new Map<number, number>();
   const dots = values.map((v) => {
     const k = stacks.get(v) ?? 0;
@@ -234,86 +286,102 @@ export function DotplotChart(props: { column: string; values: number[] }) {
     return { v, k };
   });
   const maxStack = Math.max(1, ...stacks.values());
-  const title = `Dotplot of ${props.column}`;
-  const desc = `Dotplot of ${values.length} values of ${props.column}, ranging from ${fmt(min)} to ${fmt(max)}. Each dot is one observation; stacked dots share the same value.`;
+  const clipId = `clip-dot-${props.column.replace(/\W/g, "")}`;
+  const title = `Dotplot of ${axisTitle(props.column)}`;
+  const desc = `Dotplot of ${values.length} values of ${axisTitle(props.column)}, ranging from ${formatTick(Math.min(...values))} to ${formatTick(Math.max(...values))}. Each dot is one observation; stacked dots share the same value.`;
   return (
     <ChartFrame
       title={title}
       desc={desc}
       alt={desc}
       table={{
-        caption: `Dotplot values for ${props.column}`,
+        caption: `Dotplot values for ${axisTitle(props.column)}`,
         columns: ["Value", "Count"],
-        rows: [...stacks.entries()].sort((a, b) => a[0] - b[0]).map(([v, c]) => [v, c]),
+        rows: [...stacks.entries()].sort((a, b) => a[0] - b[0]).map(([v, c]) => [formatTick(v), c]),
       }}
     >
-      <line x1={88} x2={612} y1={300} y2={300} stroke={SLATE} strokeWidth={1.6} />
-      {niceTicks(min, max, 6).map((t) => (
-        <text key={t} x={xMap(t)} y={318} textAnchor="middle" fontSize={12} fill={SLATE}>{fmt(t)}</text>
-      ))}
-      <text x={342} y={346} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.column}</text>
-      {dots.map((d, i) => (
-        <circle key={i} cx={xMap(d.v)} cy={292 - d.k * Math.min(14, 240 / maxStack)} r={4.5} fill={NAVY} stroke="#fff" />
-      ))}
+      <Axes
+        xTicks={ticksInside(d.min, d.max, 6)}
+        yTicks={[]}
+        xLabel={axisTitle(props.column)}
+        yLabel=""
+        xMap={xMap}
+        yMap={() => PLOT.bottom}
+        clipId={clipId}
+      />
+      <g clipPath={`url(#${clipId})`}>
+        {dots.map((dot, i) => (
+          <circle
+            key={i}
+            data-plot-mark="dot"
+            cx={xMap(dot.v)}
+            cy={PLOT.bottom - 12 - dot.k * Math.min(14, (PLOT_H - 24) / maxStack)}
+            r={4.5}
+            fill={NAVY}
+            stroke="#fff"
+          />
+        ))}
+      </g>
     </ChartFrame>
   );
 }
 
 const BAR_COLORS = [NAVY, TEAL, AMBER, "#B71C1C", "#52616B"];
+const PIE_PATTERNS = ["solid", "hatch", "dots", "cross", "dash"];
 
 export function BarChart(props: { column: string; labels: string[]; counts: number[] }) {
   const max = Math.max(1, ...props.counts);
-  const yMap = (v: number) => 300 - (v / max) * 250;
-  const slot = 524 / Math.max(1, props.labels.length);
-  const title = `Bar chart of ${props.column}`;
-  const desc = `Bar chart of ${props.column} with ${props.labels.length} categories. Bar height is the count. Patterns distinguish categories in addition to color.`;
+  const yTicks = ticksInside(0, max * 1.08, 5).filter((t) => t >= 0);
+  const yMax = Math.max(max, yTicks[yTicks.length - 1] ?? max);
+  const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
+  const slot = PLOT_W / Math.max(1, props.labels.length);
+  const clipId = `clip-bar-${props.column.replace(/\W/g, "")}`;
+  const title = `Bar chart of ${axisTitle(props.column)}`;
+  const desc = `Bar chart of ${axisTitle(props.column)} with ${props.labels.length} categories. Bar height is the count. Each bar is labeled with its category.`;
   return (
     <ChartFrame
       title={title}
       desc={desc}
       alt={desc}
       table={{
-        caption: `Counts for ${props.column}`,
+        caption: `Counts for ${axisTitle(props.column)}`,
         columns: ["Category", "Count"],
         rows: props.labels.map((l, i) => [l, props.counts[i]]),
       }}
     >
-      <line x1={88} x2={88} y1={28} y2={300} stroke={SLATE} strokeWidth={1.6} />
-      <line x1={88} x2={612} y1={300} y2={300} stroke={SLATE} strokeWidth={1.6} />
-      {niceTicks(0, max, 5).filter((t) => t >= 0).map((t) => (
-        <g key={t}>
-          <line x1={88} x2={612} y1={yMap(t)} y2={yMap(t)} stroke={GRID} />
-          <text x={66} y={yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>{fmt(t)}</text>
-        </g>
-      ))}
-      {props.labels.map((lab, i) => {
-        const x = 88 + i * slot + slot * 0.15;
-        const w = slot * 0.7;
-        const y = yMap(props.counts[i]);
-        return (
-          <g key={lab}>
-            <rect x={x} y={y} width={w} height={300 - y} fill={BAR_COLORS[i % BAR_COLORS.length]} stroke={SLATE} />
-            {i % 2 === 1 && <rect x={x} y={y} width={w} height={300 - y} fill="url(#barhatch)" opacity={0.4} />}
-            <text x={x + w / 2} y={318} textAnchor="middle" fontSize={11} fill={SLATE}>{lab.length > 10 ? `${lab.slice(0, 9)}…` : lab}</text>
-          </g>
-        );
-      })}
-      <defs>
-        <pattern id="barhatch" width="6" height="6" patternUnits="userSpaceOnUse">
-          <path d="M0 6 L6 0" stroke="#fff" strokeWidth="1.4" />
-        </pattern>
-      </defs>
-      <text x={342} y={346} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.column}</text>
-      <text x={18} y={164} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY} transform="rotate(-90 18 164)">Count</text>
+      <Axes
+        xTicks={[]}
+        yTicks={yTicks}
+        xLabel={axisTitle(props.column)}
+        yLabel="Count"
+        xMap={() => PLOT.left}
+        yMap={yMap}
+        clipId={clipId}
+      />
+      <g clipPath={`url(#${clipId})`}>
+        {props.labels.map((lab, i) => {
+          const x = PLOT.left + i * slot + slot * 0.18;
+          const w = slot * 0.64;
+          const y = yMap(props.counts[i]);
+          return (
+            <g key={lab}>
+              <rect data-plot-mark="bar" x={x} y={y} width={w} height={Math.max(0, PLOT.bottom - y)} fill={TEAL} stroke={SLATE} />
+              <text x={x + w / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>
+                {lab.length > 12 ? `${lab.slice(0, 11)}…` : lab}
+              </text>
+            </g>
+          );
+        })}
+      </g>
     </ChartFrame>
   );
 }
 
 export function PieChart(props: { column: string; labels: string[]; counts: number[] }) {
   const total = props.counts.reduce((s, v) => s + v, 0) || 1;
-  const cx = 250;
-  const cy = 180;
-  const r = 120;
+  const cx = 230;
+  const cy = 186;
+  const r = 112;
   let angle = -Math.PI / 2;
   const slices = props.labels.map((lab, i) => {
     const frac = props.counts[i] / total;
@@ -325,45 +393,58 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
     const y1 = cy + r * Math.sin(start);
     const x2 = cx + r * Math.cos(end);
     const y2 = cy + r * Math.sin(end);
-    const mid = (start + end) / 2;
-    return { lab, i, frac, path: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`, lx: cx + (r + 18) * Math.cos(mid), ly: cy + (r + 18) * Math.sin(mid) };
+    return { lab, i, frac, path: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z` };
   });
-  const title = `Pie chart of ${props.column}`;
-  const desc = `Pie chart of ${props.column}. Slice size is the share of ${total} observations. Each slice is labeled with its category and percent.`;
+  const title = `Pie chart of ${axisTitle(props.column)}`;
+  const desc = `Pie chart of ${axisTitle(props.column)}. Slice size is the share of ${total} observations. Each slice is named in the legend, and patterns distinguish slices in addition to color.`;
   return (
     <ChartFrame
       title={title}
       desc={desc}
       alt={desc}
       table={{
-        caption: `Pie chart shares for ${props.column}`,
+        caption: `Pie chart shares for ${axisTitle(props.column)}`,
         columns: ["Category", "Count", "Percent"],
         rows: props.labels.map((l, i) => [l, props.counts[i], `${((props.counts[i] / total) * 100).toFixed(1)}%`]),
       }}
     >
+      <defs>
+        <pattern id="pie-hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+          <path d="M0 6 L6 0" stroke="#fff" strokeWidth="1.4" />
+        </pattern>
+        <pattern id="pie-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.2" fill="#fff" />
+        </pattern>
+      </defs>
       {slices.map((s) => (
-        <g key={s.lab}>
-          <path d={s.path} fill={BAR_COLORS[s.i % BAR_COLORS.length]} stroke="#fff" strokeWidth={2} />
-          <text x={s.lx} y={s.ly} textAnchor="middle" fontSize={11} fill={SLATE}>{`${s.lab} ${(s.frac * 100).toFixed(1)}%`}</text>
-        </g>
+        <path
+          key={s.lab}
+          data-plot-mark="slice"
+          d={s.path}
+          fill={BAR_COLORS[s.i % BAR_COLORS.length]}
+          stroke="#fff"
+          strokeWidth={2}
+        />
       ))}
-      <g transform="translate(430 70)">
+      {slices.map((s) =>
+        PIE_PATTERNS[s.i % PIE_PATTERNS.length] === "hatch" ? (
+          <path key={`${s.lab}-p`} d={s.path} fill="url(#pie-hatch)" opacity={0.45} />
+        ) : PIE_PATTERNS[s.i % PIE_PATTERNS.length] === "dots" ? (
+          <path key={`${s.lab}-p`} d={s.path} fill="url(#pie-dots)" opacity={0.55} />
+        ) : null,
+      )}
+      <g transform="translate(400 78)">
         {props.labels.map((lab, i) => (
-          <g key={lab} transform={`translate(0 ${i * 22})`}>
+          <g key={lab} transform={`translate(0 ${i * 24})`}>
             <rect width={14} height={14} fill={BAR_COLORS[i % BAR_COLORS.length]} stroke={SLATE} />
-            {i % 2 === 1 && <rect width={14} height={14} fill="url(#piehatch)" />}
-            <text x={20} y={12} fontSize={12} fill={SLATE}>{lab}</text>
+            <text x={20} y={12} fontSize={12} fill={SLATE}>{`${lab} (${((props.counts[i] / total) * 100).toFixed(1)}%)`}</text>
           </g>
         ))}
       </g>
-      <defs>
-        <pattern id="piehatch" width="4" height="4" patternUnits="userSpaceOnUse">
-          <path d="M0 4 L4 0" stroke="#fff" strokeWidth="1.2" />
-        </pattern>
-      </defs>
     </ChartFrame>
   );
 }
+
 
 export function ScatterChart(props: {
   xName: string;
@@ -372,66 +453,69 @@ export function ScatterChart(props: {
   y: number[];
   fit?: LinearFit | null;
 }) {
-  const xMin0 = Math.min(...props.x);
-  const xMax0 = Math.max(...props.x);
-  const yMin0 = Math.min(...props.y);
-  const yMax0 = Math.max(...props.y);
-  const xPad = (xMax0 - xMin0) * 0.08 || 1;
-  const yPad = (yMax0 - yMin0) * 0.08 || 1;
-  const xMin = xMin0 - xPad;
-  const xMax = xMax0 + xPad;
-  const yMin = yMin0 - yPad;
-  const yMax = yMax0 + yPad;
-  const xMap = (v: number) => 88 + ((v - xMin) / (xMax - xMin || 1)) * 524;
-  const yMap = (v: number) => 300 - ((v - yMin) / (yMax - yMin || 1)) * 260;
+  const xd = domain(props.x, 0.08);
+  const yd = domain(props.y, 0.08);
+  const xMap = (v: number) => PLOT.left + ((v - xd.min) / (xd.max - xd.min || 1)) * PLOT_W;
+  const yMap = (v: number) => PLOT.bottom - ((v - yd.min) / (yd.max - yd.min || 1)) * PLOT_H;
   const fit = props.fit;
+  const equation = fit && Number.isFinite(fit.slope) ? regressionEquation(fit.intercept, fit.slope, fit.r) : "";
   const title = fit
-    ? `Scatterplot of ${props.yName} versus ${props.xName} with fitted line`
-    : `Scatterplot of ${props.yName} versus ${props.xName}`;
+    ? `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)} with fitted line`
+    : `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`;
   const desc = fit
-    ? `Scatterplot of ${props.x.length} points. Fitted line y-hat = ${fmt(fit.intercept)} + ${fmt(fit.slope)} x, r = ${fmt(fit.r)}.`
-    : `Scatterplot of ${props.x.length} points of ${props.yName} versus ${props.xName}.`;
-  const line = useMemo(() => {
-    if (!fit || !Number.isFinite(fit.slope)) return null;
-    return {
-      x1: xMap(xMin),
-      y1: yMap(fit.intercept + fit.slope * xMin),
-      x2: xMap(xMax),
-      y2: yMap(fit.intercept + fit.slope * xMax),
-    };
-  }, [fit, xMin, xMax, yMin, yMax]);
+    ? `Scatterplot of ${props.x.length} points. Fitted line ${equation}.`
+    : `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}.`;
+  const clipId = "clip-scatter";
+  const rawLine = fit && Number.isFinite(fit.slope)
+    ? {
+        x1: xMap(xd.min),
+        y1: yMap(fit.intercept + fit.slope * xd.min),
+        x2: xMap(xd.max),
+        y2: yMap(fit.intercept + fit.slope * xd.max),
+      }
+    : null;
+  const line = rawLine ? clipSegment(rawLine.x1, rawLine.y1, rawLine.x2, rawLine.y2) : null;
   return (
     <ChartFrame
       title={title}
       desc={desc}
       alt={desc}
       table={{
-        caption: `Paired values for ${props.yName} versus ${props.xName}`,
-        columns: [props.xName, props.yName],
+        caption: `Paired values for ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`,
+        columns: [axisTitle(props.xName), axisTitle(props.yName)],
         rows: props.x.slice(0, 200).map((xv, i) => [xv, props.y[i]]),
       }}
     >
       <Axes
-        xTicks={niceTicks(xMin, xMax, 6)}
-        yTicks={niceTicks(yMin, yMax, 5)}
-        xMin={xMin}
-        xMax={xMax}
-        yMin={yMin}
-        yMax={yMax}
-        xLabel={props.xName}
-        yLabel={props.yName}
+        xTicks={ticksInside(xd.min, xd.max, 6)}
+        yTicks={ticksInside(yd.min, yd.max, 5)}
+        xLabel={axisTitle(props.xName)}
+        yLabel={axisTitle(props.yName)}
         xMap={xMap}
         yMap={yMap}
+        clipId={clipId}
       />
-      {props.x.map((xv, i) => (
-        <circle key={i} cx={xMap(xv)} cy={yMap(props.y[i])} r={4} fill={NAVY} stroke="#fff" />
-      ))}
-      {line && <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} stroke={TEAL} strokeWidth={2.5} />}
-      {fit && Number.isFinite(fit.slope) && (
+      <g clipPath={`url(#${clipId})`}>
+        {props.x.map((xv, i) => (
+          <circle key={i} data-plot-mark="point" cx={xMap(xv)} cy={yMap(props.y[i])} r={4} fill={NAVY} stroke="#fff" />
+        ))}
+        {line && (
+          <line
+            data-fit-line="true"
+            x1={line.x1}
+            y1={line.y1}
+            x2={line.x2}
+            y2={line.y2}
+            stroke={TEAL}
+            strokeWidth={2.5}
+          />
+        )}
+      </g>
+      {equation && (
         <g>
-          <rect x={88} y={36} width={280} height={26} rx={6} fill="#E8F6F3" stroke={TEAL} />
-          <text x={228} y={54} textAnchor="middle" fontSize={12} fontWeight={700} fill={TEAL}>
-            {`ŷ = ${fmt(fit.intercept)} + ${fmt(fit.slope)}x   (r = ${fmt(fit.r)})`}
+          <rect x={PLOT.left + 12} y={PLOT.top + 8} width={292} height={26} rx={6} fill="#E8F6F3" stroke={TEAL} />
+          <text x={PLOT.left + 158} y={PLOT.top + 26} textAnchor="middle" fontSize={12} fontWeight={700} fill={TEAL}>
+            {equation}
           </text>
         </g>
       )}

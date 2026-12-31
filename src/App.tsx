@@ -19,6 +19,7 @@ import {
   formatPValue,
   frequencyTable,
   histogramBins,
+  niceHistogramDefaults,
   linearFit,
   summaryMeasures,
 } from "./stats";
@@ -53,6 +54,8 @@ interface ResultState {
   x?: string;
   y?: string;
   message?: string;
+  binStart?: number;
+  binWidth?: number;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -574,7 +577,6 @@ function ResultView(props: {
   if (result.kind === "summary" && result.column) {
     const sample = collectNumeric(cells(result.column));
     const s = summaryMeasures(sample);
-    const bins = histogramBins(sample.values);
     return (
       <>
         <p className="meta-line">n = {s.n} · missing = {s.missing} · quartiles use the textbook locator method · SD uses n − 1</p>
@@ -595,7 +597,15 @@ function ResultView(props: {
             </tbody>
           </table>
         </div>
-        {sample.n > 0 && <HistogramChart column={result.column} bins={bins} n={sample.n} />}
+        {sample.n > 0 && (
+          <HistogramPanel
+            column={result.column}
+            values={sample.values}
+            start={result.binStart}
+            width={result.binWidth}
+            onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
+          />
+        )}
         <Gaise text="Describe the shape, center, and spread. Note outliers and whether the sample is a random sample from the population of interest." />
       </>
     );
@@ -615,7 +625,15 @@ function ResultView(props: {
 
   if (result.kind === "histogram" && result.column) {
     const sample = collectNumeric(cells(result.column));
-    return <HistogramChart column={result.column} bins={histogramBins(sample.values)} n={sample.n} />;
+    return (
+      <HistogramPanel
+        column={result.column}
+        values={sample.values}
+        start={result.binStart}
+        width={result.binWidth}
+        onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
+      />
+    );
   }
   if (result.kind === "boxplot" && result.column) {
     return <BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} />;
@@ -671,6 +689,45 @@ function ResultView(props: {
     );
   }
   return <p>Choose a column to continue.</p>;
+}
+
+function HistogramPanel(props: {
+  column: string;
+  values: number[];
+  start?: number;
+  width?: number;
+  onChange: (start: number, width: number) => void;
+}) {
+  const defaults = niceHistogramDefaults(props.values);
+  const start = props.start ?? defaults.start;
+  const width = props.width ?? defaults.width;
+  const [startDraft, setStartDraft] = useState(String(start));
+  const [widthDraft, setWidthDraft] = useState(String(width));
+  const bins = histogramBins(props.values, start, width);
+  return (
+    <>
+      <form
+        className="bin-controls"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const nextStart = Number(startDraft);
+          const nextWidth = Number(widthDraft);
+          if (Number.isFinite(nextStart) && nextWidth > 0) props.onChange(nextStart, nextWidth);
+        }}
+      >
+        <div className="field">
+          <label htmlFor="bin-start">Bin start</label>
+          <input id="bin-start" type="number" step="any" value={startDraft} onChange={(e) => setStartDraft(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="bin-width">Bin width</label>
+          <input id="bin-width" type="number" step="any" min="0" value={widthDraft} onChange={(e) => setWidthDraft(e.target.value)} />
+        </div>
+        <button type="submit">Update bins</button>
+      </form>
+      <HistogramChart column={props.column} bins={bins} n={props.values.length} />
+    </>
+  );
 }
 
 function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string }) {
