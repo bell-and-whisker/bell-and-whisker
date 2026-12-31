@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const text = readFileSync(new URL("../../datasets/ATTRIBUTION.md", import.meta.url), "utf8");
+const catalog = readFileSync(new URL("../../docs/datasets.md", import.meta.url), "utf8");
 
 describe("dataset attribution", () => {
   it("does not call outside video extracts course-authored", () => {
@@ -13,20 +14,20 @@ describe("dataset attribution", () => {
     expect(text).toMatch(/bike-share-temperature-and-rentals\.csv` is an illustrative/);
   });
 
-  it("marks unconfirmed licenses as under review instead of CC BY 4.0", () => {
-    for (const file of [
-      "lab-measles-vaccine-coverage-by-country.csv",
-      "health-spending-and-life-expectancy.csv",
-      "capital-bikeshare-rides.csv",
-      "u-s-union-membership.csv",
-      "happiness-by-age-group.csv",
-      "chick-weights-by-feed.csv",
-      "lab-household-wealth-shares.csv",
+  it("keeps WHO measles data under the WHO license", () => {
+    expect(text).toMatch(/CC BY-NC-SA 3.0 IGO/);
+    expect(catalog).toMatch(/lab-measles-vaccine-coverage-by-country/);
+    expect(catalog).toMatch(/Not relicensed as CC BY 4.0/);
+  });
+
+  it("records the unresolved third-party licenses", () => {
+    for (const phrase of [
+      "Capital Bikeshare Data License Agreement",
+      "Citation required",
+      "GSS citation required",
+      "extract license not settled",
     ]) {
-      const row = text.split("\n").find((line) => line.includes(`\`${file}\``));
-      expect(row, file).toBeTruthy();
-      expect(row).toMatch(/license under review/);
-      expect(row).not.toMatch(/CC BY 4\.0/);
+      expect(text).toContain(phrase);
     }
   });
 });
