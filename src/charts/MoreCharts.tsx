@@ -218,6 +218,7 @@ export function DistributionChart(props: {
   shade: (x: number) => boolean;
   boundaries?: Array<{ x: number; label: string }>;
   discrete?: boolean;
+  digits?: number;
 }) {
   const xmin = Math.min(...props.xs);
   const xmax = Math.max(...props.xs);
@@ -235,7 +236,8 @@ export function DistributionChart(props: {
         columns: ["x", "density or probability", "shaded"],
         rows: props.xs.filter((_, i) => i % 4 === 0).map((x) => {
           const i = props.xs.indexOf(x);
-          return [Number(x.toFixed(4)), Number(props.ys[i].toFixed(6)), props.shade(x) ? "yes" : "no"];
+          const digits = props.digits ?? 4;
+          return [Number(x.toFixed(digits)), Number(props.ys[i].toFixed(digits)), props.shade(x) ? "yes" : "no"];
         }),
       }}
     >

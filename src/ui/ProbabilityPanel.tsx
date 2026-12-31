@@ -16,7 +16,8 @@ import {
   tArea,
   type AreaKind,
 } from "../stats/probability-calc";
-import { formatNumber } from "../stats/format";
+import { formatFixed } from "../stats/format";
+import { DisplayDigits } from "./InferencePanel";
 
 export type ProbProc = "normal" | "t" | "chisq" | "f" | "binomial" | "custom";
 
@@ -29,7 +30,7 @@ const TITLES: Record<ProbProc, string> = {
   custom: "Custom Discrete Distribution",
 };
 
-export function ProbabilityPanel({ proc }: { proc: ProbProc }) {
+export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; digits: number; onDigits: (digits: number) => void }) {
   const [mean, setMean] = useState("0");
   const [sd, setSd] = useState("1");
   const [df, setDf] = useState("10");
@@ -48,19 +49,19 @@ export function ProbabilityPanel({ proc }: { proc: ProbProc }) {
     try {
       if (lookup === "inverse") {
         const target = Number(prob);
-        if (proc === "normal") return { text: formatInverse(inverseNormal(Number(mean), Number(sd), target, tail)), probability: target };
-        if (proc === "t") return { text: formatInverse(inverseT(Number(df), target, tail)), probability: target };
-        if (proc === "chisq") return { text: `Critical value = ${formatNumber(inverseChiSquare(Number(df), target, tail === "right" ? "right" : "left").value)}`, probability: target };
-        if (proc === "f") return { text: `Critical value = ${formatNumber(inverseF(Number(df), Number(df2), target, tail === "right" ? "right" : "left").value)}`, probability: target };
-        if (proc === "binomial") return { text: `Smallest k with P(X ≤ k) ≥ ${target} is ${inverseBinomial(Number(n), Number(p), target).value}`, probability: target };
+        if (proc === "normal") return { text: formatInverse(inverseNormal(Number(mean), Number(sd), target, tail), digits), probability: target };
+        if (proc === "t") return { text: formatInverse(inverseT(Number(df), target, tail), digits), probability: target };
+        if (proc === "chisq") return { text: `Critical value = ${formatFixed(inverseChiSquare(Number(df), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target };
+        if (proc === "f") return { text: `Critical value = ${formatFixed(inverseF(Number(df), Number(df2), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target };
+        if (proc === "binomial") return { text: `Smallest k with P(X ≤ k) ≥ ${formatFixed(target, digits)} is ${inverseBinomial(Number(n), Number(p), target).value}`, probability: target };
         return { text: "Inverse lookup for a custom distribution uses the cumulative table below.", probability: target };
       }
       const area = computeArea();
-      return { text: `${area.description.replace(/=.*/, "")}= ${formatNumber(area.probability, 6)}`, probability: area.probability };
+      return { text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability };
     } catch (err) {
       return { text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN };
     }
-  }, [lookup, proc, mean, sd, df, df2, n, p, kind, a, b, tail, prob, custom]);
+  }, [lookup, proc, mean, sd, df, df2, n, p, kind, a, b, tail, prob, custom, digits]);
 
   function computeArea() {
     const x = Number(a);
@@ -109,6 +110,7 @@ export function ProbabilityPanel({ proc }: { proc: ProbProc }) {
   return (
     <div>
       <h3>{TITLES[proc]}</h3>
+      <DisplayDigits digits={digits} onDigits={onDigits} />
       {proc === "normal" && (
         <>
           <Field id="p-mean" label="Mean" value={mean} onChange={setMean} />
@@ -163,11 +165,12 @@ export function ProbabilityPanel({ proc }: { proc: ProbProc }) {
           <Field id="p-prob" label="Probability" value={prob} onChange={setProb} />
         </>
       )}
-      <p className="note" aria-live="polite">{result.text}</p>
+      <p className="note stat-math" aria-live="polite">{result.text}</p>
       {chart.xs.length > 1 && (
         <DistributionChart
           title={TITLES[proc]}
-          desc={areaSentence(proc, mean, sd, kind, a, b, result.probability, lookup)}
+          desc={areaSentence(proc, mean, sd, kind, a, b, result.probability, lookup, digits)}
+          digits={digits}
           xs={chart.xs}
           ys={chart.ys}
           shade={chart.shade}
@@ -198,8 +201,8 @@ function boundaryMarks(kind: AreaKind, a: number, b: number): Array<{ x: number;
   return [{ x: a, label: `x = ${a}` }];
 }
 
-function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, a: string, b: string, probability: number, lookup: "area" | "inverse"): string {
-  const p = Number.isFinite(probability) ? probability.toFixed(4) : "not available";
+function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, a: string, b: string, probability: number, lookup: "area" | "inverse", digits: number): string {
+  const p = Number.isFinite(probability) ? formatFixed(probability, digits) : "not available";
   const model = proc === "normal" ? `Normal(mean ${mean}, SD ${sd})` : TITLES[proc];
   if (lookup === "inverse") return `${TITLES[proc]} inverse lookup. ${p === "not available" ? "" : ""}The requested probability is shown above.`;
   if (kind === "left") return `Shaded area to the left of x = ${a} under ${model} is ${p}.`;
@@ -208,9 +211,9 @@ function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, 
   return `Shaded area outside x = ${a} and x = ${b} under ${model} is ${p}.`;
 }
 
-function formatInverse(value: { value: number; low?: number; high?: number }): string {
+function formatInverse(value: { value: number; low?: number; high?: number }, digits: number): string {
   if (value.low !== undefined && value.high !== undefined) {
-    return `Two-tailed bounds: ${formatNumber(value.low)} and ${formatNumber(value.high)}`;
+    return `Two-tailed bounds: ${formatFixed(value.low, digits)} and ${formatFixed(value.high, digits)}`;
   }
-  return `Critical value = ${formatNumber(value.value)}`;
+  return `Critical value = ${formatFixed(value.value, digits)}`;
 }

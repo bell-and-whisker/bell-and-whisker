@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { BoxplotStats, HistogramBin } from "../stats/descriptive";
 import { formatEdge } from "../stats/descriptive";
 import type { LinearFit } from "../stats/regression";
@@ -52,6 +52,7 @@ export function ChartFrame(props: {
   const descId = `${uid}-desc`;
   const [showTable, setShowTable] = useState(props.tableOpen ?? true);
   const [alt, setAlt] = useState(props.alt);
+  useEffect(() => { setAlt(props.alt); }, [props.alt]);
   return (
     <figure className="chart-card">
       <svg className="chart" viewBox="0 0 640 372" role="img" aria-labelledby={`${titleId} ${descId}`}>

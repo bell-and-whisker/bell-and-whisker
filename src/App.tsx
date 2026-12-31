@@ -100,6 +100,7 @@ export function App() {
   const [hubOpen, setHubOpen] = useState(false);
   const [transformOpen, setTransformOpen] = useState(false);
   const [present, setPresent] = useState(() => readUrlState().present === true);
+  const [displayDigits, setDisplayDigits] = useState(4);
   const [gridCollapsed, setGridCollapsed] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
@@ -456,15 +457,17 @@ export function App() {
           <div>
             <h1>Bell and Whisker <span className="badge">ui-v1</span></h1>
             <p className="eyebrow">Introduction to Statistics · STAT C1000</p>
-        <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
-          {present ? "Exit presentation mode" : "Presentation mode"}
-        </button>
-        {present && (
-          <button type="button" className="secondary" aria-pressed={gridCollapsed} onClick={() => setGridCollapsed((v) => !v)}>
-            {gridCollapsed ? "Show data grid" : "Hide data grid"}
-          </button>
-        )}
           </div>
+        </div>
+        <div className="header-actions">
+          <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
+            {present ? "Exit presentation mode" : "Presentation mode"}
+          </button>
+          {present && (
+            <button type="button" className="secondary" aria-pressed={gridCollapsed} onClick={() => setGridCollapsed((v) => !v)}>
+              {gridCollapsed ? "Show data grid" : "Hide data grid"}
+            </button>
+          )}
         </div>
         <nav className="menu-bar" aria-label="Main task menus">
           {MENUS.map((menu) => (
@@ -628,9 +631,9 @@ export function App() {
           {!result && (
             <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
           )}
-          {probProc && !surveyOpen && <ProbabilityPanel proc={probProc} />}
+          {probProc && !surveyOpen && <ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && <SimulateHub />}
-          {inferenceCard && !surveyOpen && !probProc && !hubOpen && <InferenceResult card={inferenceCard} />}
+          {inferenceCard && !surveyOpen && !probProc && !hubOpen && <InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
           {surveyOpen && (
             <SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}

@@ -8,6 +8,7 @@ import {
   summaryMeasures,
 } from "../../src/stats/descriptive";
 import { formatPValue } from "../../src/stats/format";
+import { spokenMath } from "../../src/ui/stat-text";
 import refs from "../fixtures/r-reference.json";
 import { expectRel } from "./helpers";
 
@@ -100,5 +101,16 @@ describe("P-value display", () => {
     expect(formatPValue(0.00715294)).toBe("0.0072");
     expect(formatPValue(0.00004)).toBe("< 0.0001");
     expect(formatPValue(0.0001)).toBe("0.0001");
+    expect(formatPValue(0.8413447, 4)).toBe("0.8413");
+    expect(formatPValue(0.0000004, 6)).toBe("< 0.000001");
+  });
+});
+
+describe("Spoken math labels", () => {
+  it("reads hypothesis symbols in words", () => {
+    expect(spokenMath("H₀: μ = 8. Hₐ: μ ≠ 8.")).toBe("H null: mu = 8. H alternative: mu not equal to 8.");
+    expect(spokenMath("x̄")).toBe("x-bar");
+    expect(spokenMath("p̂")).toBe("p-hat");
+    expect(spokenMath("χ²")).toBe("chi-square");
   });
 });

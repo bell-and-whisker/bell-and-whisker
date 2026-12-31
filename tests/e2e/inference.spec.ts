@@ -12,6 +12,9 @@ test("one-mean dialog and result pass axe and show a P-value", async ({ page }) 
   await expect(page.getByRole("table", { name: "One Mean test" })).toBeVisible();
   await expect(page.getByRole("table", { name: /confidence interval/ })).toBeVisible();
   await expect(page.getByText(/H₀: μ = 8/)).toBeVisible();
+  await expect(page.getByText("≠")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /x-bar/ })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "s", exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "P-value" })).toBeVisible();
   await expect(page.getByText(/Conditions & Scope/)).toBeVisible();
   await expectNoAxeViolations(page, "one mean result");

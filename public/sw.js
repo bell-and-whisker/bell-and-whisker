@@ -1,4 +1,4 @@
-const CACHE = "bell-and-whisker-v0.2.0";
+const CACHE = "bell-and-whisker-v0.2.1";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
