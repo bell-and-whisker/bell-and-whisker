@@ -45,7 +45,7 @@ test("menu items support arrow keys, Home, End, and Escape", async ({ page }) =>
 });
 
 test("pie slices and legend swatches use distinct patterns", async ({ page }) => {
-  await page.goto("/?dataset=bikeshare&proc=pie&x=RiderType");
+  await page.goto("/?dataset=nhts-trips&proc=pie&x=TripPurpose");
   const slices = page.locator('[data-plot-mark="slice"]');
   await expect(slices.first()).toBeVisible();
   const patterns = await slices.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-pattern")));

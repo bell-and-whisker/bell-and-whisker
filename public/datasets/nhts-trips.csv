@@ -1,0 +1,61 @@
+ModeGroup,TripPurpose,TimeOfDay,DurationMin,DistanceMi
+Vehicle,Other,Midday,180,112.42
+Vehicle,Other,Midday,180,7.17
+Transit,Other,Evening,30,2.29
+Transit,Other,Evening,10,0.95
+Transit,Other,Midday,15,1.79
+Transit,Other,Midday,48,2.53
+Transit,Other,Morning,5,0.05
+Transit,Other,Morning,35,5.4
+Transit,Other,Night,30,10.88
+Transit,Other,Night,10,0.96
+Transit,Work,Evening,75,17.66
+Transit,Work,Evening,7,2.1
+Transit,Work,Midday,24,5.38
+Transit,Work,Midday,26,1.72
+Transit,Work,Morning,15,4.55
+Transit,Work,Morning,21,2.1
+Transit,Work,Night,21,3.61
+Transit,Work,Night,60,5.38
+Vehicle,Other,Evening,10,1.45
+Vehicle,Other,Evening,15,7.38
+Vehicle,Other,Midday,10,2.63
+Vehicle,Other,Midday,10,2.14
+Vehicle,Other,Morning,5,0.8
+Vehicle,Other,Morning,15,4.26
+Vehicle,Other,Night,14,7.37
+Vehicle,Other,Night,40,15.74
+Vehicle,Work,Evening,13,2.64
+Vehicle,Work,Evening,75,38.4
+Vehicle,Work,Midday,15,4.46
+Vehicle,Work,Midday,41,22.17
+Vehicle,Work,Morning,15,5.13
+Vehicle,Work,Morning,18,8.04
+Vehicle,Work,Night,18,12.93
+Vehicle,Work,Night,24,16.21
+Walk or bike,Other,Evening,7,0.5
+Walk or bike,Other,Evening,20,2.5
+Walk or bike,Other,Midday,40,1.36
+Walk or bike,Other,Midday,15,0.37
+Walk or bike,Other,Morning,1,0.47
+Walk or bike,Other,Morning,3,0.33
+Walk or bike,Other,Night,19,0.25
+Walk or bike,Other,Night,6,0.29
+Walk or bike,Work,Evening,7,0.22
+Walk or bike,Work,Evening,27,1.0
+Walk or bike,Work,Midday,41,4.41
+Walk or bike,Work,Midday,15,0.7
+Walk or bike,Work,Morning,25,1.07
+Walk or bike,Work,Morning,30,0.75
+Walk or bike,Work,Night,9,3.3
+Walk or bike,Work,Night,15,0.51
+Vehicle,Other,Evening,5,0.94
+Transit,Other,Midday,24,1.18
+Vehicle,Other,Midday,9,1.55
+Vehicle,Other,Evening,5,2.35
+Vehicle,Other,Midday,15,1.59
+Vehicle,Other,Morning,60,28.64
+Vehicle,Other,Midday,16,6.34
+Vehicle,Other,Midday,10,3.59
+Vehicle,Work,Evening,60,31.48
+Vehicle,Work,Morning,50,30.33

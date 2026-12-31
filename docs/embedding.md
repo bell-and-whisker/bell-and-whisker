@@ -32,13 +32,13 @@ MyOpenMath can embed an external page in a question or a linked iframe. Use the 
 
 ```html
 <p>
-  <a href="APP_URL?dataset=capital-bikeshare-rides" target="_blank" rel="noopener">
+  <a href="APP_URL?dataset=nhts-trips" target="_blank" rel="noopener">
     Open Bell and Whisker in a new tab
   </a>
 </p>
 <iframe
   title="Bell and Whisker"
-  src="APP_URL?dataset=capital-bikeshare-rides"
+  src="APP_URL?dataset=nhts-trips"
   width="100%"
   height="800"
   sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads">

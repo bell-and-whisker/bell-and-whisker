@@ -1,12 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 
-test("50k Bikeshare grid meets Gate 1 timing under 4x CPU throttle", async ({ page, browser }) => {
+test("50k NHTS grid meets Gate 1 timing under 4x CPU throttle", async ({ page, browser }) => {
   const client = await page.context().newCDPSession(page);
   await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
 
   const t0 = Date.now();
-  await page.goto("/?dataset=bikeshare-50k");
+  await page.goto("/?dataset=nhts-trips-50k");
   await expect(page.getByRole("grid")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".live")).toContainText("50000", { timeout: 15_000 });
   const loadMs = Date.now() - t0;
@@ -51,7 +51,7 @@ test("50k Bikeshare grid meets Gate 1 timing under 4x CPU throttle", async ({ pa
     "",
     "| Metric | Result | Target |",
     "|---|---:|---:|",
-    `| Load 50,000-row Bikeshare CSV (wall clock, includes navigation) | ${record.loadWallMs} ms | < 1500 ms |`,
+    `| Load 50,000-row NHTS CSV (wall clock, includes navigation) | ${record.loadWallMs} ms | < 1500 ms |`,
     `| Parse and first grid paint (in-app timer) | ${record.loadEngineMs?.toFixed?.(1) ?? record.loadEngineMs} ms | < 1500 ms |`,
     `| Summary measures + histogram on DurationMin (in-app timer) | ${record.summaryHistogramEngineMs?.toFixed?.(1) ?? record.summaryHistogramEngineMs} ms | < 300 ms |`,
     "",

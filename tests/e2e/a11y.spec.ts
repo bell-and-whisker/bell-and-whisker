@@ -20,10 +20,10 @@ test.describe("accessibility gate", () => {
   });
 
   test("loaded course dataset and graphs pass axe", async ({ page }) => {
-    await page.goto("/?dataset=bikeshare");
+    await page.goto("/?dataset=nhts-trips");
     await expect(page.getByRole("grid")).toBeVisible();
     await expect(page.getByRole("status").or(page.locator(".live"))).toContainText(/Loaded|rows/i);
-    await expectNoAxeViolations(page, "loaded bikeshare sample");
+    await expectNoAxeViolations(page, "loaded nhts sample");
 
     await page.getByRole("button", { name: "Describe", exact: true }).click();
     await page.getByRole("menuitem", { name: "Histogram" }).click();
@@ -55,9 +55,21 @@ test.describe("accessibility gate", () => {
     await expectNoAxeViolations(page, "summary result");
   });
 
+  test("old bikeshare slugs show a replacement notice instead of new rows", async ({ page }) => {
+    await page.goto("/?dataset=bikeshare");
+    await expect(page.getByText(/This dataset was replaced\. Open nhts-trips/).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open nhts-trips" }).first()).toBeVisible();
+    await expect(page.getByRole("grid")).toBeVisible();
+    await expect(page.getByText("12 rows × 3 cols")).toBeVisible();
+    await expectNoAxeViolations(page, "replaced bikeshare notice");
+    await page.getByRole("link", { name: "Open nhts-trips" }).first().click();
+    await expect(page.getByRole("grid", { name: /Household Travel Trips data grid/ })).toBeVisible();
+    await expect(page.getByText("60 rows × 5 cols")).toBeVisible();
+  });
+
   test("320 px viewport has zero axe violations and no page overflow", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto("/?dataset=capital-bikeshare-rides");
+    await page.goto("/?dataset=nhts-trips");
     await expect(page.getByRole("grid")).toBeVisible();
     await expectNoPageOverflow(page);
     await expectNoAxeViolations(page, "320px data");
