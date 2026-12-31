@@ -44,12 +44,13 @@ export function ChartFrame(props: {
   desc: string;
   alt: string;
   table: ChartTable;
+  tableOpen?: boolean;
   children: ReactNode;
 }) {
   const uid = useId();
   const titleId = `${uid}-title`;
   const descId = `${uid}-desc`;
-  const [showTable, setShowTable] = useState(true);
+  const [showTable, setShowTable] = useState(props.tableOpen ?? true);
   const [alt, setAlt] = useState(props.alt);
   return (
     <figure className="chart-card">

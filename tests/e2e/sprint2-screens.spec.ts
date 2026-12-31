@@ -7,6 +7,8 @@ test("normal calculator, stem plot, hub, and presentation mode pass axe", async 
   await page.getByRole("menuitem", { name: "Normal Distribution" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Normal Distribution" })).toBeVisible();
   await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Suggested alt text" })).toHaveValue(/Shaded area to the left of x = 1 under Normal/);
+  await page.getByRole("button", { name: "View data table" }).click();
   await assertChartA11y(page);
   await expectNoAxeViolations(page, "normal calculator");
 

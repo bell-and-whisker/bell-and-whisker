@@ -94,11 +94,23 @@ describe("survey integrity", () => {
 
 describe("survey merger", () => {
   it("reads a ZIP, keeps the latest file per Canvas prefix, strips identifiers, and flags k < 5", async () => {
-    const early = await signResponse(def, { sleep_hrs: 6, commute: "Drive" }, "2027-03-10T00:00:00Z");
-    const late = await signResponse(def, { sleep_hrs: 8, commute: "Bus" }, "2027-03-18T00:00:00Z");
+    const early = await signResponse(def, { sleep_hrs: 5.5, commute: "Drive" }, "2027-03-10T00:00:00Z");
+    const late = await signResponse(def, { sleep_hrs: 8.5, commute: "Bus" }, "2027-03-18T00:00:00Z");
+    const varied = [
+      { sleep_hrs: 6, commute: "Drive" },
+      { sleep_hrs: 7, commute: "Drive" },
+      { sleep_hrs: 7.5, commute: "Drive" },
+      { sleep_hrs: 8, commute: "Drive" },
+      { sleep_hrs: 6.5, commute: "Walk/Bike" },
+      { sleep_hrs: 7, commute: "Walk/Bike" },
+      { sleep_hrs: 9, commute: "Walk/Bike" },
+      { sleep_hrs: 5, commute: "Walk/Bike" },
+      { sleep_hrs: 8, commute: "Walk/Bike" },
+      { sleep_hrs: 6, commute: "Remote" },
+    ];
     const others = [];
-    for (let i = 0; i < 5; i++) {
-      others.push(await signResponse(def, { sleep_hrs: 7, commute: "Walk/Bike" }, `2027-03-1${i}T00:00:00Z`));
+    for (let i = 0; i < varied.length; i++) {
+      others.push(await signResponse(def, varied[i], `2027-03-${String(10 + i).padStart(2, "0")}T12:00:00Z`));
     }
     const files = [
       { name: "studentone_111_222_response.bw-resp.json", text: JSON.stringify(early) },
@@ -109,15 +121,17 @@ describe("survey merger", () => {
     const entries = await readZip(storedZip(files));
     expect(entries).toHaveLength(files.length);
     const merged = await mergeResponses(def, files);
-    expect(merged.accepted).toBe(6);
+    expect(merged.accepted).toBe(11);
     expect(merged.duplicatesDropped).toBe(1);
     expect(merged.rejected).toHaveLength(1);
-    const kept = merged.rows.find((r) => r.sleep_hrs === 8);
+    const kept = merged.rows.find((r) => r.sleep_hrs === 8.5);
     expect(kept?.commute).toBe("Bus");
-    expect(merged.rows.some((r) => r.sleep_hrs === 6)).toBe(false);
+    expect(merged.rows.some((r) => r.sleep_hrs === 5.5)).toBe(false);
+    expect(new Set(merged.rows.map((r) => r.commute)).size).toBeGreaterThan(2);
     const csv = rowsToCsv(merged.columns, merged.rows);
     expect(csv).not.toMatch(/studentone|111|222/);
     expect(merged.kFlags.some((f) => f.includes("Bus"))).toBe(true);
+    expect(merged.kFlags.some((f) => f.includes("Remote"))).toBe(true);
     expect(canvasStudentKey("studentone_111_222_response.bw-resp.json")).toBe("studentone");
   });
 });

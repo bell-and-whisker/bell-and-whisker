@@ -167,11 +167,12 @@ export function ProbabilityPanel({ proc }: { proc: ProbProc }) {
       {chart.xs.length > 1 && (
         <DistributionChart
           title={TITLES[proc]}
-          desc={`${TITLES[proc]}. ${result.text}`}
+          desc={areaSentence(proc, mean, sd, kind, a, b, result.probability, lookup)}
           xs={chart.xs}
           ys={chart.ys}
           shade={chart.shade}
           discrete={chart.discrete}
+          boundaries={lookup === "area" ? boundaryMarks(kind, Number(a), Number(b)) : []}
         />
       )}
     </div>
@@ -185,6 +186,26 @@ function Field(props: { id: string; label: string; value: string; onChange: (v: 
       <input id={props.id} value={props.value} onChange={(e) => props.onChange(e.target.value)} />
     </div>
   );
+}
+
+function boundaryMarks(kind: AreaKind, a: number, b: number): Array<{ x: number; label: string }> {
+  if (kind === "between" || kind === "outside") {
+    return [
+      { x: Math.min(a, b), label: `x = ${Math.min(a, b)}` },
+      { x: Math.max(a, b), label: `x = ${Math.max(a, b)}` },
+    ];
+  }
+  return [{ x: a, label: `x = ${a}` }];
+}
+
+function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, a: string, b: string, probability: number, lookup: "area" | "inverse"): string {
+  const p = Number.isFinite(probability) ? probability.toFixed(4) : "not available";
+  const model = proc === "normal" ? `Normal(mean ${mean}, SD ${sd})` : TITLES[proc];
+  if (lookup === "inverse") return `${TITLES[proc]} inverse lookup. ${p === "not available" ? "" : ""}The requested probability is shown above.`;
+  if (kind === "left") return `Shaded area to the left of x = ${a} under ${model} is ${p}.`;
+  if (kind === "right") return `Shaded area to the right of x = ${a} under ${model} is ${p}.`;
+  if (kind === "between") return `Shaded area between x = ${a} and x = ${b} under ${model} is ${p}.`;
+  return `Shaded area outside x = ${a} and x = ${b} under ${model} is ${p}.`;
 }
 
 function formatInverse(value: { value: number; low?: number; high?: number }): string {

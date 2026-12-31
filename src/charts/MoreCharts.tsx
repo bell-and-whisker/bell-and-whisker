@@ -216,6 +216,7 @@ export function DistributionChart(props: {
   xs: number[];
   ys: number[];
   shade: (x: number) => boolean;
+  boundaries?: Array<{ x: number; label: string }>;
   discrete?: boolean;
 }) {
   const xmin = Math.min(...props.xs);
@@ -228,17 +229,21 @@ export function DistributionChart(props: {
       title={props.title}
       desc={props.desc}
       alt={props.desc}
+      tableOpen={false}
       table={{
         caption: `${props.title} plotted values`,
         columns: ["x", "density or probability", "shaded"],
-        rows: props.xs.map((x, i) => [Number(x.toFixed(4)), Number(props.ys[i].toFixed(6)), props.shade(x) ? "yes" : "no"]),
+        rows: props.xs.filter((_, i) => i % 4 === 0).map((x) => {
+          const i = props.xs.indexOf(x);
+          return [Number(x.toFixed(4)), Number(props.ys[i].toFixed(6)), props.shade(x) ? "yes" : "no"];
+        }),
       }}
     >
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
       <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
       <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
       {ticksInside(xmin, xmax).map((t, i, arr) => (
-        <text key={t} data-tick="x" x={xMap(t)} y={PLOT.bottom + 18} textAnchor={i === 0 ? "start" : i === arr.length - 1 ? "end" : "middle"} fontSize={12} fill={SLATE}>{formatTick(t)}</text>
+        <text key={t} data-tick="x" x={xMap(t)} y={PLOT.bottom + 20} textAnchor={i === 0 ? "start" : i === arr.length - 1 ? "end" : "middle"} fontSize={16} fill={SLATE}>{formatTick(t)}</text>
       ))}
       {props.discrete
         ? props.xs.map((x, i) => (
@@ -255,18 +260,50 @@ export function DistributionChart(props: {
         ))
         : (
           <>
+            <path data-shade="true" d={shadePath(props.xs, props.ys, props.shade, xMap, yMap)} fill="#D7EBE7" stroke="none" />
             <path
               d={props.xs.map((x, i) => `${i === 0 ? "M" : "L"}${xMap(x).toFixed(2)},${yMap(props.ys[i]).toFixed(2)}`).join(" ")}
               fill="none"
               stroke={NAVY}
               strokeWidth={2}
             />
-            {props.xs.map((x, i) => props.shade(x) ? (
-              <line key={x} x1={xMap(x)} x2={xMap(x)} y1={PLOT.bottom} y2={yMap(props.ys[i])} stroke={TEAL} strokeWidth={2} />
-            ) : null)}
+            {(props.boundaries ?? []).map((b) => (
+              <g key={b.label}>
+                <line x1={xMap(b.x)} x2={xMap(b.x)} y1={PLOT.top} y2={PLOT.bottom} stroke={AMBER} strokeWidth={2} />
+                <text x={xMap(b.x)} y={PLOT.top - 8} textAnchor="middle" fontSize={14} fontWeight={700} fill={AMBER}>{b.label}</text>
+              </g>
+            ))}
           </>
         )}
-      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>Value</text>
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={15} fontWeight={700} fill={NAVY}>Value</text>
     </ChartFrame>
   );
+}
+
+function shadePath(
+  xs: number[],
+  ys: number[],
+  shade: (x: number) => boolean,
+  xMap: (v: number) => number,
+  yMap: (v: number) => number,
+): string {
+  const parts: string[] = [];
+  let open = false;
+  for (let i = 0; i < xs.length; i++) {
+    if (!shade(xs[i])) {
+      open = false;
+      continue;
+    }
+    const x = xMap(xs[i]).toFixed(2);
+    const y = yMap(ys[i]).toFixed(2);
+    if (!open) {
+      parts.push(`M${x},${PLOT.bottom} L${x},${y}`);
+      open = true;
+    } else {
+      parts.push(`L${x},${y}`);
+    }
+    const nextShaded = i + 1 < xs.length && shade(xs[i + 1]);
+    if (!nextShaded) parts.push(`L${x},${PLOT.bottom} Z`);
+  }
+  return parts.join(" ");
 }

@@ -270,11 +270,21 @@ footer.site {
   .app-header, .layout-a, .card { padding-left: 0.4rem; padding-right: 0.4rem; }
   .menu-bar button { padding: 0.25rem 0.4rem; font-size: 0.85rem; }
 }
-body.present { font-size: 120%; background: #fff; color: #000; }
+body.present { font-size: 160%; background: #fff; color: #000; }
 body.present .app-header { background: #000; }
 body.present .card, body.present .live, body.present footer.site { border-color: #000; }
+body.present .menu-bar button, body.present button, body.present select, body.present input { min-height: 52px; }
 body.present .menu-bar button { background: #000; color: #fff; border-color: #fff; }
 body.present a { color: #003366; }
+body.present table { font-size: 1.05em; }
+body.present .chart { min-height: 26rem; }
+body.present.grid-collapsed .pane-data { display: none; }
+body.present.grid-collapsed .layout-a { grid-template-columns: 1fr; }
+body.present.grid-collapsed .pane-results { display: block; }
+@media (max-width: 480px) {
+  body.present { font-size: 125%; }
+  body.present .chart { min-height: 0; }
+}
 .dataset-list a { color: var(--navy); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

@@ -100,6 +100,7 @@ export function App() {
   const [hubOpen, setHubOpen] = useState(false);
   const [transformOpen, setTransformOpen] = useState(false);
   const [present, setPresent] = useState(() => readUrlState().present === true);
+  const [gridCollapsed, setGridCollapsed] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -199,8 +200,12 @@ export function App() {
 
   useEffect(() => {
     document.body.classList.toggle("present", present);
-    return () => document.body.classList.remove("present");
-  }, [present]);
+    document.body.classList.toggle("grid-collapsed", present && gridCollapsed);
+    return () => {
+      document.body.classList.remove("present");
+      document.body.classList.remove("grid-collapsed");
+    };
+  }, [present, gridCollapsed]);
 
   useEffect(() => {
     const onUpdate = () => setUpdateReady(true);
@@ -454,6 +459,11 @@ export function App() {
         <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
           {present ? "Exit presentation mode" : "Presentation mode"}
         </button>
+        {present && (
+          <button type="button" className="secondary" aria-pressed={gridCollapsed} onClick={() => setGridCollapsed((v) => !v)}>
+            {gridCollapsed ? "Show data grid" : "Hide data grid"}
+          </button>
+        )}
           </div>
         </div>
         <nav className="menu-bar" aria-label="Main task menus">

@@ -3,7 +3,6 @@ import {
   chiSquareGof,
   chiSquareIndependence,
   collectNumeric,
-  formatNumber,
   formatPValue,
   oneMeanInterval,
   oneMeanTest,
@@ -54,12 +53,21 @@ const TITLES: Record<InferenceProc, string> = {
 
 interface Card {
   title: string;
-  settings: string;
-  columns: string[];
-  rows: Array<Array<string | number>>;
-  note: string;
+  variable: string;
+  hypotheses: string;
+  sampleCaption: string;
+  sampleColumns: string[];
+  sampleRows: Array<Array<string | number>>;
+  testCaption: string;
+  testColumns: string[];
+  testRows: Array<Array<string | number>>;
+  intervalCaption?: string;
+  intervalColumns?: string[];
+  intervalRows?: Array<Array<string | number>>;
+  pValue: number;
+  alpha: number;
+  method: string;
   gaise: string;
-  extra?: string;
 }
 
 function cells(columns: string[], rows: string[][], name: string): string[] {
@@ -99,6 +107,7 @@ export function InferenceDialog(props: {
   const [nullValue, setNullValue] = useState(props.proc === "one-prop" ? "0.5" : "0");
   const [pooled, setPooled] = useState(false);
   const [tukey, setTukey] = useState(false);
+  const [alpha, setAlpha] = useState("0.05");
   const [summary, setSummary] = useState("15, 7.9, 1.82");
   const [error, setError] = useState<string | null>(null);
   const title = TITLES[props.proc];
@@ -122,6 +131,8 @@ export function InferenceDialog(props: {
     const conf = Number(level);
     if (!(conf > 0 && conf < 1)) throw new Error("Confidence level must be between 0 and 1.");
     const mu0 = Number(nullValue);
+    const alphaValue = Number(alpha);
+    if (!(alphaValue > 0 && alphaValue < 1)) throw new Error("Significance level α must be between 0 and 1.");
 
     if (props.proc === "one-prop") {
       let x: number;
@@ -132,7 +143,7 @@ export function InferenceDialog(props: {
         if (!(n > 0) || x < 0 || x > n) throw new Error("Enter successes, n, and p0 as three numbers.");
         const test = oneProportionTest(x, n, Number.isFinite(p0s) ? p0s : 0.5, alt);
         const ci = oneProportionInterval(x, n, conf);
-        return propCard(title, test, ci, `successes = ${x}, n = ${n}, p0 = ${Number.isFinite(p0s) ? p0s : 0.5}`);
+        return propCard(title, test, ci, `Successes in the summary`, x, n, Number.isFinite(p0s) ? p0s : 0.5, alt, alphaValue);
       }
       const counted = successCount(cells(props.columns, props.rows, column), success || successChoices[0] || "");
       x = counted.x; n = counted.n;
@@ -140,7 +151,7 @@ export function InferenceDialog(props: {
       const p0 = Number(nullValue);
       const test = oneProportionTest(x, n, p0, alt);
       const ci = oneProportionInterval(x, n, conf);
-      return propCard(title, test, ci, `${column} success = ${success || successChoices[0]}, p0 = ${p0}`);
+      return propCard(title, test, ci, column, x, n, p0, alt, alphaValue);
     }
 
     if (props.proc === "two-prop") {
@@ -157,17 +168,24 @@ export function InferenceDialog(props: {
       const ci = twoProportionInterval(x1, n1, x2, n2, conf);
       return {
         title,
-        settings: `x1 = ${x1}, n1 = ${n1}, x2 = ${x2}, n2 = ${n2}, alternative = ${alt}, level = ${conf}`,
-        columns: ["Result", "Value"],
-        rows: [
-          ["p̂1 − p̂2", formatNumber(test.estimate)],
-          ["z", formatNumber(test.statistic)],
-          ["P-value", formatPValue(test.pValue)],
-          ["SE (test, pooled)", formatNumber(test.se)],
-          [`${conf * 100}% CI`, `${formatNumber(ci.lower)} to ${formatNumber(ci.upper)}`],
-          ["SE (interval, unpooled)", formatNumber(ci.se)],
+        variable: mode === "summary" ? "Two sample proportions" : `${column} and ${column2}`,
+        hypotheses: hypotheses("p1 − p2", 0, alt),
+        sampleCaption: "Sample statistics",
+        sampleColumns: ["Sample", "Successes", "n", "p̂"],
+        sampleRows: [
+          ["Sample 1", x1, n1, x1 / n1],
+          ["Sample 2", x2, n2, x2 / n2],
+          ["Difference", "—", n1 + n2, test.estimate],
         ],
-        note: `${test.method}. ${ci.method}.`,
+        testCaption: "Two-proportion z test",
+        testColumns: ["z", "P-value", "Pooled SE"],
+        testRows: [[test.statistic, test.pValue, test.se]],
+        intervalCaption: `${conf * 100}% confidence interval for p1 − p2`,
+        intervalColumns: ["Lower", "Upper", "Unpooled SE"],
+        intervalRows: [[ci.lower, ci.upper, ci.se]],
+        pValue: test.pValue,
+        alpha: alphaValue,
+        method: `${test.method}. ${ci.method}.`,
         gaise: "Check that both samples are random or randomized, and that each group has at least about 10 successes and 10 failures before using the normal approximation.",
       };
     }
@@ -185,50 +203,44 @@ export function InferenceDialog(props: {
             if (sample.n < 2) throw new Error("One Mean needs at least 2 numeric values.");
             return { test: oneMeanTest(col, mu0, alt), ci: oneMeanInterval(col, conf), n: sample.n, missing: sample.missing };
           })();
-      return meanCard(title, test.test, test.ci, `column or summary, H0 mean = ${mu0}, alternative = ${alt}, level = ${conf}, missing = ${test.missing}`,
+      return meanCard(title, mode === "summary" ? "Summary of one sample" : column, "μ", mu0, alt, test.test, test.ci, test.n, test.missing, alphaValue,
         "Use a t procedure when the sample is random and the population is normal or the sample is large enough that the sampling distribution of the mean is close to normal. Look for outliers.");
     }
 
     if (props.proc === "two-means") {
       let test;
       let ci;
-      let note: string;
       if (mode === "summary") {
         const nums = summary.split(",").map((s) => Number(s.trim()));
         if (nums.length < 6 || nums.some((v) => !Number.isFinite(v))) throw new Error("Enter n1, mean1, SD1, n2, mean2, SD2.");
         test = twoMeanFromSummary(nums[0], nums[1], nums[2], nums[3], nums[4], nums[5], alt, pooled);
         ci = twoMeanIntervalFromSummary(nums[0], nums[1], nums[2], nums[3], nums[4], nums[5], conf, pooled);
-        note = `summary statistics, pooled = ${pooled ? "yes" : "no"}`;
       } else {
         const a = cells(props.columns, props.rows, column);
         const b = cells(props.columns, props.rows, column2);
         test = twoMeanTest(a, b, alt, pooled);
         ci = twoMeanInterval(a, b, conf, pooled);
-        note = `${column} − ${column2}, pooled = ${pooled ? "yes" : "no"}, missing = ${test.missing ?? 0}`;
       }
-      return meanCard(title, test, ci, `${note}, alternative = ${alt}, level = ${conf}`,
+      return meanCard(title, mode === "summary" ? "Two sample means" : `${column} − ${column2}`, "μ1 − μ2", 0, alt, test, ci, test.n, test.missing ?? 0, alphaValue,
         "Welch’s unpooled t is the default. Use the pooled option only when equal population SDs are reasonable. Both samples should be independent.");
     }
 
     if (props.proc === "paired") {
       let test;
       let ci;
-      let note: string;
       if (mode === "summary") {
         const [n, mean, sd] = summary.split(",").map((s) => Number(s.trim()));
         if (!(n > 1)) throw new Error("Enter n, mean difference, and SD of the differences.");
         test = pairedFromSummary(n, mean, sd, mu0, alt);
         ci = pairedIntervalFromSummary(n, mean, sd, conf);
-        note = `summary of differences, H0 = ${mu0}`;
       } else {
         const a = cells(props.columns, props.rows, column);
         const b = cells(props.columns, props.rows, column2);
         const t = pairedTest(a, b, mu0, alt);
         test = t;
         ci = pairedInterval(a, b, conf);
-        note = `${column} − ${column2}, pairs = ${t.nPairs}, dropped incomplete pairs = ${t.dropped}`;
       }
-      return meanCard(title, test, ci, `${note}, alternative = ${alt}, level = ${conf}`,
+      return meanCard(title, mode === "summary" ? "Paired differences" : `${column} − ${column2}`, "μd", mu0, alt, test, ci, test.n, "dropped" in test ? Number(test.dropped) : 0, alphaValue,
         "Pairs must be dependent measurements on the same units. The t procedure applies to the differences. Incomplete pairs are dropped and counted.");
     }
 
@@ -240,10 +252,17 @@ export function InferenceDialog(props: {
       const result = chiSquareGof(observed);
       return {
         title,
-        settings: `observed counts = ${observed.join(", ")}, equal expected counts`,
-        columns: ["Category", "Observed", "Expected", "Contribution"],
-        rows: observed.map((o, i) => [i + 1, o, formatNumber(result.expected[i]), formatNumber(((o - result.expected[i]) ** 2) / result.expected[i])]),
-        note: `χ² = ${formatNumber(result.statistic)}, df = ${result.df}, P-value = ${formatPValue(result.pValue)}. ${result.warning ?? "All expected counts are at least 5."}`,
+        variable: mode === "data" ? column : "Observed counts",
+        hypotheses: "H₀: the category proportions equal the hypothesized proportions. Hₐ: at least one proportion differs.",
+        sampleCaption: "Observed and expected counts",
+        sampleColumns: ["Category", "Observed", "Expected", "Contribution"],
+        sampleRows: observed.map((o, i) => [i + 1, o, result.expected[i], result.expected[i] > 0 ? ((o - result.expected[i]) ** 2) / result.expected[i] : 0]),
+        testCaption: "Chi-square goodness-of-fit test",
+        testColumns: ["χ²", "df", "P-value", "n"],
+        testRows: [[result.statistic, result.df, result.pValue, result.n]],
+        pValue: result.pValue,
+        alpha: alphaValue,
+        method: `${result.method}. ${result.warning ?? "All expected counts are at least 5."}`,
         gaise: "The goodness-of-fit test needs a random sample and expected counts that are not too small. The course default uses no continuity correction.",
       };
     }
@@ -255,24 +274,16 @@ export function InferenceDialog(props: {
           throw new Error("Enter counts as rows separated by semicolons, for example 10, 20; 15, 25.");
         }
         const result = chiSquareIndependenceFromCounts(counts);
-        return {
-          title,
-          settings: "summary contingency counts",
-          columns: ["Cell", "Observed", "Expected"],
-          rows: counts.flatMap((row, i) => row.map((obs, j) => [`R${i + 1}C${j + 1}`, obs, formatNumber(result.expected[i][j])])),
-          note: `χ² = ${formatNumber(result.statistic)}, df = ${result.df}, P-value = ${formatPValue(result.pValue)}. ${result.warning ?? "All expected counts are at least 5."}`,
-          gaise: "The independence test needs a random sample or randomized experiment and expected counts that are not too small.",
-        };
+        return chiCard(title, "Summary contingency table", result.statistic, result.df, result.pValue, counts.flat().reduce((s, v) => s + v, 0),
+          ["Cell", "Observed", "Expected"],
+          counts.flatMap((row, i) => row.map((obs, j) => [`R${i + 1}C${j + 1}`, obs, result.expected[i][j]])),
+          alphaValue, result.warning);
       }
       const result = chiSquareIndependence(cells(props.columns, props.rows, column), cells(props.columns, props.rows, group));
-      return {
-        title,
-        settings: `${column} by ${group}`,
-        columns: ["Row", "Column", "Observed", "Expected", "Contribution"],
-        rows: result.table.rowLabels.flatMap((r, i) => result.table.colLabels.map((c, j) => [r, c, result.table.counts[i][j], formatNumber(result.table.expected[i][j]), formatNumber(result.table.chiSquareContrib[i][j])])),
-        note: `χ² = ${formatNumber(result.statistic)}, df = ${result.df}, P-value = ${formatPValue(result.pValue)}, n = ${result.n}. ${result.warning ?? "All expected counts are at least 5."}`,
-        gaise: "Check expected counts. A small expected count is a warning, not a silent failure. Association is not causation.",
-      };
+      return chiCard(title, `${column} by ${group}`, result.statistic, result.df, result.pValue, result.n,
+        ["Row", "Column", "Observed", "Expected", "Contribution"],
+        result.table.rowLabels.flatMap((r, i) => result.table.colLabels.map((c, j) => [r, c, result.table.counts[i][j], result.table.expected[i][j], result.table.chiSquareContrib[i][j]])),
+        alphaValue, result.warning);
     }
 
     // ANOVA
@@ -304,21 +315,26 @@ export function InferenceDialog(props: {
         anova = oneWayAnova([...buckets.entries()].map(([name, groupCells]) => ({ name, cells: groupCells })));
       }
     }
-    const rows: Array<Array<string | number>> = [
-      ["Between groups", anova.dfBetween, formatNumber(anova.ssBetween), formatNumber(anova.msBetween), formatNumber(anova.f), formatPValue(anova.pValue)],
-      ["Within groups", anova.dfWithin, formatNumber(anova.ssWithin), formatNumber(anova.msWithin), "—", "—"],
-    ];
-    let extra = anova.groups.map((g) => `${g.name}: n = ${g.n}, mean = ${formatNumber(g.mean)}, SD = ${formatNumber(g.sd)}`).join(" · ");
-    if (tukey) {
-      const pairs = tukeyHsd(anova.groups, anova.msWithin, anova.dfWithin, conf);
-      extra += ". Tukey HSD: " + pairs.map((p) => `${p.group1} − ${p.group2} = ${formatNumber(p.diff)}, P = ${formatPValue(p.pValue)}`).join("; ");
-    }
+    const pairs = tukey ? tukeyHsd(anova.groups, anova.msWithin, anova.dfWithin, conf) : [];
     return {
       title,
-      settings: `ANOVA, Tukey HSD = ${tukey ? "yes" : "no"}, level = ${conf}`,
-      columns: ["Source", "df", "SS", "MS", "F", "P-value"],
-      rows,
-      note: extra,
+      variable: mode === "summary" ? "Group summaries" : `${column} by ${group}`,
+      hypotheses: "H₀: all group population means are equal. Hₐ: at least one group mean differs.",
+      sampleCaption: "Group summaries",
+      sampleColumns: ["Group", "n", "Mean", "SD"],
+      sampleRows: anova.groups.map((g) => [g.name, g.n, g.mean, g.sd]),
+      testCaption: "One-way ANOVA",
+      testColumns: ["Source", "df", "SS", "MS", "F", "P-value"],
+      testRows: [
+        ["Between groups", anova.dfBetween, anova.ssBetween, anova.msBetween, anova.f, anova.pValue],
+        ["Within groups", anova.dfWithin, anova.ssWithin, anova.msWithin, "—", "—"],
+      ],
+      intervalCaption: tukey ? `Tukey HSD ${conf * 100}% intervals` : undefined,
+      intervalColumns: tukey ? ["Groups", "Difference", "Lower", "Upper", "P-value"] : undefined,
+      intervalRows: tukey ? pairs.map((p) => [`${p.group1} − ${p.group2}`, p.diff, p.lower, p.upper, p.pValue]) : undefined,
+      pValue: anova.pValue,
+      alpha: alphaValue,
+      method: anova.method,
       gaise: "One-way ANOVA assumes independent groups, roughly normal responses or large samples, and similar spreads. Tukey HSD stays off unless you check the box.",
     };
   }
@@ -412,6 +428,10 @@ export function InferenceDialog(props: {
         <label htmlFor="inf-level">Confidence level</label>
         <input id="inf-level" value={level} onChange={(e) => setLevel(e.target.value)} />
       </div>
+      <div className="field">
+        <label htmlFor="inf-alpha">Significance level α</label>
+        <input id="inf-alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
+      </div>
       {props.proc === "two-means" && (
         <label className="check"><input type="checkbox" checked={pooled} onChange={(e) => setPooled(e.target.checked)} /> Use pooled variance</label>
       )}
@@ -428,24 +448,63 @@ export function InferenceDialog(props: {
 }
 
 export function InferenceResult({ card }: { card: Card }) {
-  const text = [card.columns.join("\t"), ...card.rows.map((r) => r.join("\t"))].join("\n");
+  const [digits, setDigits] = useState(4);
+  const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
+  const decision = card.pValue < card.alpha
+    ? `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue)}, which is less than α, so we reject H₀.`
+    : `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue)}, which is not less than α, so we do not reject H₀.`;
+  const text = [
+    card.variable,
+    card.hypotheses,
+    card.sampleColumns.join("\t"),
+    ...card.sampleRows.map((r) => r.map(show).join("\t")),
+    card.testColumns.join("\t"),
+    ...card.testRows.map((r) => r.map(show).join("\t")),
+  ].join("\n");
   return (
     <div>
-      <p className="meta-line">{card.settings}</p>
-      <div className="tablewrap" tabIndex={0} role="region" aria-label={card.title}>
-        <table>
-          <caption>{card.title}</caption>
-          <thead><tr>{card.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-          <tbody>
-            {card.rows.map((r, i) => <tr key={i}>{r.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}
-          </tbody>
-        </table>
+      <p><strong>Variable:</strong> {card.variable}</p>
+      <p>{card.hypotheses}</p>
+      <div className="field">
+        <label htmlFor="display-digits">Display decimal places</label>
+        <select id="display-digits" value={digits} onChange={(e) => setDigits(Number(e.target.value))}>
+          <option value={2}>2</option>
+          <option value={3}>3</option>
+          <option value={4}>4</option>
+          <option value={6}>6</option>
+        </select>
       </div>
-      <p className="meta-line">{card.note}</p>
+      <ResultTable caption={card.sampleCaption} columns={card.sampleColumns} rows={card.sampleRows.map((r) => r.map(show))} />
+      <ResultTable caption={card.testCaption} columns={card.testColumns} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell) : show(cell))))} />
+      {card.intervalCaption && card.intervalColumns && card.intervalRows && (
+        <ResultTable caption={card.intervalCaption} columns={card.intervalColumns} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell) : show(cell))))} />
+      )}
+      <p>{decision}</p>
+      <p className="meta-line">{card.method}</p>
       <div className="gaise-box"><strong>Conditions &amp; Scope (GAISE):</strong> {card.gaise}</div>
       <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>Copy table</button>
     </div>
   );
+}
+
+function ResultTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>> }) {
+  return (
+    <div className="tablewrap" tabIndex={0} role="region" aria-label={props.caption}>
+      <table>
+        <caption>{props.caption}</caption>
+        <thead><tr>{props.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+        <tbody>
+          {props.rows.map((r, i) => <tr key={i}>{r.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function formatDisplay(value: number, digits: number): string {
+  if (!Number.isFinite(value)) return "—";
+  if (Number.isInteger(value) && Math.abs(value) < 1e6) return String(value);
+  return value.toFixed(digits);
 }
 
 export type { Card as InferenceCard };
@@ -470,44 +529,100 @@ function summaryHint(proc: InferenceProc): string {
   return "Enter counts separated by commas.";
 }
 
-function propCard(title: string, test: ReturnType<typeof oneProportionTest>, ci: ReturnType<typeof oneProportionInterval>, settings: string): Card {
+function hypotheses(symbol: string, nullValue: number, alt: Alternative): string {
+  const relation = alt === "less" ? "<" : alt === "greater" ? ">" : "≠";
+  return `H₀: ${symbol} = ${nullValue}. Hₐ: ${symbol} ${relation} ${nullValue}.`;
+}
+
+function propCard(
+  title: string,
+  test: ReturnType<typeof oneProportionTest>,
+  ci: ReturnType<typeof oneProportionInterval>,
+  variable: string,
+  x: number,
+  n: number,
+  p0: number,
+  alt: Alternative,
+  alpha: number,
+): Card {
   return {
     title,
-    settings,
-    columns: ["Result", "Value"],
-    rows: [
-      ["p̂", formatNumber(test.estimate)],
-      ["z", formatNumber(test.statistic)],
-      ["P-value", formatPValue(test.pValue)],
-      ["SE (test, uses p0)", formatNumber(test.se)],
-      [`${ci.level * 100}% CI`, `${formatNumber(ci.lower)} to ${formatNumber(ci.upper)}`],
-      ["SE (interval, uses p̂)", formatNumber(ci.se)],
-    ],
-    note: `${test.method}. ${ci.method}.`,
+    variable,
+    hypotheses: hypotheses("p", p0, alt),
+    sampleCaption: "Sample statistics",
+    sampleColumns: ["n", "Successes", "p̂"],
+    sampleRows: [[n, x, test.estimate]],
+    testCaption: "One-proportion z test",
+    testColumns: ["z", "P-value", "SE using p0"],
+    testRows: [[test.statistic, test.pValue, test.se]],
+    intervalCaption: `${ci.level * 100}% confidence interval for p`,
+    intervalColumns: ["Lower", "Upper", "SE using p̂"],
+    intervalRows: [[ci.lower, ci.upper, ci.se]],
+    pValue: test.pValue,
+    alpha,
+    method: `${test.method}. ${ci.method}.`,
     gaise: "The test standard error uses p0. The Wald interval uses p̂. Check a random sample and at least about 10 successes and 10 failures.",
   };
 }
 
 function meanCard(
   title: string,
-  test: { estimate: number; statistic: number; df?: number; pValue: number; se: number; method: string },
+  variable: string,
+  symbol: string,
+  nullValue: number,
+  alt: Alternative,
+  test: { estimate: number; statistic: number; df?: number; pValue: number; se: number; n: number; method: string },
   ci: { level: number; lower: number; upper: number; method: string },
-  settings: string,
+  n: number,
+  missing: number,
+  alpha: number,
   gaise: string,
 ): Card {
   return {
     title,
-    settings,
-    columns: ["Result", "Value"],
-    rows: [
-      ["Estimate", formatNumber(test.estimate)],
-      ["t", formatNumber(test.statistic)],
-      ["df", test.df === undefined ? "—" : formatNumber(test.df)],
-      ["P-value", formatPValue(test.pValue)],
-      ["SE", formatNumber(test.se)],
-      [`${ci.level * 100}% CI`, `${formatNumber(ci.lower)} to ${formatNumber(ci.upper)}`],
-    ],
-    note: `${test.method}. ${ci.method}.`,
+    variable,
+    hypotheses: hypotheses(symbol, nullValue, alt),
+    sampleCaption: "Sample statistics",
+    sampleColumns: ["n", "Estimate", "SE", "Missing or dropped"],
+    sampleRows: [[n, test.estimate, test.se, missing]],
+    testCaption: `${title} test`,
+    testColumns: ["Statistic", "df", "P-value"],
+    testRows: [[test.statistic, test.df ?? "—", test.pValue]],
+    intervalCaption: `${ci.level * 100}% confidence interval`,
+    intervalColumns: ["Lower", "Upper"],
+    intervalRows: [[ci.lower, ci.upper]],
+    pValue: test.pValue,
+    alpha,
+    method: `${test.method}. ${ci.method}.`,
     gaise,
+  };
+}
+
+function chiCard(
+  title: string,
+  variable: string,
+  statistic: number,
+  df: number,
+  pValue: number,
+  n: number,
+  columns: string[],
+  rows: Array<Array<string | number>>,
+  alpha: number,
+  warning?: string,
+): Card {
+  return {
+    title,
+    variable,
+    hypotheses: "H₀: the two variables are independent. Hₐ: the two variables are associated.",
+    sampleCaption: "Observed and expected counts",
+    sampleColumns: columns,
+    sampleRows: rows,
+    testCaption: "Chi-square test of independence",
+    testColumns: ["χ²", "df", "P-value", "n"],
+    testRows: [[statistic, df, pValue, n]],
+    pValue,
+    alpha,
+    method: warning ?? "All expected counts are at least 5.",
+    gaise: "Check expected counts. A small expected count is a warning, not a silent failure. Association is not causation.",
   };
 }
