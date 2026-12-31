@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bell and Whisker embed harness</title>
+    <style>
+      body { font-family: sans-serif; margin: 1rem; }
+      iframe { width: 100%; height: 80vh; border: 2px solid #1F4E79; }
+      .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Embed harness</h1>
+    <p>Local test page for an LMS-style iframe. This page is not part of the student app.</p>
+    <div class="row">
+      <button type="button" id="before">Focus before the frame</button>
+      <button type="button" id="downloads-on">Use downloads allowed</button>
+      <button type="button" id="downloads-off">Use downloads blocked</button>
+      <button type="button" id="after">Focus after the frame</button>
+    </div>
+    <iframe
+      id="app-frame"
+      title="Bell and Whisker embedded app"
+      src="./?dataset=weekday-sleep-hours"
+      allow="clipboard-write"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+    ></iframe>
+    <script>
+      const frame = document.getElementById("app-frame");
+      const params = new URLSearchParams(location.search);
+      const downloads = params.get("downloads") !== "0";
+      const dataset = params.get("dataset") || "weekday-sleep-hours";
+      const app = new URL("./", location.href);
+      app.searchParams.set("dataset", dataset);
+      frame.src = app.href;
+      frame.setAttribute(
+        "sandbox",
+        downloads
+          ? "allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+          : "allow-scripts allow-same-origin allow-forms allow-popups",
+      );
+      document.getElementById("downloads-on").addEventListener("click", () => {
+        location.search = "?downloads=1&dataset=" + encodeURIComponent(dataset);
+      });
+      document.getElementById("downloads-off").addEventListener("click", () => {
+        location.search = "?downloads=0&dataset=" + encodeURIComponent(dataset);
+      });
+    </script>
+  </body>
+</html>

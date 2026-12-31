@@ -41,3 +41,5 @@ Bell and Whisker is an independent open-source educational tool, not affiliated 
 ## UI contract
 
 Menu paths for ui-v1 are listed in `docs/menu-paths.md`. Statistical defaults are listed in `docs/STAT-METHODS.md`.
+
+Embedding notes are in `docs/embedding.md`. The accessibility statement and VPAT draft are in `docs/accessibility-statement.md` and `docs/vpat-2.5-acr.md`. Dataset sources and licenses are in `docs/datasets.md`.

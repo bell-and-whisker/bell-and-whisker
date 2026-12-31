@@ -10,13 +10,31 @@ export interface SavedWorkspace {
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    try {
+      if (typeof indexedDB === "undefined" || !indexedDB) {
+        reject(new Error("Browser storage is unavailable."));
+        return;
+      }
+      const req = indexedDB.open(DB, 1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore(STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error ?? new Error("Browser storage is unavailable."));
+    } catch (err) {
+      reject(err instanceof Error ? err : new Error("Browser storage is unavailable."));
+    }
   });
+}
+
+export async function storageAvailable(): Promise<boolean> {
+  try {
+    const db = await openDb();
+    db.close();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function saveWorkspace(data: SavedWorkspace): Promise<void> {
@@ -84,7 +102,30 @@ function base64UrlDecode(text: string): Uint8Array {
   return out;
 }
 
+export class DownloadBlockedError extends Error {
+  readonly fileName: string;
+  readonly text: string;
+  constructor(fileName: string, text: string) {
+    super("Downloads are blocked in this embedded page. Open Bell and Whisker in a new tab to save the file, or copy the text below.");
+    this.name = "DownloadBlockedError";
+    this.fileName = fileName;
+    this.text = text;
+  }
+}
+
+export function downloadsBlocked(): boolean {
+  try {
+    if (window.self === window.top) return false;
+    const frame = window.frameElement as HTMLIFrameElement | null;
+    if (!frame) return false;
+    return frame.hasAttribute("sandbox") && !frame.sandbox.contains("allow-downloads");
+  } catch {
+    return false;
+  }
+}
+
 export async function saveTextFile(name: string, text: string, mime: string): Promise<"picker" | "download"> {
+  if (downloadsBlocked()) throw new DownloadBlockedError(name, text);
   const w = window as unknown as {
     showSaveFilePicker?: (opts: { suggestedName: string; types: Array<{ description: string; accept: Record<string, string[]> }> }) => Promise<{
       createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }>;

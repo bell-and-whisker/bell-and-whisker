@@ -1,0 +1,155 @@
+# Bell and Whisker Accessibility Conformance Report (VPAT® 2.5, WCAG and Revised Section 508 Edition)
+
+**Draft, not published.** Prepared December 31, 2026. This draft records what the current app and the automated checks show. It is not a conformance claim. Where NVDA, VoiceOver, or ChromeOS ChromeVox testing has not happened, the row says **Partially Supports** and **pending manual verification at Gate 2**.
+
+VPAT® is a registered service mark of the Information Technology Industry Council (ITI). Before publishing, compare this draft with the official ITI VPAT 2.5 template. [TBD: template check]
+
+## Product information
+
+| | |
+|---|---|
+| Name of product / version | Bell and Whisker, version 0.1.0; UI version ui-v1 |
+| Report date | Draft prepared December 31, 2026. [TBD: evaluation date] |
+| Product description | Free, open-source, browser-only statistics web app for Introduction to Statistics (STAT C1000) at Ventura College. Static site. No accounts, no application server, and no telemetry. |
+| Contact information | [TBD: contact] |
+| Notes | The app includes the data grid, course procedures, graphs, inference, probability calculators, the simulations hub, saving, the in-app survey, Presentation Mode, and offline support. |
+| Evaluation methods used | See below |
+
+## Evaluation methods used
+
+- **Automated:** axe-core through Playwright, tags `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa`, in Chromium, on every pull request. The gate requires zero violations. The Sprint 2A and Pages checks, and the local Sprint 2B embed checks, reported zero axe violations on the tested screens.
+- **Automated keyboard, reflow, graph, and embed checks:** `tests/e2e/keyboard.spec.ts`, `tests/e2e/reflow.spec.ts`, `tests/e2e/graphs.spec.ts`, `tests/e2e/phase1-regressions.spec.ts`, `tests/e2e/simulations.spec.ts`, and `tests/e2e/embed.spec.ts`.
+- **Manual:** keyboard-only workflow, focus visibility, 200% text zoom, 400% browser zoom, forced colors, and color-blindness filters. Pending manual verification at Gate 2.
+- **Assistive technology:** NVDA, VoiceOver, and ChromeVox. Pending manual verification at Gate 2.
+- **Institutional review:** Ventura College accessibility office. [TBD: review outcome]
+
+## Applicable standards / guidelines
+
+| Standard / guideline | Included in report |
+|---|---|
+| Web Content Accessibility Guidelines 2.0 | Level A: Yes; Level AA: Yes; Level AAA: No |
+| Web Content Accessibility Guidelines 2.1 | Level A: Yes; Level AA: Yes; Level AAA: No |
+| Revised Section 508 standards | Yes |
+| EN 301 549 | No. Optional, and not evaluated in this draft. |
+
+## Terms
+
+- **Supports:** The functionality of the product has at least one method that meets the criterion without known defects or meets with equivalent facilitation.
+- **Partially Supports:** Some functionality of the product does not meet the criterion.
+- **Does Not Support:** The majority of product functionality does not meet the criterion.
+- **Not Applicable:** The criterion is not relevant to the product.
+
+## WCAG 2.1 Report
+
+### Table 1: Success Criteria, Level A
+
+| Criteria | Conformance Level | Remarks and Explanations |
+|---|---|---|
+| 1.1.1 Non-text Content | Partially Supports | Graphs are SVG images with a title, a description, and a companion data table. Automated chart checks passed. Whether each description gives the key values is pending manual verification at Gate 2. |
+| 1.2.1 Audio-only and Video-only (Prerecorded) | Not Applicable | The app and the bundled simulation pages have no audio or video elements. |
+| 1.2.2 Captions (Prerecorded) | Not Applicable | No synchronized media. |
+| 1.2.3 Audio Description or Media Alternative (Prerecorded) | Not Applicable | No prerecorded video. |
+| 1.3.1 Info and Relationships | Partially Supports | Landmarks, labels, table headers, and the ARIA grid are in the code. axe checks passed. Screen-reader announcement of headers is pending manual verification at Gate 2. |
+| 1.3.2 Meaningful Sequence | Partially Supports | The desktop layout and the narrow-screen tabs follow the visual order. A manual reading-order check is pending at Gate 2. |
+| 1.3.3 Sensory Characteristics | Partially Supports | Instructions use text labels. A manual review of every help string is pending at Gate 2. |
+| 1.4.1 Use of Color | Partially Supports | Pie slices and legend swatches use patterns. Other graphs use labels or separate panels. Color-blindness filter checks are pending at Gate 2. |
+| 1.4.2 Audio Control | Not Applicable | The app plays no audio. |
+| 2.1.1 Keyboard | Partially Supports | Automated tests cover the grid, menus, skip link, and dialogs in Chromium. A full keyboard-only lab pass is pending at Gate 2. |
+| 2.1.2 No Keyboard Trap | Partially Supports | Tab leaves the grid. Modal dialogs trap focus and close on Escape. Manual confirmation across browsers is pending at Gate 2. |
+| 2.1.4 Character Key Shortcuts | Supports | No single-character shortcuts. Grid keys act only when the grid has focus. |
+| 2.2.1 Timing Adjustable | Supports | The app sets no time limit. The update notice waits for the student to choose Reload. |
+| 2.2.2 Pause, Stop, Hide | Partially Supports | The app stylesheet honors reduced motion. Some simulation pages animate trials and provide Pause and Resume. A manual check that every moving simulation can be paused is pending at Gate 2. |
+| 2.3.1 Three Flashes or Below Threshold | Partially Supports | No flashing content was found in the app. A manual review of the simulation animations is pending at Gate 2. |
+| 2.4.1 Bypass Blocks | Supports | A skip link is the first Tab stop. Automated keyboard tests check it. |
+| 2.4.2 Page Titled | Partially Supports | The app title is "Bell and Whisker". The title does not change when a data set opens. Simulation pages have their own titles. |
+| 2.4.3 Focus Order | Partially Supports | Automated dialog tests check focus entry, Escape, and focus return. A full manual focus-order pass is pending at Gate 2. |
+| 2.4.4 Link Purpose (In Context) | Partially Supports | Visible link text is used for simulations, help, and the embed fallback. A manual review of every link is pending at Gate 2. |
+| 2.5.1 Pointer Gestures | Not Applicable | Actions use a single click, tap, or key. |
+| 2.5.2 Pointer Cancellation | Supports | Controls use native buttons and inputs, which activate on the click or up event. |
+| 2.5.3 Label in Name | Partially Supports | Visible labels match the control text in the tested screens. A manual comparison is pending at Gate 2. |
+| 2.5.4 Motion Actuation | Not Applicable | The app does not use device motion. |
+| 3.1.1 Language of Page | Supports | `index.html` and the simulation pages set `lang="en"`. |
+| 3.2.1 On Focus | Partially Supports | Focusing a control does not open a dialog. Manual confirmation is pending at Gate 2. |
+| 3.2.2 On Input | Partially Supports | Changing a select does not submit a procedure until Compute. Manual confirmation is pending at Gate 2. |
+| 3.3.1 Error Identification | Partially Supports | Dialog errors use `role="alert"` and text. axe checks the error state. Screen-reader announcement is pending at Gate 2. |
+| 3.3.2 Labels or Instructions | Partially Supports | Inputs have labels. Manual review of every dialog instruction is pending at Gate 2. |
+| 4.1.1 Parsing | Partially Supports | The app is built from React components. A full HTML validation pass is pending at Gate 2. WCAG 2.2 treats this criterion as always satisfied; this report uses WCAG 2.1. |
+| 4.1.2 Name, Role, Value | Partially Supports | Menus, the grid, and dialogs expose names and roles. axe checks passed. Screen-reader checks are pending at Gate 2. |
+
+### Table 2: Success Criteria, Level AA
+
+| Criteria | Conformance Level | Remarks and Explanations |
+|---|---|---|
+| 1.2.4 Captions (Live) | Not Applicable | No live audio. |
+| 1.2.5 Audio Description (Prerecorded) | Not Applicable | No prerecorded video. |
+| 1.3.4 Orientation | Supports | The stylesheet does not lock orientation. |
+| 1.3.5 Identify Input Purpose | Not Applicable | Inputs are data values and analysis settings, not personal autocomplete fields. The survey builder can ask course questions; those questions are written by the instructor. |
+| 1.4.3 Contrast (Minimum) | Partially Supports | axe contrast checks passed on the tested screens. SVG text still needs manual measurement at Gate 2. |
+| 1.4.4 Resize Text | Partially Supports | A 640 px automated check stands in for 200% zoom. Manual text-only zoom is pending at Gate 2. |
+| 1.4.5 Images of Text | Supports | Graphs use SVG text. The app does not use raster images of text. |
+| 1.4.10 Reflow | Partially Supports | Automated tests check 320 px with no page-level horizontal overflow. The data grid scrolls inside its own region. Manual clipping review is pending at Gate 2. |
+| 1.4.11 Non-text Contrast | Partially Supports | Control borders and graph marks are designed for contrast. Manual measurement is pending at Gate 2. |
+| 1.4.12 Text Spacing | Partially Supports | No automated text-spacing test exists yet. Pending manual verification at Gate 2. |
+| 1.4.13 Content on Hover or Focus | Partially Supports | Menus open by click or key, not by hover alone. Manual review is pending at Gate 2. |
+| 2.4.5 Multiple Ways | Not Applicable | The app is one workspace. Help opens from the menus. Separate documentation pages are not part of the student app. |
+| 2.4.6 Headings and Labels | Partially Supports | Headings and labels are present. Manual review is pending at Gate 2. |
+| 2.4.7 Focus Visible | Partially Supports | A 3 px focus outline is defined. Manual check on every control is pending at Gate 2. |
+| 3.1.2 Language of Parts | Supports | The interface is in English. No other-language passages are used. |
+| 3.2.3 Consistent Navigation | Supports | The same menus appear on every view. Narrow screens add tabs for the same areas. |
+| 3.2.4 Consistent Identification | Partially Supports | Menu labels follow `docs/menu-paths.md`. A manual consistency review is pending at Gate 2. |
+| 3.3.3 Error Suggestion | Partially Supports | Import and procedure errors say what to correct. A full message review is pending at Gate 2. |
+| 3.3.4 Error Prevention (Legal, Financial, Data) | Partially Supports | The app handles no legal or financial transactions. Replacing a data set is immediate. Whether that needs a confirmation is pending review at Gate 2. |
+| 4.1.3 Status Messages | Partially Supports | Status text is in a polite live region. Screen-reader confirmation is pending at Gate 2. |
+
+### Table 3: Success Criteria, Level AAA
+
+Not evaluated. Level AAA is outside the target standards.
+
+## Revised Section 508 Report
+
+### Chapter 3: Functional Performance Criteria
+
+| Criteria | Conformance Level | Remarks and Explanations |
+|---|---|---|
+| 302.1 Without Vision | Partially Supports | Depends on names, keyboard access, and text alternatives. Pending manual verification with NVDA, VoiceOver, and ChromeVox at Gate 2. |
+| 302.2 With Limited Vision | Partially Supports | Reflow and zoom checks are partly automated. Manual zoom and contrast checks are pending at Gate 2. |
+| 302.3 Without Perception of Color | Partially Supports | Pie patterns are present. Color-blindness checks are pending at Gate 2. |
+| 302.4 Without Hearing | Not Applicable | No audio content. |
+| 302.5 With Limited Hearing | Not Applicable | No audio content. |
+| 302.6 Without Speech | Not Applicable | No speech input. |
+| 302.7 With Limited Manipulation | Partially Supports | Keyboard operation is implemented. Manual check pending at Gate 2. |
+| 302.8 With Limited Reach and Strength | Partially Supports | The app runs in a browser on standard devices. Manual check pending at Gate 2. |
+| 302.9 With Limited Language, Cognitive, and Learning Abilities | Partially Supports | Labels and result sentences are written in course language. Manual review pending at Gate 2. |
+
+### Chapter 4: Hardware
+
+Not applicable. Bell and Whisker is web software and includes no hardware.
+
+### Chapter 5: Software
+
+For this web app, Chapter 5 rows point to the matching WCAG rows. The accessibility office may ask for a different mapping. [TBD: confirm with the accessibility office]
+
+| Criteria | Conformance Level | Remarks and Explanations |
+|---|---|---|
+| 502.2.1 through 502.4, 503.2, 503.3 | Not Applicable | Web content. See the matching WCAG rows. |
+| 503.4.1 Caption Controls | Not Applicable | No media player. |
+| 503.4.2 Audio Description Controls | Not Applicable | No media player. |
+| 504.2 Content Creation or Editing | Partially Supports | Students can edit data and suggested alt text, and export CSV and project files. The current app does not export chart image files. |
+| 504.2.1 Preservation of Information Provided for Accessibility | Partially Supports | Exported CSV and project files keep the table values. They do not carry graph descriptions, because graph image export is not in the current app. |
+| 504.2.2 PDF Export | Not Applicable | The app does not export PDF. |
+| 504.3 Prompts | Partially Supports | The graph view offers suggested alt text. The app does not require the student to edit it before leaving the page. |
+| 504.4 Templates | Not Applicable | No content templates. |
+
+### Chapter 6: Support Documentation and Services
+
+| Criteria | Conformance Level | Remarks and Explanations |
+|---|---|---|
+| 602.2 Accessibility and Compatibility Features | Partially Supports | This draft statement describes the features. It is not published. |
+| 602.3 Electronic Support Documentation | Partially Supports | Help pages exist in the app and passed the automated axe checks. The statement and this report are drafts. |
+| 602.4 Alternate Formats for Non-Electronic Support Documentation | Not Applicable | No non-electronic support documentation is planned. |
+| 603.2 Information on Accessibility and Compatibility Features | Partially Supports | [TBD: contact] |
+| 603.3 Accommodation of Communication Needs | Partially Supports | [TBD: DSPS/EAC wording] |
+
+## Legal disclaimer
+
+[TBD: disclaimer wording approved by Topher Frederick.] Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.
