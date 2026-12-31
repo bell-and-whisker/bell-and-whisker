@@ -2,7 +2,7 @@
 
 Course datasets bundled in `public/datasets/` are teaching extracts prepared for STAT C1000. Most rows come from outside public sources, named below. None of these files are Pearson or StatCrunch data products. The mapping file `statcrunch-url-map.csv` records only old numeric data identifiers and the replacement slug.
 
-This file does **not** relicense third-party data as CC BY 4.0. The checked license notes are in `docs/datasets.md` and `LICENSES/DATA.md`. Course documentation written for STAT C1000 remains CC BY 4.0; that license covers the course notes, not the underlying agency or survey data. The WHO measles extract stays under the WHO terms, including CC BY-NC-SA 3.0 IGO where that license applies.
+This file does **not** relicense third-party data as CC BY 4.0. The checked license notes are in `docs/datasets.md` and `LICENSES/DATA.md`. Course documentation written for STAT C1000 remains CC BY 4.0; that license covers the course notes, not the underlying agency or survey data.
 
 Only `bike-share-temperature-and-rentals.csv` is an illustrative course example rather than an extract from an outside data release.
 
@@ -22,9 +22,9 @@ Only `bike-share-temperature-and-rentals.csv` is an illustrative course example 
 | `lab-september-sea-ice-extent.csv` | National Snow and Ice Data Center Sea Ice Index, September extent | https://nsidc.org/data/seaice_index | NSIDC data; cite NSIDC |
 | `lab-household-wealth-shares.csv` | Federal Reserve Distributional Financial Accounts, wealth shares | https://www.federalreserve.gov/releases/z1/dataviz/dfa/ | Public domain; cite the Federal Reserve Board |
 | `lab-state-income-inequality.csv` | U.S. Census Bureau, ACS state Gini index | https://www.census.gov/topics/income-poverty/income-inequality.html | Public Census data; cite Census Bureau |
-| `lab-measles-vaccine-coverage-by-country.csv` | WHO/UNICEF measles-containing-vaccine coverage and reported cases | https://immunizationdata.who.int/ | WHO terms; CC BY-NC-SA 3.0 IGO where that license applies; not relicensed as CC BY 4.0 |
-| `lab-world-health-spending-and-life-expectancy.csv` | World Bank WDI health spending and life expectancy; health spending credited to WHO | https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators | World Bank CC BY 4.0; WHO source terms on health spending still to confirm |
-| `health-spending-and-life-expectancy.csv` | World Bank WDI health spending and life expectancy, 12-country video extract | https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators | World Bank CC BY 4.0; WHO source terms on health spending still to confirm |
+| `lab-nis-mmr-coverage-by-state.csv` | CDC National Immunization Survey-Child, ≥1 dose MMR by state, birth cohort 2016–2019 | https://data.cdc.gov/Child-Vaccinations/Vaccination-Coverage-among-Young-Children-0-35-Mon/fhky-rtsk | Public CDC data; cite CDC |
+| `lab-world-health-spending-and-life-expectancy.csv` | World Bank WDI health spending and life expectancy; health spending credited to WHO GHED | https://data.worldbank.org/indicator/SH.XPD.CHEX.PC.CD | CC BY 4.0; cite World Bank |
+| `health-spending-and-life-expectancy.csv` | World Bank WDI health spending and life expectancy, 12-country video extract | https://data.worldbank.org/indicator/SP.DYN.LE00.IN | CC BY 4.0; cite World Bank |
 | `lab-health-insurance-by-region.csv` | U.S. Census Bureau health-insurance coverage by region | https://www.census.gov/topics/health/health-insurance.html | Public Census data; cite Census Bureau |
 | `lab-health-insurance-by-nativity.csv` | U.S. Census Bureau health-insurance coverage by nativity | https://www.census.gov/topics/health/health-insurance.html | Public Census data; cite Census Bureau |
 | `health-insurance-by-age.csv` | U.S. Census Bureau health-insurance coverage by age group | https://www.census.gov/topics/health/health-insurance.html | Public Census data; cite Census Bureau |
@@ -44,9 +44,9 @@ Only `bike-share-temperature-and-rentals.csv` is an illustrative course example 
 | `waist-circumference-older-and-younger.csv` | CDC NHANES waist circumference, older and younger adults | https://www.cdc.gov/nchs/nhanes/ | Public CDC NHANES data; cite CDC/NCHS |
 | `blood-pressure-first-and-third.csv` | CDC NHANES blood-pressure readings, first and third measurements | https://www.cdc.gov/nchs/nhanes/ | Public CDC NHANES data; cite CDC/NCHS |
 | `fatal-crashes-by-day.csv` | NHTSA Fatality Analysis Reporting System, fatal crashes by day of week | https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars | Public NHTSA data; cite NHTSA |
-| `astrological-signs.csv` | NORC General Social Survey, astrological sign counts | https://gss.norc.org/ | GSS citation required; open redistribution license not found |
-| `happiness-by-age-group.csv` | NORC General Social Survey, happiness by age group | https://gss.norc.org/ | GSS citation required; open redistribution license not found |
-| `chick-weights-by-feed.csv` | R `chickwts` data, chick weights by feed, reshaped for the ANOVA videos | https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/chickwts.html | Source Snedecor 1948; R package GPL-2 or later; extract license not settled |
+| `births-by-month.csv` | CDC NVSS provisional live births by month, 2023, summed from state counts | https://www.cdc.gov/nchs/nvss/vsrr/VSRR_Provisional_Counts_State_Births.csv | Public Domain U.S. Government; cite CDC/NCHS |
+| `health-status-by-age-group.csv` | CDC National Health Interview Survey 2023, general health status by age group | https://ftp.cdc.gov/pub/health_statistics/nchs/datasets/nhis/2023/ | Public CDC NHIS data; cite CDC/NCHS |
+| `oat-yields-by-variety.csv` | USDA ARS oat grain yield by variety, 2023 extract from the Brookings trial | https://doi.org/10.15482/usda.adc/28597334 | U.S. public domain; cite USDA ARS |
 | `bike-share-temperature-and-rentals.csv` | Illustrative course example of temperature and bike rentals. Not an extract from an outside data release. | — | Course illustration for STAT C1000 |
 
 ## NIST StRD

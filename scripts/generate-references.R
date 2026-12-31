@@ -179,10 +179,10 @@ health <- read.csv(file.path(data_dir, "health-spending-and-life-expectancy.csv"
 fit_h <- lm(LifeExp ~ Spending, data = health)
 s_h <- summary(fit_h)
 
-chick <- read.csv(file.path(data_dir, "chick-weights-by-feed.csv"), stringsAsFactors = FALSE)
+oat <- read.csv(file.path(data_dir, "oat-yields-by-variety.csv"), stringsAsFactors = FALSE)
 chick_long <- data.frame(
-  weight = c(chick$Horsebean, chick$Linseed, chick$Soybean),
-  feed = factor(rep(c("Horsebean", "Linseed", "Soybean"), each = nrow(chick)))
+  weight = c(oat$Reins, oat$Sumo, oat$Natty),
+  feed = factor(rep(c("Reins", "Sumo", "Natty"), each = nrow(oat)))
 )
 fit_c <- aov(weight ~ feed, data = chick_long)
 tab_c <- summary(fit_c)[[1]]
@@ -222,11 +222,10 @@ p2 <- 2 * (1 - pnorm(abs(z2)))
 # Chi-square verified
 gof_obs <- c(38, 41, 35, 44, 52, 71, 59)
 gof <- chisq.test(gof_obs)
-gof2_obs <- c(48, 39, 43, 46, 52, 57, 45, 30, 45, 41, 52, 50)
-days <- c(30, 31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30)
-gof2 <- chisq.test(gof2_obs, p = days / sum(days))
+births <- read.csv(file.path(data_dir, "births-by-month.csv"), stringsAsFactors = FALSE)
+gof2 <- chisq.test(births$Births, p = births$Days / sum(births$Days))
 
-happy <- as.matrix(read.csv(file.path(data_dir, "happiness-by-age-group.csv"), row.names = 1))
+happy <- as.matrix(read.csv(file.path(data_dir, "health-status-by-age-group.csv"), row.names = 1))
 chi_ind <- chisq.test(happy, correct = FALSE)
 
 # Two-sample verified summary: difference 2.5, SE 1.3763515, df 34.943338, t 1.8163965
@@ -248,7 +247,7 @@ course <- list(
     slope_p = unname(s_h$coefficients[2, 4]),
     n = nrow(health)
   ),
-  anova_chick = list(
+  anova_oat = list(
     df_between = tab_c[1, "Df"],
     df_within = tab_c[2, "Df"],
     ss_between = tab_c[1, "Sum Sq"],
@@ -290,8 +289,8 @@ course <- list(
   one_prop_108_150_p08 = list(phat = phat, z = z1, p = p1, se = sqrt(0.8 * 0.2 / 150)),
   two_prop_108_150_131_160 = list(diff = p_a - p_b, se = sqrt(p_pool * (1 - p_pool) * (1 / 150 + 1 / 160)), z = z2, p = p2),
   gof_equal = list(statistic = unname(gof$statistic), df = unname(gof$parameter), p = gof$p.value, n = sum(gof_obs)),
-  gof_days = list(statistic = unname(gof2$statistic), df = unname(gof2$parameter), p = gof2$p.value, n = sum(gof2_obs)),
-  chisq_happiness = list(statistic = unname(chi_ind$statistic), df = unname(chi_ind$parameter), p = chi_ind$p.value)
+  gof_days = list(statistic = unname(gof2$statistic), df = unname(gof2$parameter), p = gof2$p.value, n = sum(births$Births)),
+  chisq_health = list(statistic = unname(chi_ind$statistic), df = unname(chi_ind$parameter), p = chi_ind$p.value)
 )
 
 # NHTS 50k summary of DurationMin
@@ -317,7 +316,7 @@ probability <- list(
   binom_inverse_90_20_0_4 = qbinom(0.9, 20, 0.4)
 )
 
-chick_tukey <- TukeyHSD(aov(weight ~ feed, data = chick_long))$feed
+oat_tukey <- TukeyHSD(aov(weight ~ feed, data = chick_long))$feed
 
 payload <- list(
   generated_by = paste(R.version$major, R.version$minor, sep = "."),
@@ -329,12 +328,12 @@ payload <- list(
   course = course,
   nhts_50k_duration = bike_sum,
   probability = probability,
-  tukey_chick = list(
-    horsebean_linseed = list(
-      diff = unname(chick_tukey["Linseed-Horsebean", "diff"]),
-      p = unname(chick_tukey["Linseed-Horsebean", "p adj"]),
-      lower = unname(chick_tukey["Linseed-Horsebean", "lwr"]),
-      upper = unname(chick_tukey["Linseed-Horsebean", "upr"])
+  tukey_oat = list(
+    reins_sumo = list(
+      diff = unname(oat_tukey["Sumo-Reins", "diff"]),
+      p = unname(oat_tukey["Sumo-Reins", "p adj"]),
+      lower = unname(oat_tukey["Sumo-Reins", "lwr"]),
+      upper = unname(oat_tukey["Sumo-Reins", "upr"])
     )
   ),
   tukey_ptukey_3_5_3_20 = ptukey(3.5, 3, 20)

@@ -6,12 +6,12 @@ Third-party data are not relicensed as CC BY 4.0. See `LICENSES/DATA.md` and `da
 
 ## License findings that stay open
 
-- **WHO measles coverage** (`lab-measles-vaccine-coverage-by-country.csv`): WHO copyright policy licenses WHO publications under CC BY-NC-SA 3.0 IGO. WHO data compilations also have separate WHO data terms: public-health use, attribution, and limits on modification and commercial promotion. Either reading is incompatible with relicensing the file as CC BY 4.0. The file stays bundled under the WHO terms.
-- **Capital Bikeshare** was removed from the working tree. The [Data License Agreement](https://capitalbikeshare.com/data-license-agreement) forbids stand-alone redistribution. Old slugs `capital-bikeshare-rides`, `bikeshare`, and `bikeshare-50k` now show a replacement notice. The CSV files remain in git history.
+- **WHO measles coverage** was replaced. The [WHO data-compilation terms](https://www.who.int/about/policies/publishing/data-policy/terms-and-conditions) grant use “for public health purposes” and say: “Any other alteration or modification of the Datasets (including abbreviations, additions, or deletions) may be made only with the prior written authorization of WHO.” Redistribution of a modified extract inside this MIT/CC BY repository is not clearly allowed. The old slug `lab-measles-vaccine-coverage-by-country` now shows a replacement notice.
+- **Capital Bikeshare** was removed from the working tree. The [Data License Agreement](https://capitalbikeshare.com/data-license-agreement) forbids stand-alone redistribution. Old slugs `capital-bikeshare-rides`, `bikeshare`, and `bikeshare-50k` now show a replacement notice.
 - **Unionstats**: [unionstats.com](https://unionstats.com/contents.htm) says use of the data requires citation of Hirsch, Macpherson, and Even. No standard open license is stated. The `u-s-union-membership` series matches that compilation. The December 2025 worker-level lab files are described in the course notes as CPS public-use extracts; if they were taken from Unionstats rather than the Census or BLS file, the same citation applies.
-- **GSS** (`astrological-signs.csv`, `happiness-by-age-group.csv`): [NORC terms](https://gss.norc.org/terms-and-conditions.html) require the GSS citation and responsible use. A separate open redistribution license for derived count tables was not found.
-- **chickwts** (`chick-weights-by-feed.csv`): R documents the source as Snedecor, "60. Query," Biometrics 4(3), 1948. The R `datasets` package is GPL-2 or later. The course file is a small reshaped extract. The license that applies to that extract is not settled.
-- **World Bank health spending** (`lab-world-health-spending-and-life-expectancy.csv`, `health-spending-and-life-expectancy.csv`): World Bank WDI is CC BY 4.0, and the World Bank says some third-party indicators have different terms. The health-spending source is WHO. Confirm whether WHO terms apply before treating these files as CC BY 4.0.
+- **GSS** was replaced. [NORC terms](https://gss.norc.org/terms-and-conditions.html) ask for a citation and responsible use, and the copyright notice says: “No part of the contents of NORC websites may be reproduced, stored, or transmitted in any form or by any means, electronic or mechanical, in whole or in any part, without the express written consent of NORC.” Old slugs `astrological-signs` and `happiness-by-age-group` now show replacement notices.
+- **chickwts** was replaced. R documents the source as Snedecor, “60. Query,” Biometrics 4(3), 1948, and the R `datasets` package is GPL-2 or later. The license that applies to a reshaped extract of that 1948 table is not settled. The old slug `chick-weights-by-feed` now shows a replacement notice.
+- **World Bank health spending** is kept. The WDI series pages label both indicators CC BY-4.0. The [World Bank public-license page](https://datacatalog.worldbank.org/public-licenses) says: “The Creative Commons Attribution 4.0 International license allows users to copy, modify and distribute data in any format for any purpose, including commercial use. Users are only obligated to give appropriate credit (attribution) and indicate if they have made any changes, including translations.”
 
 ## Bundled files
 
@@ -29,15 +29,15 @@ Third-party data are not relicensed as CC BY 4.0. See `LICENSES/DATA.md` and `da
 | `lab-september-sea-ice-extent` | `lab-september-sea-ice-extent.csv` | [NSIDC Sea Ice Index](https://nsidc.org/data/g02135/versions/4); temperature anomaly from NASA GISTEMP | NSIDC asks for the Sea Ice Index citation as a condition of use. Cite NASA GISS for the anomaly. |
 | `lab-household-wealth-shares` | `lab-household-wealth-shares.csv` | [Federal Reserve Distributional Financial Accounts](https://www.federalreserve.gov/releases/z1/dataviz/dfa/) | [Board disclaimer](https://www.federalreserve.gov/disclaimer.htm): public domain unless otherwise indicated. Cite the Board of Governors of the Federal Reserve System. |
 | `lab-state-income-inequality` | `lab-state-income-inequality.csv` | U.S. Census Bureau ACS | Public domain. Cite the Census Bureau. |
-| `lab-measles-vaccine-coverage-by-country` | `lab-measles-vaccine-coverage-by-country.csv` | [WHO immunization data](https://immunizationdata.who.int/) | WHO terms and CC BY-NC-SA 3.0 IGO. Not relicensed as CC BY 4.0. Cite WHO. |
+| `lab-nis-mmr-coverage-by-state` | `lab-nis-mmr-coverage-by-state.csv` | [CDC ChildVaxView / NIS-Child](https://data.cdc.gov/Child-Vaccinations/Vaccination-Coverage-among-Young-Children-0-35-Mon/fhky-rtsk), ≥1 dose MMR, birth cohort 2016–2019 | U.S. federal public domain. [CDC use of agency materials](https://www.cdc.gov/other/agencymaterials.html). Cite CDC. |
 | `lab-health-insurance-by-region` | `lab-health-insurance-by-region.csv` | U.S. Census Bureau health insurance tables | Public domain. Cite the Census Bureau. |
 | `lab-health-insurance-by-nativity` | `lab-health-insurance-by-nativity.csv` | U.S. Census Bureau health insurance tables | Public domain. Cite the Census Bureau. |
 | `health-insurance-by-age` | `health-insurance-by-age.csv` | U.S. Census Bureau health insurance tables | Public domain. Cite the Census Bureau. |
 | `lab-loneliness-survey-counts` | `lab-loneliness-survey-counts.csv` | Census Household Pulse / HTOPS public-use file, as recorded in the course notes | Public domain if taken from the Census public-use file. Cite the Census Bureau. |
 | `lab-county-loneliness` | `lab-county-loneliness.csv` | [CDC PLACES](https://www.cdc.gov/places/) | U.S. federal public domain. Cite CDC PLACES. |
 | `lab-county-health` | `lab-county-health.csv` | CDC PLACES | U.S. federal public domain. Cite CDC PLACES. |
-| `lab-world-health-spending-and-life-expectancy` | `lab-world-health-spending-and-life-expectancy.csv` | [World Bank WDI](https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators); health spending credited to WHO | World Bank CC BY 4.0, with possible WHO source terms on health spending. Flagged. |
-| `health-spending-and-life-expectancy` | `health-spending-and-life-expectancy.csv` | World Bank WDI; health spending credited to WHO | Same flag as the lab file. |
+| `lab-world-health-spending-and-life-expectancy` | `lab-world-health-spending-and-life-expectancy.csv` | World Bank WDI `SH.XPD.CHEX.PC.CD` and `SP.DYN.LE00.IN` | CC BY 4.0. Cite World Bank. Health spending is compiled from WHO GHED; the WDI series itself is labeled CC BY-4.0. |
+| `health-spending-and-life-expectancy` | `health-spending-and-life-expectancy.csv` | Same World Bank WDI series, 12-country video extract | Same CC BY 4.0 terms. |
 | `lab-college-costs-over-time` | `lab-college-costs-over-time.csv` | NCES Digest of Education Statistics, Table 330.10 | NCES publications are public domain unless noted. Cite NCES. The older attribution line that named College Board is not the source recorded for this file. |
 | `lab-california-renters-sample` | `lab-california-renters-sample.csv` | Census ACS PUMS | Public domain. Cite the Census Bureau. |
 | `lab-california-wages-by-sex` | `lab-california-wages-by-sex.csv` | Census ACS PUMS | Public domain. Cite the Census Bureau. |
@@ -51,14 +51,23 @@ Third-party data are not relicensed as CC BY 4.0. See `LICENSES/DATA.md` and `da
 | `waist-circumference-older-and-younger` | `waist-circumference-older-and-younger.csv` | CDC NHANES | Public domain. Cite CDC/NCHS. |
 | `blood-pressure-first-and-third` | `blood-pressure-first-and-third.csv` | CDC NHANES | Public domain. Cite CDC/NCHS. |
 | `fatal-crashes-by-day` | `fatal-crashes-by-day.csv` | NHTSA FARS | Public domain. Cite NHTSA. |
-| `astrological-signs` | `astrological-signs.csv` | NORC GSS | Citation and responsible use required. Open redistribution license not found. |
-| `happiness-by-age-group` | `happiness-by-age-group.csv` | NORC GSS | Same GSS terms. |
-| `chick-weights-by-feed` | `chick-weights-by-feed.csv` | R `chickwts`; Snedecor 1948, Biometrics | License of the reshaped extract is not settled. Cite the 1948 source and R. |
+| `births-by-month` | `births-by-month.csv` | [CDC NVSS provisional state birth counts](https://www.cdc.gov/nchs/nvss/vsrr/VSRR_Provisional_Counts_State_Births.csv), 2023, summed across states | Public Domain U.S. Government. Cite CDC/NCHS. |
+| `health-status-by-age-group` | `health-status-by-age-group.csv` | [CDC NHIS 2023 sample adult file](https://ftp.cdc.gov/pub/health_statistics/nchs/datasets/nhis/2023/) | U.S. federal public domain. Cite CDC/NCHS. |
+| `oat-yields-by-variety` | `oat-yields-by-variety.csv` | [USDA ARS oat trial](https://doi.org/10.15482/usda.adc/28597334), 2023 extract | U.S. public domain. Cite USDA ARS. |
 | `bike-share-temperature-and-rentals` | `bike-share-temperature-and-rentals.csv` | Course illustration | Course-authored. CC BY 4.0 with the course documentation. |
 
 ## Course links
 
-Each course slug opens with `?dataset=<slug>`. The old Capital Bikeshare slugs `capital-bikeshare-rides`, `bikeshare`, and `bikeshare-50k` stay reserved. They open a notice that the dataset was replaced and a one-click link to `nhts-trips` or `nhts-trips-50k`. They do not load the NHTS rows under the old name.
+Each course slug opens with `?dataset=<slug>`. Replaced slugs stay reserved. They open a notice that the dataset was replaced and a one-click link to the new slug. They do not load the replacement rows under the old name.
+
+| Old slug | Opens |
+|---|---|
+| `capital-bikeshare-rides`, `bikeshare` | `nhts-trips` |
+| `bikeshare-50k` | `nhts-trips-50k` |
+| `lab-measles-vaccine-coverage-by-country` | `lab-nis-mmr-coverage-by-state` |
+| `astrological-signs` | `births-by-month` |
+| `happiness-by-age-group` | `health-status-by-age-group` |
+| `chick-weights-by-feed` | `oat-yields-by-variety` |
 
 ## Replacement map for the former Capital Bikeshare sample
 
@@ -72,3 +81,13 @@ Each course slug opens with `?dataset=<slug>`. The old Capital Bikeshare slugs `
 | 50,000-row performance benchmark | `bikeshare-50k` | `nhts-trips-50k` |
 
 Citation: Federal Highway Administration. (2025). 2025 National Household Travel Survey, U.S. Department of Transportation, Washington, DC. Available online: https://nhts.ornl.gov.
+
+## Replacement map for the other license flags
+
+| Old lesson use | Old variable | New variable |
+|---|---|---|
+| Probability lab with a coverage rate and a count, about 200 places | `MCV1`, `Cases` by country | `MMR`, `SampleSize` by state |
+| Chi-square goodness of fit, 12 categories, expected counts proportional to days | `Sign`, `Days`, `Observed` | `Month`, `Days`, `Births` |
+| Chi-square test of independence, 4 by 3 survey counts | Age group by happiness | Age group by health status |
+| One-way ANOVA, 3 groups | Horsebean, Linseed, Soybean chick weights | Reins, Sumo, Natty oat yields |
+| Regression of life expectancy on health spending | `HealthSpending` or `Spending`, `LifeExp` | Same variables; World Bank CC BY 4.0 |

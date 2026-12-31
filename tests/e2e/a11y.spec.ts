@@ -67,6 +67,13 @@ test.describe("accessibility gate", () => {
     await expect(page.getByText("60 rows × 5 cols")).toBeVisible();
   });
 
+  test("old chick-weights slug shows a replacement notice", async ({ page }) => {
+    await page.goto("/?dataset=chick-weights-by-feed");
+    await expect(page.getByText(/This dataset was replaced\. Open oat-yields-by-variety/).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open oat-yields-by-variety" }).first()).toBeVisible();
+    await expectNoAxeViolations(page, "replaced chick-weights notice");
+  });
+
   test("320 px viewport has zero axe violations and no page overflow", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/?dataset=nhts-trips");

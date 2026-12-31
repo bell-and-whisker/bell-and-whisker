@@ -160,42 +160,38 @@ describe("course verified corpus", () => {
     expect(formatPValue(r.pValue)).toBe("0.0022");
   });
 
-  it("chi-square independence on happiness matches 14.017397", () => {
+  it("chi-square independence on health status by age matches the R fixture", () => {
+    const cols = csvColumns("public/datasets/health-status-by-age-group.csv");
+    const labels = ["Excellent or very good", "Good", "Fair or poor"];
     const rows: string[] = [];
-    const cols: string[] = [];
-    const table = [
-      ["18-29", 78, 252, 125],
-      ["30-49", 233, 658, 239],
-      ["50-64", 160, 441, 157],
-      ["65 and older", 189, 487, 164],
-    ] as const;
-    const labels = ["Very happy", "Pretty happy", "Not too happy"];
-    for (const row of table) {
-      for (let j = 0; j < 3; j++) {
-        for (let k = 0; k < (row[j + 1] as number); k++) {
-          rows.push(row[0] as string);
-          cols.push(labels[j]);
+    const colCells: string[] = [];
+    cols["Age group"].forEach((age, i) => {
+      labels.forEach((label) => {
+        const count = Number(cols[label][i]);
+        for (let k = 0; k < count; k++) {
+          rows.push(age);
+          colCells.push(label);
         }
-      }
-    }
-    const r = chiSquareIndependence(rows, cols);
-    expectRel(r.statistic, 14.017397, 1e-6, "chi");
+      });
+    });
+    const r = chiSquareIndependence(rows, colCells);
+    expectRel(r.statistic, refs.course.chisq_health.statistic, 1e-6, "chi");
     expect(r.df).toBe(6);
-    expect(formatPValue(r.pValue)).toBe("0.0294");
+    expect(r.pValue).toBeLessThan(0.001);
   });
 
-  it("chick ANOVA matches R on the bundled course CSV", () => {
-    const cols = csvColumns("public/datasets/chick-weights-by-feed.csv");
+  it("oat ANOVA matches R on the bundled course CSV", () => {
+    const cols = csvColumns("public/datasets/oat-yields-by-variety.csv");
     const res = oneWayAnova([
-      { name: "Horsebean", cells: cols.Horsebean },
-      { name: "Linseed", cells: cols.Linseed },
-      { name: "Soybean", cells: cols.Soybean },
+      { name: "Reins", cells: cols.Reins },
+      { name: "Sumo", cells: cols.Sumo },
+      { name: "Natty", cells: cols.Natty },
     ]);
-    const r = refs.course.anova_chick;
+    const r = refs.course.anova_oat;
     expectRel(res.f, r.f, 1e-9, "F");
     expectAbs(res.pValue, r.p, 1e-10, "p");
     expect(res.dfBetween).toBe(2);
-    expect(res.dfWithin).toBe(15);
+    expect(res.dfWithin).toBe(21);
   });
 
   it("sleep interval matches R", () => {
@@ -272,37 +268,32 @@ describe("course verified corpus", () => {
     expect(gof.df).toBe(refs.course.gof_equal.df);
     expectAbs(gof.pValue, refs.course.gof_equal.p, 1e-7, "gof equal p");
 
-    const days = [30, 31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30];
-    const gofDays = chiSquareGof([48, 39, 43, 46, 52, 57, 45, 30, 45, 41, 52, 50], days);
+    const births = csvColumns("public/datasets/births-by-month.csv");
+    const gofDays = chiSquareGof(births.Births.map(Number), births.Days.map(Number));
     expectRel(gofDays.statistic, refs.course.gof_days.statistic, 1e-8, "gof days");
     expect(gofDays.df).toBe(refs.course.gof_days.df);
     expectAbs(gofDays.pValue, refs.course.gof_days.p, 1e-7, "gof days p");
 
-    const happy = [
-      ["18-29", 78, 252, 125],
-      ["30-49", 233, 658, 239],
-      ["50-64", 160, 441, 157],
-      ["65 and older", 189, 487, 164],
-    ] as const;
-    const labels = ["Very happy", "Pretty happy", "Not too happy"];
+    const health = csvColumns("public/datasets/health-status-by-age-group.csv");
+    const labels = ["Excellent or very good", "Good", "Fair or poor"];
     const rowCells: string[] = [];
     const colCells: string[] = [];
-    for (const row of happy) {
-      for (let j = 0; j < 3; j++) {
-        for (let k = 0; k < Number(row[j + 1]); k++) {
-          rowCells.push(row[0]);
-          colCells.push(labels[j]);
+    health["Age group"].forEach((age, i) => {
+      labels.forEach((label) => {
+        for (let k = 0; k < Number(health[label][i]); k++) {
+          rowCells.push(age);
+          colCells.push(label);
         }
-      }
-    }
+      });
+    });
     const independence = chiSquareIndependence(rowCells, colCells);
-    expectRel(independence.statistic, refs.course.chisq_happiness.statistic, 1e-8, "independence");
-    expect(independence.df).toBe(refs.course.chisq_happiness.df);
-    expectAbs(independence.pValue, refs.course.chisq_happiness.p, 1e-7, "independence p");
+    expectRel(independence.statistic, refs.course.chisq_health.statistic, 1e-8, "independence");
+    expect(independence.df).toBe(refs.course.chisq_health.df);
+    expectAbs(independence.pValue, refs.course.chisq_health.p, 1e-7, "independence p");
 
-    const chicks = csvColumns("public/datasets/chick-weights-by-feed.csv");
-    const anova = oneWayAnova(["Horsebean", "Linseed", "Soybean"].map((name) => ({ name, cells: chicks[name] })));
-    const anovaRef = refs.course.anova_chick;
+    const chicks = csvColumns("public/datasets/oat-yields-by-variety.csv");
+    const anova = oneWayAnova(["Reins", "Sumo", "Natty"].map((name) => ({ name, cells: chicks[name] })));
+    const anovaRef = refs.course.anova_oat;
     expectRel(anova.f, anovaRef.f, 1e-9, "anova F");
     expectAbs(anova.pValue, anovaRef.p, 1e-10, "anova p");
     expect(anova.dfBetween).toBe(anovaRef.df_between);

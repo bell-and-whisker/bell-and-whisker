@@ -6,7 +6,7 @@ dataid,dataset_name,slug,query,old_url
 5208287,Intro Stats Lab - September Sea Ice Extent,lab-september-sea-ice-extent,?dataset=lab-september-sea-ice-extent,https://statcrunch.pearson.com/app/?dataid=5208287
 5208288,Intro Stats Lab - Household Wealth Shares,lab-household-wealth-shares,?dataset=lab-household-wealth-shares,https://statcrunch.pearson.com/app/?dataid=5208288
 5208289,Intro Stats Lab - State Income Inequality,lab-state-income-inequality,?dataset=lab-state-income-inequality,https://statcrunch.pearson.com/app/?dataid=5208289
-5208290,Intro Stats Lab - Measles Vaccine Coverage by Country,lab-measles-vaccine-coverage-by-country,?dataset=lab-measles-vaccine-coverage-by-country,https://statcrunch.pearson.com/app/?dataid=5208290
+5208290,Intro Stats Lab - MMR Coverage by State,lab-nis-mmr-coverage-by-state,?dataset=lab-nis-mmr-coverage-by-state,https://statcrunch.pearson.com/app/?dataid=5208290
 5208291,Intro Stats Lab - Health Insurance by Region,lab-health-insurance-by-region,?dataset=lab-health-insurance-by-region,https://statcrunch.pearson.com/app/?dataid=5208291
 5208292,Intro Stats Lab - Health Insurance by Nativity,lab-health-insurance-by-nativity,?dataset=lab-health-insurance-by-nativity,https://statcrunch.pearson.com/app/?dataid=5208292
 5208293,Intro Stats Lab - Loneliness Survey Counts,lab-loneliness-survey-counts,?dataset=lab-loneliness-survey-counts,https://statcrunch.pearson.com/app/?dataid=5208293
@@ -31,8 +31,8 @@ dataid,dataset_name,slug,query,old_url
 5208313,Intro Stats - Waist Circumference Older and Younger,waist-circumference-older-and-younger,?dataset=waist-circumference-older-and-younger,https://statcrunch.pearson.com/app/?dataid=5208313
 5208314,Intro Stats - Blood Pressure First and Third,blood-pressure-first-and-third,?dataset=blood-pressure-first-and-third,https://statcrunch.pearson.com/app/?dataid=5208314
 5208315,Intro Stats - Fatal Crashes by Day,fatal-crashes-by-day,?dataset=fatal-crashes-by-day,https://statcrunch.pearson.com/app/?dataid=5208315
-5208316,Intro Stats - Astrological Signs,astrological-signs,?dataset=astrological-signs,https://statcrunch.pearson.com/app/?dataid=5208316
-5208317,Intro Stats - Happiness by Age Group,happiness-by-age-group,?dataset=happiness-by-age-group,https://statcrunch.pearson.com/app/?dataid=5208317
-5208318,Intro Stats - Chick Weights by Feed,chick-weights-by-feed,?dataset=chick-weights-by-feed,https://statcrunch.pearson.com/app/?dataid=5208318
+5208316,Intro Stats - Births by Month,births-by-month,?dataset=births-by-month,https://statcrunch.pearson.com/app/?dataid=5208316
+5208317,Intro Stats - Health Status by Age Group,health-status-by-age-group,?dataset=health-status-by-age-group,https://statcrunch.pearson.com/app/?dataid=5208317
+5208318,Intro Stats - Oat Yields by Variety,oat-yields-by-variety,?dataset=oat-yields-by-variety,https://statcrunch.pearson.com/app/?dataid=5208318
 5208319,Intro Stats - Bike Share Temperature and Rentals,bike-share-temperature-and-rentals,?dataset=bike-share-temperature-and-rentals,https://statcrunch.pearson.com/app/?dataid=5208319
 5208320,Intro Stats - Health Spending and Life Expectancy,health-spending-and-life-expectancy,?dataset=health-spending-and-life-expectancy,https://statcrunch.pearson.com/app/?dataid=5208320

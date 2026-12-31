@@ -77,7 +77,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 
 ## URL scheme
 
-- `?dataset=<slug>` opens a bundled course dataset. The old slugs `capital-bikeshare-rides`, `bikeshare`, and `bikeshare-50k` show a replacement notice with a link to `nhts-trips` or `nhts-trips-50k`.
+- `?dataset=<slug>` opens a bundled course dataset. Replaced slugs, including `bikeshare`, `lab-measles-vaccine-coverage-by-country`, `astrological-signs`, `happiness-by-age-group`, and `chick-weights-by-feed`, show a replacement notice with a link to the new slug.
 - `?data=12,15,9&name=Weights` opens one inline column.
 - `?cols=Hours:1,2,3|Score:65,70,78` opens inline columns.
 - `&proc=histogram&x=DurationMin` opens a procedure after the data load.

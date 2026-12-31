@@ -8,26 +8,24 @@ describe("dataset attribution", () => {
   it("does not call outside video extracts course-authored", () => {
     expect(text).not.toMatch(/course-authored teaching extracts/i);
     expect(text).toMatch(/NHANES/);
-    expect(text).toMatch(/General Social Survey/);
+    expect(text).toMatch(/National Health Interview Survey/);
     expect(text).toMatch(/Fatality Analysis Reporting System/);
-    expect(text).toMatch(/chickwts/);
+    expect(text).toMatch(/oat-yields-by-variety/);
     expect(text).toMatch(/bike-share-temperature-and-rentals\.csv` is an illustrative/);
   });
 
-  it("keeps WHO measles data under the WHO license", () => {
-    expect(text).toMatch(/CC BY-NC-SA 3.0 IGO/);
-    expect(catalog).toMatch(/lab-measles-vaccine-coverage-by-country/);
-    expect(catalog).toMatch(/Not relicensed as CC BY 4.0/);
+  it("keeps World Bank health spending under CC BY 4.0", () => {
+    expect(catalog).toMatch(/health-spending-and-life-expectancy/);
+    expect(catalog).toMatch(/CC BY 4.0/);
+    expect(text).toMatch(/CC BY 4.0/);
   });
 
-  it("records the unresolved third-party licenses", () => {
-    for (const phrase of [
-      "Citation required",
-      "GSS citation required",
-      "extract license not settled",
-    ]) {
-      expect(text).toContain(phrase);
-    }
+  it("records the remaining citation-only license", () => {
+    expect(text).toContain("Citation required");
+    expect(text).not.toMatch(/chickwts/);
+    expect(text).not.toMatch(/astrological-signs\.csv/);
+    expect(catalog).toMatch(/lab-nis-mmr-coverage-by-state/);
+    expect(catalog).toMatch(/dataset was replaced/);
   });
 
   it("documents the NHTS replacement as public domain", () => {

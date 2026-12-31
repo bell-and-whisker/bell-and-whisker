@@ -50,23 +50,23 @@ describe("summary inference and Tukey", () => {
     expect(waist.df).toBeGreaterThan(1);
   });
 
-  it("matches R ptukey and chick-weight Tukey HSD", () => {
+  it("matches R ptukey and oat-yield Tukey HSD", () => {
     expectAbs(ptukey(3.5, 3, 20), refs.tukey_ptukey_3_5_3_20, 1e-4);
-    const text = readFileSync("public/datasets/chick-weights-by-feed.csv", "utf8").trim().split(/\r?\n/);
+    const text = readFileSync("public/datasets/oat-yields-by-variety.csv", "utf8").trim().split(/\r?\n/);
     const header = text[0].split(",");
-    const cols: Record<string, string[]> = { Horsebean: [], Linseed: [], Soybean: [] };
+    const cols: Record<string, string[]> = { Reins: [], Sumo: [], Natty: [] };
     for (const line of text.slice(1)) {
       const cells = line.split(",");
       header.forEach((h, i) => cols[h].push(cells[i]));
     }
     const anova = oneWayAnova(header.map((name) => ({ name, cells: cols[name] })));
     const pairs = tukeyHsd(anova.groups, anova.msWithin, anova.dfWithin, 0.95);
-    const pair = pairs.find((row) => row.group1 === "Horsebean" && row.group2 === "Linseed");
+    const pair = pairs.find((row) => row.group1 === "Reins" && row.group2 === "Sumo");
     expect(pair).toBeTruthy();
-    expectRel(pair!.diff, -refs.tukey_chick.horsebean_linseed.diff, 1e-6);
-    expectAbs(pair!.pValue, refs.tukey_chick.horsebean_linseed.p, 2e-3);
-    expectAbs(pair!.lower, -refs.tukey_chick.horsebean_linseed.upper, 0.05);
-    expectAbs(pair!.upper, -refs.tukey_chick.horsebean_linseed.lower, 0.05);
+    expectRel(pair!.diff, -refs.tukey_oat.reins_sumo.diff, 1e-6);
+    expectAbs(pair!.pValue, refs.tukey_oat.reins_sumo.p, 2e-3);
+    expectAbs(pair!.lower, -refs.tukey_oat.reins_sumo.upper, 0.05);
+    expectAbs(pair!.upper, -refs.tukey_oat.reins_sumo.lower, 0.05);
   });
 
   it("two-mean summary Welch matches a known course fixture direction", () => {
