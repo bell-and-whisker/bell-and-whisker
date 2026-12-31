@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mean, Median, and the Balance Point — Introduction to Statistics</title>
+<style>
+:root{
+  --navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;
+  --slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4;--grid:#D0DAE0;
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.45;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:30;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:.75rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+header.site .head-text{min-width:0;flex:1 1 260px}
+header.site .eyebrow{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+header.site h1{margin:.1rem 0 .2rem;font-size:1.35rem;line-height:1.2}
+header.site .sub{margin:0;font-size:.9rem;color:#EEF5FB}
+header.site nav{flex:none}
+header.site nav a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .75rem;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.08)}
+header.site nav a:hover{background:rgba(255,255,255,.2)}
+main{max-width:1360px;margin:0 auto;padding:.75rem;display:grid;grid-template-columns:1fr;gap:.75rem}
+@media (min-width:1000px){
+  main.grid3{grid-template-columns:minmax(255px,295px) minmax(0,1fr) minmax(275px,325px);align-items:start}
+}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.85rem .95rem;min-width:0}
+h2{color:var(--navy);margin:0 0 .5rem;font-size:1.12rem;line-height:1.25}
+h3{color:var(--teal);margin:.65rem 0 .35rem;font-size:.98rem;line-height:1.25}
+p{margin:.35rem 0}
+button,select,input[type=number],input[type=range],input[type=text]{font:inherit;max-width:100%}
+button{min-height:44px;padding:.38rem .75rem;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer;line-height:1.2}
+button.secondary{background:#fff;color:var(--navy)}
+button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+button.warn{background:#fff;color:var(--crimson);border-color:var(--crimson)}
+button.active-tab,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{background:#E0E4E8;border-color:#5B6B73;color:#3E4C54;cursor:not-allowed;filter:none}
+select,input[type=number],input[type=text]{min-height:44px;padding:.3rem .5rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--slate);width:100%}
+input[type=range]{min-height:40px;accent-color:var(--navy);width:100%}
+input[type=radio],input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--navy);vertical-align:middle;margin-right:.3rem}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.field{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.55rem;min-width:0}
+.field label,legend{font-weight:700;font-size:.9rem;color:var(--slate)}
+fieldset{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .65rem .55rem;margin:0 0 .55rem;min-width:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
+.btnrow button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.45rem;margin:.45rem 0}
+.stat{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .55rem;background:#F8FBFD;min-width:0}
+.stat .k{display:block;font-size:.8rem;color:var(--slate)}
+.stat .v{display:block;font-size:1.15rem;font-weight:800;color:var(--navy);word-break:break-word}
+.stat.emph{border-color:var(--teal);border-width:3px}
+.stat.emph .v{color:var(--teal)}
+.stat.warn-stat{border-color:var(--crimson);background:#FFF5F5}
+.stat.warn-stat .v{color:var(--crimson)}
+.note{border-left:5px solid var(--amber);background:#FFF8EE;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.alert{border-left:5px solid var(--crimson);background:#FFF3F3;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;color:#5A0E0E}
+.live{border-left:5px solid var(--teal);background:#F1FAF8;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;min-height:2.2rem}
+.live::before{content:"Status: ";font-weight:700}
+.tablewrap{overflow-x:auto;margin:.4rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.84rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.25rem;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid #D0DAE0;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem .85rem;list-style:none;padding:0;margin:.35rem 0;font-size:.84rem}
+.legend li{display:flex;align-items:center;gap:.35rem}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--slate);flex:none}
+.badge{display:inline-block;padding:.15rem .45rem;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.badge.ok{color:var(--teal);background:#E8F6F3}
+.badge.bad{color:var(--crimson);background:#FDECEC}
+.badge.info{color:var(--navy);background:#EBF2F8}
+footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy);margin-top:.6rem;background:#fff;font-size:.86rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:1000px){
+  button,select,input[type=number],input[type=text]{min-height:36px;font-size:.88rem}
+  header.site h1{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.dev-bar{display:flex;justify-content:space-between;gap:.5rem;font-size:.84rem;background:#F8FBFD;border:1px solid #B8C4CC;border-radius:8px;padding:.4rem .6rem;margin:.4rem 0;flex-wrap:wrap}
+header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
+header.site nav a{max-width:100%;white-space:normal}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <div class="head-text">
+    <p class="eyebrow">Introduction to Statistics · Descriptive Statistics</p>
+    <h1>Mean, Median, and the Balance Point</h1>
+    <p class="sub">Move data blocks on a seesaw number line to see why the mean is the physical balance point while the median tracks only the middle position.</p>
+  </div>
+  <nav aria-label="Simulation navigation"><a href="index.html">← All Statistics Simulations</a> <a href="../">Back to Bell and Whisker</a></nav>
+</header>
+
+<main id="main" class="grid3">
+  <section class="card" aria-labelledby="ctrl-h">
+    <h2 id="ctrl-h">1. Dataset &amp; Block Controls</h2>
+    <div class="field">
+      <label for="presetSel">Dataset shape</label>
+      <select id="presetSel">
+        <option value="sym">Symmetric (n = 11, mean = median = 10)</option>
+        <option value="rskew">Right-Skewed Commute Times (n = 11)</option>
+        <option value="lskew">Left-Skewed Quiz Scores (n = 11)</option>
+      </select>
+    </div>
+
+    <fieldset>
+      <legend>Move a data block (keyboard or drag)</legend>
+      <div class="field">
+        <label for="blockSel">Selected block</label>
+        <select id="blockSel"></select>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="nudgeM5">−5</button>
+        <button type="button" class="secondary" id="nudgeM1">−1</button>
+        <button type="button" class="secondary" id="nudgeP1">+1</button>
+        <button type="button" class="secondary" id="nudgeP5">+5</button>
+      </div>
+    </fieldset>
+
+    <div class="btnrow">
+      <button type="button" class="teal" id="btnOutlier">Add High Outlier (38)</button>
+      <button type="button" class="secondary" id="btnRemove">Remove Selected</button>
+      <button type="button" class="warn" id="btnReset">Reset</button>
+    </div>
+
+    <fieldset>
+      <legend>Visual overlay</legend>
+      <label style="display:block;font-weight:700;font-size:.88rem">
+        <input type="checkbox" id="devChk" checked> Show signed deviations from mean (x − x̄)
+      </label>
+    </fieldset>
+    <p style="font-size:.82rem;color:#455A64">Tip: You can also click and drag directly on the seesaw chart to move the nearest block left or right (range 0–40).</p>
+  </section>
+
+  <section class="card" aria-labelledby="vis-h">
+    <h2 id="vis-h">2. Seesaw Number Line</h2>
+    <svg id="seesawSvg" class="chart" viewBox="0 0 640 360" role="img" aria-labelledby="ssTitle ssDesc" style="cursor:ew-resize;touch-action:none">
+      <title id="ssTitle">Seesaw number line showing data blocks, mean fulcrum, and median marker</title>
+      <desc id="ssDesc">Data values stacked as blocks on a number line balanced at the sample mean, with a separate marker at the sample median.</desc>
+    </svg>
+    <ul class="legend">
+      <li><span class="swatch" style="background:#1F4E79"></span>▲ Mean (balance fulcrum)</li>
+      <li><span class="swatch" style="background:#00695C"></span>◆ Median (middle position)</li>
+      <li><span class="swatch" style="background:#9A5B00"></span>Selected block</li>
+    </ul>
+    <div id="devReadout" class="dev-bar"></div>
+    <div id="live" class="live" aria-live="polite">Loaded Symmetric dataset: mean = 10.0, median = 10.</div>
+  </section>
+
+  <section class="card" aria-labelledby="stat-h">
+    <h2 id="stat-h">3. Center, Spread &amp; Sorted Data</h2>
+    <div class="stats">
+      <div class="stat emph"><span class="k">Mean (x̄)</span><span class="v" id="vMean">10.0</span></div>
+      <div class="stat"><span class="k">Median</span><span class="v" id="vMed">10</span></div>
+      <div class="stat"><span class="k">Std. Dev. (s)</span><span class="v" id="vSd">3.5</span></div>
+      <div class="stat"><span class="k">IQR (Q3−Q1)</span><span class="v" id="vIqr">6</span></div>
+    </div>
+    <p style="font-size:.84rem">Q1 = <strong id="vQ1">7</strong> · Q3 = <strong id="vQ3">13</strong> · n = <strong id="vN">11</strong></p>
+    <div class="note"><strong>Classroom prompt:</strong> Click <em>Add High Outlier (38)</em> — which measure moved more, the mean or the median, and why?</div>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Sorted data values and deviations from the mean">
+      <table>
+        <caption>Sorted values &amp; deviations (x − x̄)</caption>
+        <thead><tr><th scope="col">Rank</th><th scope="col">Value (x)</th><th scope="col">Deviation (x − x̄)</th></tr></thead>
+        <tbody id="dataBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, text){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(text != null) e.textContent = text;
+  return e;
+}
+
+const PRESETS = {
+  sym:   [4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16],
+  rskew: [4, 5, 6, 7, 8, 9, 11, 14, 19, 25, 32],
+  lskew: [2, 5, 9, 12, 14, 15, 16, 17, 17, 18, 18]
+};
+const XMIN = 0, XMAX = 40;
+let data = [...PRESETS.sym];
+let selIdx = 10;
+let showDev = true;
+let dragging = false;
+
+function fmtAsIs(v){
+  const r = Math.round(v * 1000) / 1000;
+  return Number.isInteger(r) ? String(r) : String(r);
+}
+function calcMedian(sorted){
+  const n = sorted.length;
+  const mid = Math.floor(n / 2);
+  return n % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+function calcStats(arr){
+  const n = arr.length;
+  const sorted = [...arr].sort((a,b) => a - b);
+  const mean = arr.reduce((s,x)=>s+x,0) / n;
+  const sd = n > 1 ? Math.sqrt(arr.reduce((s,x)=>s+(x-mean)**2,0) / (n - 1)) : 0;
+  const med = calcMedian(sorted);
+  const mid = Math.floor(n / 2);
+  const lower = sorted.slice(0, mid);
+  const upper = sorted.slice(n % 2 ? mid + 1 : mid);
+  const q1 = lower.length ? calcMedian(lower) : sorted[0];
+  const q3 = upper.length ? calcMedian(upper) : sorted[n - 1];
+  const iqr = q3 - q1;
+  return { n, sorted, mean, sd, med, q1, q3, iqr };
+}
+
+function syncBlockSelect(){
+  const sel = $("blockSel");
+  sel.innerHTML = "";
+  data.forEach((v, i) => {
+    const o = document.createElement("option");
+    o.value = String(i);
+    o.textContent = `Block #${i + 1} (value = ${v})`;
+    if(i === selIdx) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function drawSeesaw(st){
+  const svg = $("seesawSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+  const W = 640, H = 360, padL = 42, padR = 32;
+  const plotW = W - padL - padR;
+  const mapX = v => padL + ((v - XMIN) / (XMAX - XMIN)) * plotW;
+  const beamY = 250;
+
+  // Vertical gridlines
+  for(let v = 0; v <= 40; v += 5){
+    const x = mapX(v);
+    svg.appendChild(el("line", { x1:x, y1:30, x2:x, y2:beamY, stroke:"#E2E8EE", "stroke-width":1, "stroke-dasharray":"4,4" }));
+    svg.appendChild(el("line", { x1:x, y1:beamY, x2:x, y2:beamY+7, stroke:"#263238", "stroke-width":1.5 }));
+    svg.appendChild(el("text", { x, y:beamY+22, "text-anchor":"middle", fill:"#263238", "font-size":12 }, String(v)));
+  }
+
+  // Median dashed line + diamond at top
+  const medX = mapX(st.med);
+  svg.appendChild(el("line", { x1:medX, y1:36, x2:medX, y2:beamY, stroke:"#00695C", "stroke-width":2.5, "stroke-dasharray":"6,4" }));
+  svg.appendChild(el("polygon", { points:`${medX},22 ${medX+8},32 ${medX},42 ${medX-8},32`, fill:"#00695C" }));
+  svg.appendChild(el("text", { x:Math.min(W-85, Math.max(85, medX)), y:16, "text-anchor":"middle", fill:"#00695C", "font-size":12, "font-weight":800 }, "Median = " + fmtAsIs(st.med)));
+
+  // Mean vertical reference line + balance fulcrum triangle underneath beam
+  const meanX = mapX(st.mean);
+  svg.appendChild(el("line", { x1:meanX, y1:54, x2:meanX, y2:beamY, stroke:"#1F4E79", "stroke-width":2 }));
+  svg.appendChild(el("polygon", { points:`${meanX},${beamY+3} ${meanX-18},${beamY+48} ${meanX+18},${beamY+48}`, fill:"#1F4E79" }));
+  svg.appendChild(el("rect", { x:meanX-36, y:beamY+48, width:72, height:8, rx:3, fill:"#263238" }));
+  svg.appendChild(el("text", { x:Math.min(W-85, Math.max(85, meanX)), y:beamY+74, "text-anchor":"middle", fill:"#1F4E79", "font-size":13, "font-weight":800 }, "▲ Mean (x̄) = " + st.mean.toFixed(2)));
+
+  // Seesaw beam
+  svg.appendChild(el("line", { x1:padL-8, y1:beamY, x2:padL+plotW+8, y2:beamY, stroke:"#263238", "stroke-width":5, "stroke-linecap":"round" }));
+
+  // Stack blocks by integer value
+  const stacks = {};
+  const blockPos = [];
+  data.forEach((v, idx) => {
+    const key = Math.round(v);
+    stacks[key] = (stacks[key] || 0) + 1;
+    const cx = mapX(v);
+    const cy = beamY - 14 - (stacks[key] - 1) * 24;
+    blockPos.push({ idx, v, cx, cy });
+  });
+
+  // Optional deviation segments from mean
+  if(showDev){
+    blockPos.forEach((bp, k) => {
+      const dev = bp.v - st.mean;
+      if(Math.abs(dev) < 0.05) return;
+      const col = dev > 0 ? "#00695C" : "#9A5B00";
+      const yLine = 62 + (k % 8) * 14;
+      svg.appendChild(el("line", {
+        x1:meanX, y1:yLine, x2:bp.cx, y2:yLine,
+        stroke:col, "stroke-width":2.2,
+        "stroke-dasharray": dev < 0 ? "4,3" : "none"
+      }));
+      svg.appendChild(el("circle", { cx:bp.cx, cy:yLine, r:3, fill:col }));
+    });
+  }
+
+  // Draw data blocks
+  blockPos.forEach(bp => {
+    const isSel = bp.idx === selIdx;
+    svg.appendChild(el("rect", {
+      x:bp.cx - 10, y:bp.cy - 10, width:20, height:20, rx:4,
+      fill: isSel ? "#9A5B00" : "#1F4E79",
+      stroke: isSel ? "#263238" : "#fff",
+      "stroke-width": isSel ? 2.5 : 1.5
+    }));
+    svg.appendChild(el("text", { x:bp.cx, y:bp.cy+4, "text-anchor":"middle", fill:"#fff", "font-size":10, "font-weight":700 }, String(bp.v)));
+  });
+
+  $("ssDesc").textContent = `Seesaw number line with ${st.n} data blocks. Mean fulcrum at ${st.mean.toFixed(2)}; median marker at ${fmtAsIs(st.med)}.`;
+}
+
+function render(msg){
+  if(selIdx >= data.length) selIdx = data.length - 1;
+  syncBlockSelect();
+  const st = calcStats(data);
+  $("vMean").textContent = st.mean.toFixed(2);
+  $("vMed").textContent = fmtAsIs(st.med);
+  $("vSd").textContent = st.sd.toFixed(2);
+  $("vIqr").textContent = fmtAsIs(st.iqr);
+  $("vQ1").textContent = fmtAsIs(st.q1);
+  $("vQ3").textContent = fmtAsIs(st.q3);
+  $("vN").textContent = String(st.n);
+
+  const negSum = data.filter(x => x < st.mean).reduce((s,x)=>s+(x-st.mean),0);
+  const posSum = data.filter(x => x > st.mean).reduce((s,x)=>s+(x-st.mean),0);
+  $("devReadout").innerHTML = `<span>Negative deviations: <strong style="color:#9A5B00">${negSum.toFixed(2)}</strong></span><span>Positive deviations: <strong style="color:#00695C">+${posSum.toFixed(2)}</strong></span><span>Sum Σ(x − x̄) = <strong>${(negSum+posSum).toFixed(2)}</strong></span>`;
+
+  const tb = $("dataBody");
+  tb.innerHTML = "";
+  st.sorted.forEach((v, i) => {
+    const dev = v - st.mean;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<th scope="row">${i + 1}</th><td>${v}</td><td>${dev >= 0 ? "+" : "−"}${Math.abs(dev).toFixed(2)}</td>`;
+    tb.appendChild(tr);
+  });
+
+  $("btnRemove").disabled = data.length <= 3;
+  drawSeesaw(st);
+  if(msg) $("live").textContent = msg;
+}
+
+function nudge(delta){
+  const nv = Math.max(XMIN, Math.min(XMAX, data[selIdx] + delta));
+  data[selIdx] = nv;
+  const st = calcStats(data);
+  render(`Moved Block #${selIdx+1} to ${nv}. Mean is now ${st.mean.toFixed(2)}, median is ${fmtAsIs(st.med)}.`);
+}
+
+// Pointer drag on SVG
+function svgValFromEvent(e){
+  const rect = $("seesawSvg").getBoundingClientRect();
+  const relX = (e.clientX - rect.left) / rect.width * 640;
+  const v = Math.round(((relX - 42) / (640 - 42 - 32)) * (XMAX - XMIN) + XMIN);
+  return Math.max(XMIN, Math.min(XMAX, v));
+}
+$("seesawSvg").addEventListener("pointerdown", e => {
+  const v = svgValFromEvent(e);
+  // Pick closest block
+  let best = 0, bestD = Infinity;
+  data.forEach((x, i) => { const d = Math.abs(x - v); if(d < bestD){ bestD = d; best = i; } });
+  selIdx = best;
+  dragging = true;
+  $("seesawSvg").setPointerCapture(e.pointerId);
+  data[selIdx] = v;
+  render("Dragging Block #" + (selIdx + 1) + " to " + v + ".");
+});
+$("seesawSvg").addEventListener("pointermove", e => {
+  if(!dragging) return;
+  const v = svgValFromEvent(e);
+  if(v !== data[selIdx]){ data[selIdx] = v; render(); }
+});
+$("seesawSvg").addEventListener("pointerup", e => {
+  if(!dragging) return;
+  dragging = false;
+  const st = calcStats(data);
+  render(`Placed Block #${selIdx+1} at ${data[selIdx]}. Mean = ${st.mean.toFixed(2)}, Median = ${fmtAsIs(st.med)}.`);
+});
+
+$("presetSel").addEventListener("change", e => {
+  data = [...PRESETS[e.target.value]];
+  selIdx = data.length - 1;
+  render("Loaded " + e.target.options[e.target.selectedIndex].text + ".");
+});
+$("blockSel").addEventListener("change", e => { selIdx = Number(e.target.value); render("Selected Block #" + (selIdx + 1) + " (value " + data[selIdx] + ")."); });
+$("nudgeM5").addEventListener("click", () => nudge(-5));
+$("nudgeM1").addEventListener("click", () => nudge(-1));
+$("nudgeP1").addEventListener("click", () => nudge(1));
+$("nudgeP5").addEventListener("click", () => nudge(5));
+$("btnOutlier").addEventListener("click", () => {
+  if(data.length >= 25){ $("live").textContent = "Maximum 25 blocks reached."; return; }
+  data.push(38);
+  selIdx = data.length - 1;
+  const st = calcStats(data);
+  render(`Added high outlier 38! Mean jumped to ${st.mean.toFixed(2)}, while median is ${fmtAsIs(st.med)}.`);
+});
+$("btnRemove").addEventListener("click", () => {
+  if(data.length <= 3) return;
+  const removed = data.splice(selIdx, 1)[0];
+  selIdx = Math.min(selIdx, data.length - 1);
+  render(`Removed block with value ${removed}.`);
+});
+$("btnReset").addEventListener("click", () => {
+  data = [...PRESETS[$("presetSel").value]];
+  selIdx = data.length - 1;
+  render("Reset dataset.");
+});
+$("devChk").addEventListener("change", e => { showDev = e.target.checked; render(showDev ? "Showing signed deviations from mean." : "Hid signed deviations."); });
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Between vs. Within Variation Explorer — Introduction to Statistics</title>
+<style>
+:root{
+  --navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;
+  --slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4;--grid:#D0DAE0;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.45;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:30;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:.75rem 1.1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem 1rem}
+header.site .head-text{min-width:0;flex:1 1 260px}
+header.site .eyebrow{margin:0;font-size:.82rem;font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+header.site h1{margin:.1rem 0 .2rem;font-size:1.35rem;line-height:1.2}
+header.site .sub{margin:0;font-size:.9rem;color:#EEF5FB}
+header.site nav{flex:none}
+header.site nav a{display:inline-flex;align-items:center;min-height:40px;padding:.3rem .75rem;border:2px solid #fff;border-radius:8px;color:#fff;text-decoration:none;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.08)}
+header.site nav a:hover{background:rgba(255,255,255,.2)}
+main{max-width:1360px;margin:0 auto;padding:.75rem;display:grid;grid-template-columns:1fr;gap:.75rem}
+@media (min-width:1000px){
+  main.grid3{grid-template-columns:minmax(255px,295px) minmax(0,1fr) minmax(275px,325px);align-items:start}
+}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.85rem .95rem;min-width:0}
+h2{color:var(--navy);margin:0 0 .5rem;font-size:1.12rem;line-height:1.25}
+h3{color:var(--teal);margin:.65rem 0 .35rem;font-size:.98rem;line-height:1.25}
+p{margin:.35rem 0}
+button,select,input[type=number],input[type=range],input[type=text]{font:inherit;max-width:100%}
+button{min-height:44px;padding:.38rem .75rem;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;font-weight:700;cursor:pointer;line-height:1.2}
+button.secondary{background:#fff;color:var(--navy)}
+button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+button.warn{background:#fff;color:var(--crimson);border-color:var(--crimson)}
+button.active-tab,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{background:#E0E4E8;border-color:#5B6B73;color:#3E4C54;cursor:not-allowed;filter:none}
+select,input[type=number],input[type=text]{min-height:44px;padding:.3rem .5rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--slate);width:100%}
+input[type=range]{min-height:40px;accent-color:var(--navy);width:100%}
+input[type=radio],input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--navy);vertical-align:middle;margin-right:.3rem}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.field{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.55rem;min-width:0}
+.field label,legend{font-weight:700;font-size:.9rem;color:var(--slate)}
+fieldset{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .65rem .55rem;margin:0 0 .55rem;min-width:0}
+.btnrow{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0}
+.btnrow button{flex:1 1 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.45rem;margin:.45rem 0}
+.stat{border:2px solid #B8C4CC;border-radius:8px;padding:.4rem .55rem;background:#F8FBFD;min-width:0}
+.stat .k{display:block;font-size:.8rem;color:var(--slate)}
+.stat .v{display:block;font-size:1.15rem;font-weight:800;color:var(--navy);word-break:break-word}
+.stat.emph{border-color:var(--teal);border-width:3px}
+.stat.emph .v{color:var(--teal)}
+.stat.warn-stat{border-color:var(--crimson);background:#FFF5F5}
+.stat.warn-stat .v{color:var(--crimson)}
+.note{border-left:5px solid var(--amber);background:#FFF8EE;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.alert{border-left:5px solid var(--crimson);background:#FFF3F3;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;color:#5A0E0E}
+.live{border-left:5px solid var(--teal);background:#F1FAF8;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem;min-height:2.2rem}
+.live::before{content:"Status: ";font-weight:700}
+.tablewrap{overflow-x:auto;margin:.4rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.84rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.25rem;font-size:.86rem}
+th,td{border:1px solid var(--line);padding:.25rem .4rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+.chart{width:100%;height:auto;display:block;background:#fff;border:1px solid #D0DAE0;border-radius:8px}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem .85rem;list-style:none;padding:0;margin:.35rem 0;font-size:.84rem}
+.legend li{display:flex;align-items:center;gap:.35rem}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--slate);flex:none}
+.badge{display:inline-block;padding:.15rem .45rem;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.badge.ok{color:var(--teal);background:#E8F6F3}
+.badge.bad{color:var(--crimson);background:#FDECEC}
+.badge.info{color:var(--navy);background:#EBF2F8}
+footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy);margin-top:.6rem;background:#fff;font-size:.86rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (min-width:1000px){
+  button,select,input[type=number],input[type=text]{min-height:36px;font-size:.88rem}
+  header.site h1{font-size:1.25rem}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.grp-ctrl{border:1px solid #C5D0D6;border-radius:8px;padding:.4rem .55rem;margin:.35rem 0;background:#F8FBFD}
+.grp-ctrl .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.86rem}
+header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
+header.site nav a{max-width:100%;white-space:normal}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <div class="head-text">
+    <p class="eyebrow">Introduction to Statistics · One-Way ANOVA</p>
+    <h1>Between vs. Within Variation Explorer</h1>
+    <p class="sub">Shift group means apart and adjust within-group spread to see why the ANOVA F statistic is the ratio of between-group variation (MSG) to within-group variation (MSE).</p>
+  </div>
+  <nav aria-label="Simulation navigation"><a href="index.html">← All Statistics Simulations</a> <a href="../">Back to Bell and Whisker</a></nav>
+</header>
+
+<main id="main" class="grid3">
+  <section class="card" aria-labelledby="ctrl-h">
+    <h2 id="ctrl-h">1. Group Means &amp; Spread</h2>
+    <div class="btnrow" role="group" aria-label="ANOVA scenario presets">
+      <button type="button" class="secondary" id="preDiff">Distinct Means</button>
+      <button type="button" class="secondary" id="preSame">Equal Means</button>
+      <button type="button" class="secondary" id="preNoisy">High Spread</button>
+    </div>
+
+    <div class="grp-ctrl">
+      <div class="top"><label for="meanA">Method A (● Circle) mean:</label><span id="valA">72.0</span></div>
+      <input type="range" id="meanA" min="50" max="90" step="1" value="72">
+    </div>
+    <div class="grp-ctrl">
+      <div class="top"><label for="meanB">Method B (■ Square) mean:</label><span id="valB">79.0</span></div>
+      <input type="range" id="meanB" min="50" max="90" step="1" value="79">
+    </div>
+    <div class="grp-ctrl">
+      <div class="top"><label for="meanC">Method C (▲ Triangle) mean:</label><span id="valC">85.0</span></div>
+      <input type="range" id="meanC" min="50" max="90" step="1" value="85">
+    </div>
+
+    <div class="field" style="margin-top:.45rem">
+      <label for="spreadRng">Within-group spread multiplier: <strong id="valSpread">1.0×</strong></label>
+      <input type="range" id="spreadRng" min="0.3" max="2.0" step="0.1" value="1.0">
+    </div>
+
+    <div class="btnrow">
+      <button type="button" class="teal" id="btnShuffle">Shuffle 1,000 Times</button>
+      <button type="button" class="warn" id="btnReset">Reset</button>
+    </div>
+
+    <div class="note">
+      <strong>H<sub>0</sub>:</strong> μ<sub>A</sub> = μ<sub>B</sub> = μ<sub>C</sub><br>
+      <strong>H<sub>A</sub>:</strong> At least one group mean differs.
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="vis-h">
+    <h2 id="vis-h">2. Three Group Dotplots &amp; MSG / MSE Ratio</h2>
+    <svg id="anovaSvg" class="chart" viewBox="0 0 640 410" role="img" aria-labelledby="aTitle aDesc">
+      <title id="aTitle">Three group dotplots with group means, grand mean, and MSG vs MSE comparison bars</title>
+      <desc id="aDesc">Side-by-side dotplots for Methods A, B, and C sharing one score axis, paired with horizontal bars comparing between-group and within-group mean squares.</desc>
+    </svg>
+    <ul class="legend">
+      <li><span class="swatch" style="background:#1F4E79"></span>● Method A</li>
+      <li><span class="swatch" style="background:#00695C"></span>■ Method B</li>
+      <li><span class="swatch" style="background:#9A5B00"></span>▲ Method C</li>
+      <li><span class="swatch" style="background:#fff;border:2px dashed #263238"></span>Grand Mean (x̄)</li>
+    </ul>
+    <div id="live" class="live" aria-live="polite">Loaded Distinct Means scenario (n = 10 per group). Adjust group means or spread to see F = MSG / MSE respond.</div>
+  </section>
+
+  <section class="card" aria-labelledby="out-h">
+    <h2 id="out-h">3. ANOVA Table &amp; Null Distribution</h2>
+    <div class="stats">
+      <div class="stat emph"><span class="k">F = MSG / MSE</span><span class="v" id="vF">0.00</span></div>
+      <div class="stat"><span class="k">Sim. P-value</span><span class="v" id="vPval">—</span></div>
+      <div class="stat"><span class="k">MSG (Between)</span><span class="v" id="vMsg">0.0</span></div>
+      <div class="stat"><span class="k">MSE (Within)</span><span class="v" id="vMse">0.0</span></div>
+    </div>
+
+    <div class="tablewrap" tabindex="0" role="region" aria-label="One-way ANOVA summary table">
+      <table>
+        <caption>One-Way ANOVA Table (N = 30)</caption>
+        <thead><tr><th scope="col">Source</th><th scope="col">df</th><th scope="col">SS</th><th scope="col">MS</th><th scope="col">F</th></tr></thead>
+        <tbody id="anovaBody"></tbody>
+      </table>
+    </div>
+
+    <svg id="fNullSvg" class="chart" viewBox="0 0 320 150" role="img" aria-labelledby="fnTitle fnDesc">
+      <title id="fnTitle">Randomization null distribution of the F statistic</title>
+      <desc id="fnDesc">Histogram of 1,000 shuffled F statistics with the observed F statistic marked.</desc>
+    </svg>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(tag, attrs, text){
+  const e = document.createElementNS(SVGNS, tag);
+  for(const k in (attrs||{})) e.setAttribute(k, attrs[k]);
+  if(text != null) e.textContent = text;
+  return e;
+}
+
+// Zero-mean base residuals (n = 10 per group) so shifting group mean is exact!
+const BASE_RES = [
+  [-6.5, -4.5, -3.0, -1.5, -0.5, 0.5, 1.5, 3.0, 4.5, 6.5],
+  [-6.0, -4.0, -2.5, -2.0, -0.5, 0.5, 2.0, 2.5, 4.0, 6.0],
+  [-7.0, -4.0, -3.0, -1.0,  0.0, 0.0, 1.0, 3.0, 4.0, 7.0]
+];
+
+let means = [72, 79, 85];
+let spread = 1.0;
+let fNull = [];
+
+function fmtPval(p, nSim){
+  if(p === 0) return "< " + (1 / nSim).toFixed(3);
+  if(p >= 0.9995) return "1.00";
+  return Number(p.toPrecision(3)).toString();
+}
+
+function getGroups(){
+  return means.map((m, g) => BASE_RES[g].map(r => m + r * spread));
+}
+
+function calcAnova(groups){
+  const k = groups.length;
+  const ns = groups.map(g => g.length);
+  const N = ns.reduce((s,n)=>s+n, 0);
+  const gMeans = groups.map(g => g.reduce((s,x)=>s+x,0) / g.length);
+  const grand = groups.flat().reduce((s,x)=>s+x,0) / N;
+  let ssg = 0, sse = 0;
+  for(let i = 0; i < k; i++){
+    ssg += ns[i] * ((gMeans[i] - grand) ** 2);
+    for(const x of groups[i]) sse += (x - gMeans[i]) ** 2;
+  }
+  const dfG = k - 1, dfE = N - k, dfT = N - 1;
+  const msg = ssg / dfG;
+  const mse = sse / dfE;
+  const F = mse > 1e-12 ? msg / mse : 0;
+  return { k, N, gMeans, grand, ssg, sse, sst: ssg + sse, dfG, dfE, dfT, msg, mse, F };
+}
+
+function runShuffle1000(){
+  const groups = getGroups();
+  const obs = calcAnova(groups);
+  const pool = groups.flat();
+  const N = pool.length;
+  const nSim = 1000;
+  const sims = new Array(nSim);
+  for(let s = 0; s < nSim; s++){
+    for(let i = N - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    const g0 = pool.slice(0, 10), g1 = pool.slice(10, 20), g2 = pool.slice(20, 30);
+    sims[s] = calcAnova([g0, g1, g2]).F;
+  }
+  fNull = sims;
+  const ge = sims.filter(v => v >= obs.F - 1e-9).length;
+  render(`Shuffled 1,000 times. Observed F = ${obs.F.toFixed(2)}, simulated P-value = ${fmtPval(ge / nSim, nSim)} (${ge} of 1,000 ≥ observed).`);
+}
+
+function drawAnova(groups, st){
+  const svg = $("anovaSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+
+  const W = 640, padL = 56, padR = 24, padT = 26, plotH = 242;
+  const plotW = W - padL - padR;
+  const yMin = 30, yMax = 110;
+  const mapY = v => padT + plotH - ((Math.max(yMin, Math.min(yMax, v)) - yMin) / (yMax - yMin)) * plotH;
+
+  // Modern Clean L-axes
+  svg.appendChild(el("line", { x1:padL, y1:padT, x2:padL, y2:padT+plotH, stroke:"#263238", "stroke-width":2 }));
+  svg.appendChild(el("line", { x1:padL, y1:padT+plotH, x2:padL+plotW, y2:padT+plotH, stroke:"#263238", "stroke-width":2 }));
+
+  for(let yv = 40; yv <= 100; yv += 20){
+    const y = mapY(yv);
+    svg.appendChild(el("line", { x1:padL, y1:y, x2:padL+plotW, y2:y, stroke:"#E2E8EE", "stroke-width":1, "stroke-dasharray":"4,4" }));
+    svg.appendChild(el("text", { x:padL-8, y:y+4, "text-anchor":"end", fill:"#263238", "font-size":12 }, String(yv)));
+  }
+  svg.appendChild(el("text", { x:16, y:padT+plotH/2, transform:`rotate(-90 16 ${padT+plotH/2})`, "text-anchor":"middle", fill:"#263238", "font-size":12, "font-weight":700 }, "Score"));
+
+  // Grand mean line
+  const gy = mapY(st.grand);
+  svg.appendChild(el("line", { x1:padL, y1:gy, x2:padL+plotW, y2:gy, stroke:"#263238", "stroke-width":2, "stroke-dasharray":"6,4" }));
+  svg.appendChild(el("text", { x:padL+plotW-4, y:padT-8, "text-anchor":"end", fill:"#263238", "font-size":11, "font-weight":800 }, "— — Grand Mean (x̄) = " + st.grand.toFixed(1)));
+
+  const cols = ["#1F4E79", "#00695C", "#9A5B00"];
+  const names = ["Method A", "Method B", "Method C"];
+  const slotW = plotW / 3;
+
+  groups.forEach((grp, g) => {
+    const cx = padL + slotW * (g + 0.5);
+    const gmY = mapY(st.gMeans[g]);
+    // Between-group vertical segment from grand mean to group mean
+    svg.appendChild(el("line", { x1:cx-48, y1:gy, x2:cx-48, y2:gmY, stroke:cols[g], "stroke-width":3, "stroke-dasharray":"3,2" }));
+    // Group mean bar
+    svg.appendChild(el("line", { x1:cx-42, y1:gmY, x2:cx+42, y2:gmY, stroke:cols[g], "stroke-width":3.5 }));
+    svg.appendChild(el("text", { x:cx+46, y:gmY+4, fill:cols[g], "font-size":11, "font-weight":800 }, "x̄=" + st.gMeans[g].toFixed(1)));
+
+    // Dots with slight deterministic horizontal jitter so ties never overlap
+    const jitters = [-18, 14, -10, 18, -6, 6, -14, 10, -20, 16];
+    grp.forEach((val, idx) => {
+      const px = cx + jitters[idx];
+      const py = mapY(val);
+      if(g === 0){
+        svg.appendChild(el("circle", { cx:px, cy:py, r:5.5, fill:cols[g], stroke:"#fff", "stroke-width":1.2 }));
+      } else if(g === 1){
+        svg.appendChild(el("rect", { x:px-5, y:py-5, width:10, height:10, fill:cols[g], stroke:"#fff", "stroke-width":1.2 }));
+      } else {
+        svg.appendChild(el("polygon", { points:`${px},${py-6} ${px+6},${py+5} ${px-6},${py+5}`, fill:cols[g], stroke:"#fff", "stroke-width":1.2 }));
+      }
+    });
+
+    svg.appendChild(el("text", { x:cx, y:padT+plotH+20, "text-anchor":"middle", fill:cols[g], "font-size":13, "font-weight":800 }, names[g]));
+  });
+
+  // Bottom panel: MSG vs MSE bars (y: 312 to 396)
+  svg.appendChild(el("text", { x:18, y:310, fill:"#1F4E79", "font-size":13, "font-weight":700 }, `Variation Ratio: F = MSG / MSE = ${st.msg.toFixed(1)} / ${st.mse.toFixed(1)} = ${st.F.toFixed(2)}`));
+  const bx = 155, bwMax = 385;
+  const maxM = Math.max(50, st.msg, st.mse);
+  const bars = [
+    { lbl:"Between (MSG)", val:st.msg, col:"#1F4E79", y:324 },
+    { lbl:"Within (MSE)",  val:st.mse, col:"#00695C", y:358 }
+  ];
+  svg.appendChild(el("line", { x1:bx, y1:320, x2:bx, y2:388, stroke:"#263238", "stroke-width":2 }));
+  bars.forEach(b => {
+    const w = (b.val / maxM) * bwMax;
+    svg.appendChild(el("text", { x:bx-8, y:b.y+16, "text-anchor":"end", fill:"#263238", "font-size":12, "font-weight":700 }, b.lbl));
+    svg.appendChild(el("rect", { x:bx, y:b.y, width:Math.max(3, w), height:24, fill:b.col, rx:3 }));
+    svg.appendChild(el("text", { x:bx + Math.max(3, w) + 7, y:b.y+16, fill:"#263238", "font-size":12, "font-weight":700 }, b.val.toFixed(1)));
+  });
+
+  $("aDesc").textContent = `Three group dotplots with means ${st.gMeans.map(m=>m.toFixed(1)).join(", ")}, grand mean ${st.grand.toFixed(1)}, MSG = ${st.msg.toFixed(1)}, MSE = ${st.mse.toFixed(1)}, F = ${st.F.toFixed(2)}.`;
+}
+
+function drawNullF(st){
+  const svg = $("fNullSvg");
+  svg.querySelectorAll(":not(title):not(desc)").forEach(n => n.remove());
+  const W = 320, H = 150, padL = 34, padR = 14, padT = 22, padB = 28;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  svg.appendChild(el("line", { x1:padL, y1:padT, x2:padL, y2:padT+ph, stroke:"#263238", "stroke-width":1.5 }));
+  svg.appendChild(el("line", { x1:padL, y1:padT+ph, x2:padL+pw, y2:padT+ph, stroke:"#263238", "stroke-width":1.5 }));
+
+  if(!fNull.length){
+    svg.appendChild(el("text", { x:W/2, y:H/2, "text-anchor":"middle", fill:"#5B6B73", "font-size":11 }, "Click Shuffle 1,000 Times to view null F"));
+    $("fnDesc").textContent = "Randomization null distribution not yet simulated.";
+    return;
+  }
+  const maxX = Math.max(st.F * 1.15, ...fNull, 5);
+  const nBins = 20, bw = maxX / nBins;
+  const bins = new Array(nBins).fill(0);
+  fNull.forEach(v => { bins[Math.min(nBins - 1, Math.floor(v / bw))]++; });
+  const maxB = Math.max(1, ...bins);
+  bins.forEach((cnt, i) => {
+    const x = padL + (i / nBins) * pw;
+    const h = (cnt / maxB) * ph;
+    svg.appendChild(el("rect", { x, y:padT+ph-h, width:Math.max(2, pw/nBins - 1), height:h, fill: (i * bw >= st.F - 1e-9) ? "#B71C1C" : "#1F4E79" }));
+  });
+  const ox = padL + Math.min(1, st.F / maxX) * pw;
+  svg.appendChild(el("line", { x1:ox, y1:padT-4, x2:ox, y2:padT+ph, stroke:"#B71C1C", "stroke-width":2.2, "stroke-dasharray":"4,3" }));
+  svg.appendChild(el("text", { x:Math.min(W-42, Math.max(padL+34, ox)), y:14, "text-anchor":"middle", fill:"#B71C1C", "font-size":10, "font-weight":800 }, "Obs F=" + st.F.toFixed(2)));
+  svg.appendChild(el("text", { x:padL, y:H-8, fill:"#263238", "font-size":10 }, "0"));
+  svg.appendChild(el("text", { x:padL+pw, y:H-8, "text-anchor":"end", fill:"#263238", "font-size":10 }, maxX.toFixed(1)));
+  svg.appendChild(el("text", { x:padL+pw/2, y:H-8, "text-anchor":"middle", fill:"#263238", "font-size":10, "font-weight":700 }, "Shuffled F"));
+  $("fnDesc").textContent = `Histogram of 1,000 shuffled F values. Observed F = ${st.F.toFixed(2)}.`;
+}
+
+function render(msg){
+  $("valA").textContent = means[0].toFixed(1);
+  $("valB").textContent = means[1].toFixed(1);
+  $("valC").textContent = means[2].toFixed(1);
+  $("valSpread").textContent = spread.toFixed(1) + "×";
+
+  const groups = getGroups();
+  const st = calcAnova(groups);
+  $("vF").textContent = st.F.toFixed(2);
+  $("vMsg").textContent = st.msg.toFixed(1);
+  $("vMse").textContent = st.mse.toFixed(1);
+  if(fNull.length){
+    const ge = fNull.filter(v => v >= st.F - 1e-9).length;
+    $("vPval").textContent = fmtPval(ge / fNull.length, fNull.length);
+  } else {
+    $("vPval").textContent = "—";
+  }
+
+  $("anovaBody").innerHTML = `
+    <tr><th scope="row">Between Groups</th><td>${st.dfG}</td><td>${st.ssg.toFixed(1)}</td><td>${st.msg.toFixed(1)}</td><td><strong>${st.F.toFixed(2)}</strong></td></tr>
+    <tr><th scope="row">Within Groups</th><td>${st.dfE}</td><td>${st.sse.toFixed(1)}</td><td>${st.mse.toFixed(1)}</td><td>—</td></tr>
+    <tr><th scope="row">Total</th><td>${st.dfT}</td><td>${st.sst.toFixed(1)}</td><td>—</td><td>—</td></tr>
+  `;
+
+  drawAnova(groups, st);
+  drawNullF(st);
+  if(msg) $("live").textContent = msg;
+}
+
+function applyPreset(mA, mB, mC, sp, label){
+  means = [mA, mB, mC]; spread = sp; fNull = [];
+  $("meanA").value = mA; $("meanB").value = mB; $("meanC").value = mC; $("spreadRng").value = sp;
+  render("Loaded " + label + " preset.");
+}
+
+$("meanA").addEventListener("input", e => { means[0] = Number(e.target.value); fNull = []; render("Set Method A mean to " + means[0] + "."); });
+$("meanB").addEventListener("input", e => { means[1] = Number(e.target.value); fNull = []; render("Set Method B mean to " + means[1] + "."); });
+$("meanC").addEventListener("input", e => { means[2] = Number(e.target.value); fNull = []; render("Set Method C mean to " + means[2] + "."); });
+$("spreadRng").addEventListener("input", e => { spread = Number(e.target.value); fNull = []; render("Set within-group spread to " + spread.toFixed(1) + "×."); });
+$("preDiff").addEventListener("click", () => applyPreset(72, 79, 85, 1.0, "Distinct Means"));
+$("preSame").addEventListener("click", () => applyPreset(78, 78, 78, 1.0, "Equal Means"));
+$("preNoisy").addEventListener("click", () => applyPreset(72, 79, 85, 2.0, "High Spread"));
+$("btnShuffle").addEventListener("click", runShuffle1000);
+$("btnReset").addEventListener("click", () => applyPreset(72, 79, 85, 1.0, "Default Distinct Means"));
+
+render();
+</script>
+</body>
+</html>

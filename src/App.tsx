@@ -23,7 +23,18 @@ import {
   linearFit,
   summaryMeasures,
 } from "./stats";
+import { validateDefinition, type SurveyDefinition } from "./survey/survey";
+import { HelpPage, type HelpTopic } from "./ui/HelpPages";
+import { ModalDialog } from "./ui/ModalDialog";
+import { InferenceDialog, InferenceResult, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
+import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
+import { SimulateHub } from "./ui/SimulateHub";
+import { SurveyPanel } from "./ui/SurveyPanel";
+import { TransformPanel } from "./ui/TransformPanel";
+import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "./charts/MoreCharts";
+import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
+import { decodeShareState, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace } from "./workspace/persist";
 
 interface ManifestEntry {
   slug: string;
@@ -45,6 +56,9 @@ type ResultKind =
   | "scatter"
   | "regression"
   | "contingency"
+  | "stem"
+  | "timeseries"
+  | "qq"
   | "notice";
 
 interface ResultState {
@@ -56,6 +70,9 @@ interface ResultState {
   message?: string;
   binStart?: number;
   binWidth?: number;
+  group?: string;
+  percent?: "count" | "row" | "col" | "total";
+  stacked?: boolean;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -74,11 +91,31 @@ export function App() {
   const [result, setResult] = useState<ResultState | null>(null);
   const [mobileTab, setMobileTab] = useState<"data" | "analyze" | "results">("data");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
+  const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
+  const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
+  const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
+  const [probProc, setProbProc] = useState<ProbProc | null>(null);
+  const [hubOpen, setHubOpen] = useState(false);
+  const [transformOpen, setTransformOpen] = useState(false);
+  const [present, setPresent] = useState(() => readUrlState().present === true);
+  const [displayDigits, setDisplayDigits] = useState(4);
+  const [gridCollapsed, setGridCollapsed] = useState(false);
+  const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const projectRef = useRef<HTMLInputElement>(null);
+  const restored = useRef(false);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const dialogReturnFocus = useRef<HTMLElement | null>(null);
   const loadStarted = useRef(performance.now());
 
   const announce = (message: string) => setStatus(message);
+  const restoreFocus = () => {
+    const target = dialogReturnFocus.current;
+    requestAnimationFrame(() => target?.focus());
+  };
 
   useEffect(() => {
     fetch("./datasets/manifest.json")
@@ -88,6 +125,41 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const surveySlug = new URLSearchParams(window.location.search).get("survey");
+    if (surveySlug) {
+      void fetch(`./surveys/${encodeURIComponent(surveySlug)}.bw-survey.json`)
+        .then((r) => {
+          if (!r.ok) throw new Error("missing");
+          return r.json();
+        })
+        .then((raw) => {
+          const def = validateDefinition(raw);
+          setHostedSurvey(def);
+          setSurveyTab("take");
+          setSurveyOpen(true);
+          setResult({ kind: "notice", title: def.title, message: "Survey" });
+          setMobileTab("results");
+          announce(`Opened survey ${def.title}.`);
+        })
+        .catch(() => {
+          setLoadError(`No survey is published as “${surveySlug}”.`);
+          announce(`No survey is published as ${surveySlug}.`);
+        });
+    }
+    const hash = window.location.hash.startsWith("#state=") ? window.location.hash.slice(7) : "";
+    if (hash) {
+      void decodeShareState(hash).then((table) => {
+        setColumns(table.columns);
+        setRows(table.rows);
+        setDatasetName("Shared table");
+        setDatasetSlug(undefined);
+        announce(`Loaded a shared table: ${table.rows.length} rows, ${table.columns.length} columns. Do not share personal information in a link.`);
+      }).catch(() => {
+        setLoadError("The share link could not be read.");
+        announce("The share link could not be read.");
+      });
+      return;
+    }
     const state = readUrlState();
     const inline = parseInlineData(state);
     if (inline) {
@@ -100,9 +172,47 @@ export function App() {
     }
     if (state.dataset) {
       void loadDataset(state.dataset, state.proc, state.x, state.y);
+      return;
+    }
+    if (!surveySlug && !restored.current) {
+      restored.current = true;
+      void loadWorkspace().then((saved) => {
+        if (!saved || saved.rows.length === 0) return;
+        setColumns(saved.columns);
+        setRows(saved.rows);
+        setDatasetName(saved.datasetName || "Restored workspace");
+        announce(`Restored the auto-saved workspace: ${saved.rows.length} rows.`);
+      }).catch(() => undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest.length]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      void saveWorkspace({
+        columns,
+        rows,
+        datasetName,
+        savedAt: new Date().toISOString(),
+      }).catch(() => undefined);
+    }, 400);
+    return () => window.clearTimeout(handle);
+  }, [columns, rows, datasetName]);
+
+  useEffect(() => {
+    document.body.classList.toggle("present", present);
+    document.body.classList.toggle("grid-collapsed", present && gridCollapsed);
+    return () => {
+      document.body.classList.remove("present");
+      document.body.classList.remove("grid-collapsed");
+    };
+  }, [present, gridCollapsed]);
+
+  useEffect(() => {
+    const onUpdate = () => setUpdateReady(true);
+    window.addEventListener("bw-update", onUpdate);
+    return () => window.removeEventListener("bw-update", onUpdate);
+  }, []);
 
   async function loadDataset(slug: string, proc?: string, x?: string, y?: string) {
     const entry = manifest.find((d) => d.slug === slug || d.aliases?.includes(slug));
@@ -139,10 +249,14 @@ export function App() {
   }
 
   function openProc(proc: string, cols = columns, x?: string, y?: string, dataRows = rows) {
+    setSurveyOpen(false);
+    setInferenceCard(null);
+    setProbProc(null);
+    setHubOpen(false);
     const numeric = cols.filter((c) => collectNumeric(columnCells(c, cols, dataRows)).n > 0);
     const first = numeric[0] ?? cols[0];
     const second = numeric[1] ?? cols[1] ?? first;
-    if (proc === "summary" || proc === "histogram" || proc === "boxplot" || proc === "dotplot" || proc === "frequency" || proc === "bar" || proc === "pie") {
+    if (proc === "summary" || proc === "histogram" || proc === "boxplot" || proc === "dotplot" || proc === "frequency" || proc === "bar" || proc === "pie" || proc === "stem" || proc === "qq" || proc === "timeseries") {
       setResult({ kind: proc, title: procTitle(proc), column: x && cols.includes(x) ? x : first });
       setMobileTab("results");
     } else if (proc === "scatter" || proc === "regression") {
@@ -166,8 +280,11 @@ export function App() {
   }
 
   function onMenuItem(item: MenuItem) {
+    const menuId = MENUS.find((menu) => menu.items.some((entry) => entry.id === item.id))?.id;
+    dialogReturnFocus.current = menuId ? menuButtonRefs.current[menuId] : null;
     setOpenMenu(null);
     if (item.sprint2) {
+      setSurveyOpen(false);
       setResult({
         kind: "notice",
         title: item.label,
@@ -175,6 +292,43 @@ export function App() {
       });
       setMobileTab("results");
       announce(`${item.label} is scheduled for the next sprint.`);
+      return;
+    }
+    if (item.proc && ["normal", "t", "chisq", "f", "binomial", "custom"].includes(item.proc)) {
+      setSurveyOpen(false);
+      setInferenceCard(null);
+      setHubOpen(false);
+      setProbProc(item.proc as ProbProc);
+      setResult({ kind: "notice", title: item.label, message: item.label });
+      setMobileTab("results");
+      announce(`${item.label} calculator is open.`);
+      return;
+    }
+    if (item.proc === "hub") {
+      setSurveyOpen(false);
+      setProbProc(null);
+      setHubOpen(true);
+      setResult({ kind: "notice", title: "Simulations Hub", message: "Hub" });
+      setMobileTab("results");
+      announce("Simulations hub is open.");
+      return;
+    }
+    if (item.proc === "transform") {
+      setTransformOpen(true);
+      return;
+    }
+    if (item.proc && ["one-prop", "two-prop", "one-mean", "two-means", "paired", "gof", "independence", "anova"].includes(item.proc)) {
+      setSurveyOpen(false);
+      setInferenceProc(item.proc as InferenceProc);
+      setMobileTab("analyze");
+      return;
+    }
+    if (item.proc === "survey") {
+      setSurveyTab("build");
+      setSurveyOpen(true);
+      setResult({ kind: "notice", title: "Survey Builder & Merger", message: "Survey" });
+      setMobileTab("results");
+      announce("Survey builder, response form, and merger are open.");
       return;
     }
     if (item.proc === "open-dataset") {
@@ -186,8 +340,26 @@ export function App() {
       return;
     }
     if (item.proc === "export-csv") {
-      download("bell-and-whisker.csv", tableToCsv(columns, rows));
-      announce("Exported CSV.");
+      void saveTextFile("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv").then(
+        () => announce("Exported CSV."),
+        () => announce("CSV export was cancelled."),
+      );
+      return;
+    }
+    if (item.proc === "save-project") {
+      const project = JSON.stringify({ format: "bw-project", schemaVersion: 1, datasetName, datasetSlug, columns, rows }, null, 2);
+      void saveTextFile("bell-and-whisker.bwproj.json", project, "application/json").then(
+        () => announce("Saved the project file."),
+        () => announce("Project save was cancelled."),
+      );
+      return;
+    }
+    if (item.proc === "open-project") {
+      projectRef.current?.click();
+      return;
+    }
+    if (item.proc === "help-load" || item.proc === "help-save" || item.proc === "help-install") {
+      setHelpTopic(item.proc === "help-save" ? "save" : item.proc === "help-install" ? "install" : "load");
       return;
     }
     if (item.proc === "copy-data") {
@@ -214,17 +386,41 @@ export function App() {
       return;
     }
     if (item.proc === "share-link") {
-      const q = datasetSlug ? `?dataset=${encodeURIComponent(datasetSlug)}` : window.location.search;
-      const url = `${window.location.origin}${window.location.pathname}${q}`;
-      void navigator.clipboard.writeText(url).then(
-        () => announce("Copied a shareable link."),
-        () => announce(url),
-      );
+      if (rows.length > 300) {
+        announce("This table has more than 300 rows. Save a project file instead of a share link.");
+        return;
+      }
+      void encodeShareState(columns, rows).then((token) => {
+        const url = `${window.location.origin}${window.location.pathname}#state=${token}`;
+        return navigator.clipboard.writeText(url).then(
+          () => announce("Copied a shareable link. Do not include personal information."),
+          () => announce(url),
+        );
+      });
       return;
     }
     if (item.proc) {
       setDialog(item);
       setMobileTab("analyze");
+    }
+  }
+
+  async function onProject(file: File) {
+    try {
+      const parsed = JSON.parse(await file.text()) as { format?: string; columns?: string[]; rows?: string[][]; datasetName?: string; datasetSlug?: string };
+      if (parsed.format !== "bw-project" || !Array.isArray(parsed.columns) || !Array.isArray(parsed.rows)) {
+        throw new Error("This file is not a Bell and Whisker project.");
+      }
+      setColumns(parsed.columns);
+      setRows(parsed.rows);
+      setDatasetName(parsed.datasetName || file.name);
+      setDatasetSlug(parsed.datasetSlug);
+      setLoadError(null);
+      announce(`Opened project ${file.name}: ${parsed.rows.length} rows.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "The project could not be opened.";
+      setLoadError(msg);
+      announce(msg);
     }
   }
 
@@ -263,6 +459,16 @@ export function App() {
             <p className="eyebrow">Introduction to Statistics · STAT C1000</p>
           </div>
         </div>
+        <div className="header-actions">
+          <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
+            {present ? "Exit presentation mode" : "Presentation mode"}
+          </button>
+          {present && (
+            <button type="button" className="secondary" aria-pressed={gridCollapsed} onClick={() => setGridCollapsed((v) => !v)}>
+              {gridCollapsed ? "Show data grid" : "Hide data grid"}
+            </button>
+          )}
+        </div>
         <nav className="menu-bar" aria-label="Main task menus">
           {MENUS.map((menu) => (
             <div key={menu.id} className="menu-wrap">
@@ -288,19 +494,39 @@ export function App() {
                 {menu.label}
               </button>
               {openMenu === menu.id && (
-                <ul id={`menu-${menu.id}`} className="menu-list" role="menu" aria-label={menu.label}>
+                <ul
+                  id={`menu-${menu.id}`}
+                  className="menu-list"
+                  role="menu"
+                  aria-label={menu.label}
+                  onKeyDown={(e) => {
+                    const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+                    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      setOpenMenu(null);
+                      menuButtonRefs.current[menu.id]?.focus();
+                    } else if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      items[(index + 1) % items.length]?.focus();
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      items[(index - 1 + items.length) % items.length]?.focus();
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      items[0]?.focus();
+                    } else if (e.key === "End") {
+                      e.preventDefault();
+                      items[items.length - 1]?.focus();
+                    }
+                  }}
+                >
                   {menu.items.map((item) => (
                     <li key={item.id} role="none">
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => onMenuItem(item)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Escape") {
-                            setOpenMenu(null);
-                            menuButtonRefs.current[menu.id]?.focus();
-                          }
-                        }}
                       >
                         {item.label}
                         {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
@@ -335,7 +561,7 @@ export function App() {
             <span className="pill">{rows.length.toLocaleString()} rows × {columns.length} cols</span>
           </div>
           <div className="btnrow">
-            <button type="button" className="secondary" onClick={() => setPickerOpen(true)}>Course sets</button>
+            <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>Course sets</button>
             <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Import CSV</button>
             <button
               type="button"
@@ -353,6 +579,8 @@ export function App() {
                 const perf = (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf ?? {};
                 perf.summaryHistMs = ms;
                 (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
+                setSurveyOpen(false);
+                setInferenceCard(null);
                 setResult({ kind: "summary", title: "Summary Measures", column: col });
                 setMobileTab("results");
                 announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
@@ -370,6 +598,18 @@ export function App() {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void onFile(f);
+              e.target.value = "";
+            }}
+          />
+          <input
+            ref={projectRef}
+            className="vh"
+            type="file"
+            accept=".json,.bwproj.json,application/json"
+            aria-label="Open project file"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onProject(f);
               e.target.value = "";
             }}
           />
@@ -391,8 +631,14 @@ export function App() {
           {!result && (
             <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
           )}
-          {result?.kind === "notice" && <p className="note">{result.message}</p>}
-          {result && result.kind !== "notice" && (
+          {probProc && !surveyOpen && <ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {hubOpen && !surveyOpen && <SimulateHub />}
+          {inferenceCard && !surveyOpen && !probProc && !hubOpen && <InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {surveyOpen && (
+            <SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
+          )}
+          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result?.kind === "notice" && <p className="note">{result.message}</p>}
+          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result && result.kind !== "notice" && (
             <ResultView
               result={result}
               columns={columns}
@@ -404,15 +650,31 @@ export function App() {
         </section>
       </main>
 
+      {updateReady && (
+        <div className="note" role="status">
+          New version ready.{" "}
+          <button type="button" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      )}
+
       <div className="live" aria-live="polite">{status}</div>
 
       <footer className="site">
         <p>Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.</p>
         <p>UI ui-v1 · Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
+        <p>Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed.</p>
       </footer>
 
+      {helpTopic && (
+        <ModalDialog labelledBy="help-h" returnFocus={dialogReturnFocus.current} onClose={() => { setHelpTopic(null); restoreFocus(); }}>
+          <h2 id="help-h">{helpTopic === "save" ? "Help: Saving a File" : helpTopic === "install" ? "Help: Installing the App" : "Help: Loading a Data File"}</h2>
+          <HelpPage topic={helpTopic} />
+          <button type="button" onClick={() => { setHelpTopic(null); restoreFocus(); }}>Close</button>
+        </ModalDialog>
+      )}
+
       {pickerOpen && (
-        <dialog open className="modal" aria-labelledby="picker-h" onKeyDown={(e) => { if (e.key === "Escape") setPickerOpen(false); }}>
+        <ModalDialog labelledBy="picker-h" returnFocus={dialogReturnFocus.current} onClose={() => { setPickerOpen(false); restoreFocus(); }}>
           <h2 id="picker-h">Open Course Dataset</h2>
           <ul className="dataset-list">
             {manifest.filter((d) => d.slug !== "bikeshare-50k").map((d) => (
@@ -442,18 +704,58 @@ export function App() {
               </button>
             </li>
           </ul>
-          <button type="button" onClick={() => setPickerOpen(false)}>Close</button>
-        </dialog>
+          <button type="button" onClick={() => { setPickerOpen(false); restoreFocus(); }}>Close</button>
+        </ModalDialog>
+      )}
+
+      {transformOpen && (
+        <TransformPanel
+          columns={columns}
+          rows={rows}
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => { setTransformOpen(false); restoreFocus(); }}
+          onApply={(nextCols, nextRows, message) => {
+            setColumns(nextCols);
+            setRows(nextRows);
+            setTransformOpen(false);
+            announce(message);
+            restoreFocus();
+          }}
+        />
+      )}
+
+      {inferenceProc && (
+        <InferenceDialog
+          proc={inferenceProc}
+          columns={columns}
+          rows={rows}
+          numericColumns={numericColumns}
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => { setInferenceProc(null); restoreFocus(); }}
+          onResult={(card) => {
+            setInferenceProc(null);
+            setSurveyOpen(false);
+            setInferenceCard(card);
+            setResult({ kind: "notice", title: card.title, message: card.title });
+            setMobileTab("results");
+            announce(`${card.title} computed.`);
+            restoreFocus();
+          }}
+        />
       )}
 
       {dialog && (
         <ProcedureDialog
+          returnFocus={dialogReturnFocus.current}
           item={dialog}
           columns={columns}
           numericColumns={numericColumns}
-          onClose={() => setDialog(null)}
+          onClose={() => { setDialog(null); restoreFocus(); }}
           onCompute={(next) => {
             setDialog(null);
+            restoreFocus();
+            setSurveyOpen(false);
+            setInferenceCard(null);
             setResult(next);
             setMobileTab("results");
             announce(`${next.title} computed.`);
@@ -473,6 +775,9 @@ function procTitle(proc: string): string {
     dotplot: "Dotplot",
     bar: "Bar Chart",
     pie: "Pie Chart",
+    stem: "Stem-and-Leaf",
+    timeseries: "Time-Series Plot",
+    qq: "Normal Probability Plot",
     scatter: "Scatterplot",
     regression: "Correlation & Linear Fit",
     contingency: "Contingency Table",
@@ -480,44 +785,37 @@ function procTitle(proc: string): string {
   return map[proc] ?? proc;
 }
 
-function download(name: string, text: string) {
-  const blob = new Blob([text], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 function ProcedureDialog(props: {
   item: MenuItem;
   columns: string[];
   numericColumns: string[];
+  returnFocus?: HTMLElement | null;
   onClose: () => void;
   onCompute: (result: ResultState) => void;
 }) {
   const proc = props.item.proc ?? "";
-  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency";
+  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency" || proc === "bar";
   const choices = proc === "frequency" || proc === "bar" || proc === "pie" || proc === "contingency" ? props.columns : props.numericColumns;
   const [column, setColumn] = useState(choices[0] ?? props.columns[0] ?? "");
   const [x, setX] = useState(choices[0] ?? "");
   const [y, setY] = useState(choices[1] ?? choices[0] ?? "");
+  const [group, setGroup] = useState("");
+  const [stacked, setStacked] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <dialog open className="modal" aria-labelledby="proc-h" onKeyDown={(e) => { if (e.key === "Escape") props.onClose(); }}>
+    <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
       <h2 id="proc-h">{props.item.label}</h2>
       {needsTwo ? (
         <>
           <div className="field">
-            <label htmlFor="x-col">{proc === "contingency" ? "Row variable" : "X variable"}</label>
+            <label htmlFor="x-col">{proc === "contingency" || proc === "bar" ? "Row variable" : "X variable"}</label>
             <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
               {choices.map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="y-col">{proc === "contingency" ? "Column variable" : "Y variable"}</label>
+            <label htmlFor="y-col">{proc === "contingency" || proc === "bar" ? "Column variable" : "Y variable"}</label>
             <select id="y-col" value={y} onChange={(e) => setY(e.target.value)}>
               {choices.map((c) => <option key={c}>{c}</option>)}
             </select>
@@ -528,6 +826,27 @@ function ProcedureDialog(props: {
           <label htmlFor="one-col">Column</label>
           <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
             {choices.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+      {(proc === "summary" || proc === "boxplot") && (
+        <div className="field">
+          <label htmlFor="group-col">Group by (optional)</label>
+          <select id="group-col" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">No grouping</option>
+            {props.columns.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+      {proc === "bar" && (
+        <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> Stacked bars</label>
+      )}
+      {proc === "timeseries" && (
+        <div className="field">
+          <label htmlFor="time-col">Time or index column (optional)</label>
+          <select id="time-col" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">Row index</option>
+            {props.columns.map((c) => <option key={c}>{c}</option>)}
           </select>
         </div>
       )}
@@ -547,9 +866,11 @@ function ProcedureDialog(props: {
             props.onCompute({
               kind: proc as ResultKind,
               title: props.item.label,
-              column,
+              column: proc === "bar" ? x : column,
               x,
-              y,
+              y: proc === "bar" ? y : y,
+              group: group || undefined,
+              stacked,
             });
           }}
         >
@@ -557,7 +878,7 @@ function ProcedureDialog(props: {
         </button>
         <button type="button" className="secondary" onClick={props.onClose}>Cancel</button>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }
 
@@ -573,6 +894,18 @@ function ResultView(props: {
     const i = columns.indexOf(name ?? "");
     return i < 0 ? [] : rows.map((r) => r[i] ?? "");
   };
+
+  if (result.kind === "summary" && result.column && result.group) {
+    const grouped = groupedSummary(cells(result.column), cells(result.group));
+    return (
+      <OutputTable
+        caption={`Summary measures for ${result.column} by ${result.group}`}
+        columns={["Group", "n", "Mean", "SD", "Median", "Q1", "Q3"]}
+        rows={grouped.groups.map((g) => [g.group, g.summary.n, formatNumber(g.summary.mean), formatNumber(g.summary.sd), formatNumber(g.summary.median), formatNumber(g.summary.q1), formatNumber(g.summary.q3)])}
+        note={`Missing or incomplete rows = ${grouped.missing}.`}
+      />
+    );
+  }
 
   if (result.kind === "summary" && result.column) {
     const sample = collectNumeric(cells(result.column));
@@ -635,12 +968,39 @@ function ResultView(props: {
       />
     );
   }
+  if (result.kind === "boxplot" && result.column && result.group) {
+    return <GroupedBoxplotChart column={result.column} groups={groupedValues(cells(result.column), cells(result.group))} />;
+  }
   if (result.kind === "boxplot" && result.column) {
     return <BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} />;
+  }
+  if (result.kind === "stem" && result.column) {
+    const stem = stemAndLeaf(collectNumeric(cells(result.column)).values);
+    return (
+      <>
+        <p className="meta-line">{stem.note}</p>
+        <OutputTable caption={`Stem-and-leaf for ${result.column}`} columns={["Stem", "Leaves", "Count"]} rows={stem.rows.map((r) => [r.stem, r.leaves, r.count])} />
+      </>
+    );
+  }
+  if (result.kind === "qq" && result.column) {
+    return <QQChart column={result.column} points={normalQQ(collectNumeric(cells(result.column)).values)} />;
+  }
+  if (result.kind === "timeseries" && result.column) {
+    const sample = collectNumeric(cells(result.column));
+    const xs = result.group
+      ? collectNumeric(cells(result.group)).values
+      : sample.values.map((_, i) => i + 1);
+    const n = Math.min(sample.values.length, xs.length);
+    return <TimeSeriesChart column={result.column} values={sample.values.slice(0, n)} xs={xs.slice(0, n)} xLabel={result.group ?? "Index"} />;
   }
   if (result.kind === "dotplot" && result.column) {
     const sample = collectNumeric(cells(result.column));
     return <DotplotChart column={result.column} values={sample.values} />;
+  }
+  if (result.kind === "bar" && result.x && result.y) {
+    const table = twoWayCounts(cells(result.x), cells(result.y));
+    return <GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} />;
   }
   if ((result.kind === "bar" || result.kind === "pie") && result.column) {
     const f = frequencyTable(cells(result.column));
@@ -676,16 +1036,35 @@ function ResultView(props: {
   }
   if (result.kind === "contingency" && result.x && result.y) {
     const t = contingencyTable(cells(result.x), cells(result.y));
+    const mode = result.percent ?? "count";
+    const cell = (i: number, j: number) => {
+      const count = t.counts[i][j];
+      if (mode === "row") return t.rowTotals[i] ? `${((count / t.rowTotals[i]) * 100).toFixed(1)}%` : "—";
+      if (mode === "col") return t.colTotals[j] ? `${((count / t.colTotals[j]) * 100).toFixed(1)}%` : "—";
+      if (mode === "total") return t.total ? `${((count / t.total) * 100).toFixed(1)}%` : "—";
+      return count;
+    };
     return (
-      <OutputTable
-        caption={`Contingency table: ${result.x} by ${result.y}`}
-        columns={[result.x, ...t.colLabels, "Total"]}
-        rows={[
-          ...t.rowLabels.map((lab, i) => [lab, ...t.counts[i], t.rowTotals[i]]),
-          ["Total", ...t.colTotals, t.total],
-        ]}
-        note={`n = ${t.total}, missing pairs = ${t.missing}.`}
-      />
+      <>
+        <div className="field">
+          <label htmlFor="pct-mode">Show</label>
+          <select id="pct-mode" value={mode} onChange={(e) => props.onChange({ ...result, percent: e.target.value as ResultState["percent"] })}>
+            <option value="count">Counts</option>
+            <option value="row">Row percents</option>
+            <option value="col">Column percents</option>
+            <option value="total">Total percents</option>
+          </select>
+        </div>
+        <OutputTable
+          caption={`Contingency table: ${result.x} by ${result.y}`}
+          columns={[result.x, ...t.colLabels, "Total"]}
+          rows={[
+            ...t.rowLabels.map((lab, i) => [lab, ...t.colLabels.map((_, j) => cell(i, j)), mode === "count" ? t.rowTotals[i] : ""]),
+            ["Total", ...t.colTotals, t.total],
+          ]}
+          note={`n = ${t.total}, missing pairs = ${t.missing}. Expected counts and chi-square contributions are available from Inference > Chi-Square Independence.`}
+        />
+      </>
     );
   }
   return <p>Choose a column to continue.</p>;
