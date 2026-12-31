@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "datasets": [
+    {
+      "slug": "bikeshare-50k",
+      "name": "Capital Bikeshare trips (January 2024, 50,000-row benchmark extract)",
+      "file": "bikeshare-50k.csv",
+      "rows": 50000,
+      "columns": [
+        "RiderType",
+        "BikeType",
+        "TimeOfDay",
+        "DurationMin",
+        "DistanceMi"
+      ],
+      "usedBy": "Gate 1 performance benchmark",
+      "sourceFile": "derived from 202401-capitalbikeshare-tripdata.csv",
+      "benchmark": true
+    },
+    {
+      "slug": "capital-bikeshare-rides",
+      "name": "Intro Stats - Capital Bikeshare Rides",
+      "file": "capital-bikeshare-rides.csv",
+      "rows": 60,
+      "columns": [
+        "RiderType",
+        "BikeType",
+        "TimeOfDay",
+        "DurationMin",
+        "DistanceMi"
+      ],
+      "usedBy": "Videos: StatCrunch: Frequency Tables and Graphs; StatCrunch: Summary Stats and Boxplots; StatCrunch: Confidence Intervals; StatCrunch: Hypothesis Testing; StatCrunch: Chi-Square Tests; StatCrunch: One-Way ANOVA",
+      "sourceFile": "capital_bikeshare_sample.csv",
+      "aliases": [
+        "bikeshare"
+      ]
+    },
+    {
+      "slug": "u-s-union-membership",
+      "name": "Intro Stats - U.S. Union Membership",
+      "file": "u-s-union-membership.csv",
+      "rows": 43,
+      "columns": [
+        "Year",
+        "UnionRatePct",
+        "MembersMillions"
+      ],
+      "usedBy": "Videos: StatCrunch: Frequency Tables and Graphs",
+      "sourceFile": "us_union_membership_annual.csv"
+    },
+    {
+      "slug": "state-mmr-coverage-paired",
+      "name": "Intro Stats - State MMR Coverage Paired",
+      "file": "state-mmr-coverage-paired.csv",
+      "rows": 50,
+      "columns": [
+        "State",
+        "MMR_2014_15",
+        "MMR_2023_24"
+      ],
+      "usedBy": "Videos: StatCrunch: Hypothesis Testing",
+      "sourceFile": "state_mmr_coverage_paired.csv"
+    },
+    {
+      "slug": "lab-monthly-co2-mauna-loa",
+      "name": "Intro Stats Lab - Monthly CO2 Mauna Loa",
+      "file": "lab-monthly-co2-mauna-loa.csv",
+      "rows": 824,
+      "columns": [
+        "Year",
+        "Month",
+        "Label",
+        "CO2"
+      ],
+      "usedBy": "Lab: Summarizing and Graphing Lab",
+      "sourceFile": "co2_monthly.csv"
+    },
+    {
+      "slug": "lab-september-sea-ice-extent",
+      "name": "Intro Stats Lab - September Sea Ice Extent",
+      "file": "lab-september-sea-ice-extent.csv",
+      "rows": 47,
+      "columns": [
+        "Year",
+        "Extent",
+        "Anomaly"
+      ],
+      "usedBy": "Lab: Summarizing and Graphing Lab",
+      "sourceFile": "seaice_september.csv"
+    },
+    {
+      "slug": "lab-household-wealth-shares",
+      "name": "Intro Stats Lab - Household Wealth Shares",
+      "file": "lab-household-wealth-shares.csv",
+      "rows": 148,
+      "columns": [
+        "Year",
+        "Quarter",
+        "Label",
+        "Top0_1",
+        "Next0_9",
+        "Next9",
+        "Next40",
+        "Bottom50"
+      ],
+      "usedBy": "Lab: Descriptive Statistics Lab",
+      "sourceFile": "wealth_shares.csv"
+    },
+    {
+      "slug": "lab-state-income-inequality",
+      "name": "Intro Stats Lab - State Income Inequality",
+      "file": "lab-state-income-inequality.csv",
+      "rows": 51,
+      "columns": [
+        "State",
+        "Region",
+        "Gini",
+        "MOE",
+        "Population"
+      ],
+      "usedBy": "Lab: Descriptive Statistics Lab",
+      "sourceFile": "state_gini.csv"
+    },
+    {
+      "slug": "lab-measles-vaccine-coverage-by-country",
+      "name": "Intro Stats Lab - Measles Vaccine Coverage by Country",
+      "file": "lab-measles-vaccine-coverage-by-country.csv",
+      "rows": 195,
+      "columns": [
+        "Country",
+        "Code",
+        "Region",
+        "MCV1",
+        "Cases"
+      ],
+      "usedBy": "Lab: Probability Lab",
+      "sourceFile": "mcv1_2025.csv"
+    },
+    {
+      "slug": "lab-health-insurance-by-region",
+      "name": "Intro Stats Lab - Health Insurance by Region",
+      "file": "lab-health-insurance-by-region.csv",
+      "rows": 4,
+      "columns": [
+        "Region",
+        "Uninsured",
+        "Insured"
+      ],
+      "usedBy": "Lab: Probability Lab",
+      "sourceFile": "insurance_region.csv"
+    },
+    {
+      "slug": "lab-health-insurance-by-nativity",
+      "name": "Intro Stats Lab - Health Insurance by Nativity",
+      "file": "lab-health-insurance-by-nativity.csv",
+      "rows": 3,
+      "columns": [
+        "Nativity",
+        "Uninsured",
+        "Insured"
+      ],
+      "usedBy": "Lab: Probability Lab",
+      "sourceFile": "insurance_nativity.csv"
+    },
+    {
+      "slug": "lab-loneliness-survey-counts",
+      "name": "Intro Stats Lab - Loneliness Survey Counts",
+      "file": "lab-loneliness-survey-counts.csv",
+      "rows": 5,
+      "columns": [
+        "Score",
+        "Response",
+        "Count"
+      ],
+      "usedBy": "Lab: Probability Distributions Lab",
+      "sourceFile": "lonely_counts.csv"
+    },
+    {
+      "slug": "lab-county-loneliness",
+      "name": "Intro Stats Lab - County Loneliness",
+      "file": "lab-county-loneliness.csv",
+      "rows": 2299,
+      "columns": [
+        "State",
+        "County",
+        "FIPS",
+        "Lonely",
+        "Low95",
+        "High95",
+        "Adults"
+      ],
+      "usedBy": "Lab: Probability Distributions Lab",
+      "sourceFile": "county_lonely.csv"
+    },
+    {
+      "slug": "lab-county-health",
+      "name": "Intro Stats Lab - County Health",
+      "file": "lab-county-health.csv",
+      "rows": 2956,
+      "columns": [
+        "State",
+        "County",
+        "FIPS",
+        "Region",
+        "Uninsured",
+        "Inactive",
+        "Adults"
+      ],
+      "usedBy": "Lab: Sampling Distributions Lab",
+      "sourceFile": "county_health.csv"
+    },
+    {
+      "slug": "lab-world-health-spending-and-life-expectancy",
+      "name": "Intro Stats Lab - World Health Spending and Life Expectancy",
+      "file": "lab-world-health-spending-and-life-expectancy.csv",
+      "rows": 185,
+      "columns": [
+        "Country",
+        "Code",
+        "Region",
+        "IncomeGroup",
+        "HealthSpending",
+        "LifeExp",
+        "GDPperCapita"
+      ],
+      "usedBy": "Lab: Correlation and Regression Lab",
+      "sourceFile": "world_health_2022.csv"
+    },
+    {
+      "slug": "lab-college-costs-over-time",
+      "name": "Intro Stats Lab - College Costs Over Time",
+      "file": "lab-college-costs-over-time.csv",
+      "rows": 57,
+      "columns": [
+        "AcademicYear",
+        "StartYear",
+        "AllCurrent",
+        "AllConstant",
+        "FourYearCurrent",
+        "FourYearConstant"
+      ],
+      "usedBy": "Lab: Correlation and Regression Lab",
+      "sourceFile": "college_costs.csv"
+    },
+    {
+      "slug": "lab-union-membership-rates",
+      "name": "Intro Stats Lab - Union Membership Rates",
+      "file": "lab-union-membership-rates.csv",
+      "rows": 43,
+      "columns": [
+        "Year",
+        "Rate"
+      ],
+      "usedBy": "Lab: Confidence Intervals Lab",
+      "sourceFile": "union_rates_1983_2025.csv"
+    },
+    {
+      "slug": "lab-union-membership-sample-of-400",
+      "name": "Intro Stats Lab - Union Membership Sample of 400",
+      "file": "lab-union-membership-sample-of-400.csv",
+      "rows": 400,
+      "columns": [
+        "Union"
+      ],
+      "usedBy": "Lab: Confidence Intervals Lab",
+      "sourceFile": "union_sample_400.csv"
+    },
+    {
+      "slug": "lab-union-membership-all-workers-december-2025",
+      "name": "Intro Stats Lab - Union Membership All Workers December 2025",
+      "file": "lab-union-membership-all-workers-december-2025.csv",
+      "rows": 9660,
+      "columns": [
+        "Union"
+      ],
+      "usedBy": "Lab: Confidence Intervals Lab",
+      "sourceFile": "union_workers_dec2025.csv"
+    },
+    {
+      "slug": "lab-california-renters-sample",
+      "name": "Intro Stats Lab - California Renters Sample",
+      "file": "lab-california-renters-sample.csv",
+      "rows": 40,
+      "columns": [
+        "Household",
+        "Rent",
+        "Burden"
+      ],
+      "usedBy": "Lab: Confidence Intervals Lab",
+      "sourceFile": "ca_renters_sample_40.csv"
+    },
+    {
+      "slug": "lab-kindergarten-mmr-coverage-by-state",
+      "name": "Intro Stats Lab - Kindergarten MMR Coverage by State",
+      "file": "lab-kindergarten-mmr-coverage-by-state.csv",
+      "rows": 50,
+      "columns": [
+        "State",
+        "MMR_2019_20",
+        "MMR_2024_25",
+        "MMR_2025_26",
+        "Meets95_2024_25"
+      ],
+      "usedBy": "Lab: Hypothesis Testing Lab",
+      "sourceFile": "mmr_coverage_states.csv"
+    },
+    {
+      "slug": "lab-california-wages-by-sex",
+      "name": "Intro Stats Lab - California Wages by Sex",
+      "file": "lab-california-wages-by-sex.csv",
+      "rows": 200,
+      "columns": [
+        "Worker",
+        "Sex",
+        "Age",
+        "AnnualWages",
+        "Over100k"
+      ],
+      "usedBy": "Lab: Hypothesis Testing Lab",
+      "sourceFile": "ca_wages_by_sex.csv"
+    },
+    {
+      "slug": "financial-survey-and-work-injuries",
+      "name": "Intro Stats - Financial Survey and Work Injuries",
+      "file": "financial-survey-and-work-injuries.csv",
+      "rows": 7,
+      "columns": [
+        "FinancialSituation",
+        "Adults",
+        "InjuryType",
+        "Deaths"
+      ],
+      "usedBy": "Videos: DS-2 Graphs for Categorical Data",
+      "sourceFile": "intro_stats_financial_survey_and_work_injuries.csv"
+    },
+    {
+      "slug": "construction-employment",
+      "name": "Intro Stats - Construction Employment",
+      "file": "construction-employment.csv",
+      "rows": 24,
+      "columns": [
+        "Month",
+        "Employment"
+      ],
+      "usedBy": "Videos: DS-4 Graphs Over Time and Graphs of Two Variables (time-series part)",
+      "sourceFile": "intro_stats_construction_employment.csv"
+    },
+    {
+      "slug": "state-education-and-income",
+      "name": "Intro Stats - State Education and Income",
+      "file": "state-education-and-income.csv",
+      "rows": 51,
+      "columns": [
+        "State",
+        "Bachelors",
+        "Income"
+      ],
+      "usedBy": "Videos: DS-4 Graphs Over Time and Graphs of Two Variables (scatterplot part)",
+      "sourceFile": "intro_stats_state_education_and_income.csv"
+    },
+    {
+      "slug": "flight-delays-and-taxi-times",
+      "name": "Intro Stats - Flight Delays and Taxi Times",
+      "file": "flight-delays-and-taxi-times.csv",
+      "rows": 15,
+      "columns": [
+        "Delay",
+        "Taxi"
+      ],
+      "usedBy": "Videos: DE-1 Measures of Center; DE-2 Measures of Variation; DE-3 Measures of Relative Standing and Boxplots",
+      "sourceFile": "intro_stats_flight_delays_and_taxi_times.csv"
+    },
+    {
+      "slug": "oxnard-daily-high-temperatures",
+      "name": "Intro Stats - Oxnard Daily High Temperatures",
+      "file": "oxnard-daily-high-temperatures.csv",
+      "rows": 365,
+      "columns": [
+        "Month",
+        "TMAX"
+      ],
+      "usedBy": "Videos: DE-3 Measures of Relative Standing and Boxplots",
+      "sourceFile": "intro_stats_oxnard_daily_high_temperatures.csv"
+    },
+    {
+      "slug": "health-insurance-by-age",
+      "name": "Intro Stats - Health Insurance by Age",
+      "file": "health-insurance-by-age.csv",
+      "rows": 3,
+      "columns": [
+        "Age group",
+        "Uninsured",
+        "Insured"
+      ],
+      "usedBy": "Videos: PR-2 The Multiplication Rule and Conditional Probability",
+      "sourceFile": "intro_stats_health_insurance_by_age.csv"
+    },
+    {
+      "slug": "weekday-sleep-hours",
+      "name": "Intro Stats - Weekday Sleep Hours",
+      "file": "weekday-sleep-hours.csv",
+      "rows": 15,
+      "columns": [
+        "Sleep"
+      ],
+      "usedBy": "Videos: CI-3 Estimating a Population Mean",
+      "sourceFile": "intro_stats_weekday_sleep_hours.csv"
+    },
+    {
+      "slug": "bmi-of-men",
+      "name": "Intro Stats - BMI of Men",
+      "file": "bmi-of-men.csv",
+      "rows": 14,
+      "columns": [
+        "var1"
+      ],
+      "usedBy": "Videos: HT-3 Testing a Claim About a Population Mean",
+      "sourceFile": "intro_stats_bmi_of_men.csv"
+    },
+    {
+      "slug": "waist-circumference-older-and-younger",
+      "name": "Intro Stats - Waist Circumference Older and Younger",
+      "file": "waist-circumference-older-and-younger.csv",
+      "rows": 22,
+      "columns": [
+        "Older",
+        "Younger"
+      ],
+      "usedBy": "Videos: HT-4 Comparing Two Populations (two independent means)",
+      "sourceFile": "intro_stats_waist_circumference_older_younger.csv"
+    },
+    {
+      "slug": "blood-pressure-first-and-third",
+      "name": "Intro Stats - Blood Pressure First and Third",
+      "file": "blood-pressure-first-and-third.csv",
+      "rows": 12,
+      "columns": [
+        "First",
+        "Third"
+      ],
+      "usedBy": "Videos: HT-4 Comparing Two Populations (paired t test)",
+      "sourceFile": "intro_stats_blood_pressure_first_third.csv"
+    },
+    {
+      "slug": "fatal-crashes-by-day",
+      "name": "Intro Stats - Fatal Crashes by Day",
+      "file": "fatal-crashes-by-day.csv",
+      "rows": 7,
+      "columns": [
+        "Day",
+        "Crashes"
+      ],
+      "usedBy": "Videos: CS-1 The Chi-Square Goodness-of-Fit Test",
+      "sourceFile": "intro_stats_fatal_crashes_by_day.csv"
+    },
+    {
+      "slug": "astrological-signs",
+      "name": "Intro Stats - Astrological Signs",
+      "file": "astrological-signs.csv",
+      "rows": 12,
+      "columns": [
+        "Sign",
+        "Days",
+        "Observed"
+      ],
+      "usedBy": "Videos: CS-1 The Chi-Square Goodness-of-Fit Test",
+      "sourceFile": "intro_stats_astrological_signs.csv"
+    },
+    {
+      "slug": "happiness-by-age-group",
+      "name": "Intro Stats - Happiness by Age Group",
+      "file": "happiness-by-age-group.csv",
+      "rows": 4,
+      "columns": [
+        "Age group",
+        "Very happy",
+        "Pretty happy",
+        "Not too happy"
+      ],
+      "usedBy": "Videos: CS-2 Contingency Tables and the Chi-Square Test of Independence",
+      "sourceFile": "intro_stats_happiness_by_age_group.csv"
+    },
+    {
+      "slug": "chick-weights-by-feed",
+      "name": "Intro Stats - Chick Weights by Feed",
+      "file": "chick-weights-by-feed.csv",
+      "rows": 6,
+      "columns": [
+        "Horsebean",
+        "Linseed",
+        "Soybean"
+      ],
+      "usedBy": "Videos: AN-2 One-Way ANOVA Requirements and Table; AN-3 One-Way ANOVA from Start to Finish; SC-AN StatCrunch: One-Way ANOVA",
+      "sourceFile": "intro_stats_chick_weights_by_feed.csv"
+    },
+    {
+      "slug": "bike-share-temperature-and-rentals",
+      "name": "Intro Stats - Bike Share Temperature and Rentals",
+      "file": "bike-share-temperature-and-rentals.csv",
+      "rows": 12,
+      "columns": [
+        "Day",
+        "Temp",
+        "BikesRented"
+      ],
+      "usedBy": "Videos: RG-1 Scatterplots and the Linear Correlation Coefficient",
+      "sourceFile": "intro_stats_bike_share_temperature_and_rentals.csv"
+    },
+    {
+      "slug": "health-spending-and-life-expectancy",
+      "name": "Intro Stats - Health Spending and Life Expectancy",
+      "file": "health-spending-and-life-expectancy.csv",
+      "rows": 12,
+      "columns": [
+        "Country",
+        "Spending",
+        "LifeExp",
+        "Population"
+      ],
+      "usedBy": "Videos: HT-5 Testing a Claim About Linear Correlation; RG-2 The Regression Equation and Predictions; RG-4 Explained Variation and Common Errors; RG-7 Residuals, Outliers, and Influential Points; StatCrunch: Scatterplots, Correlation, and Linear Regression",
+      "sourceFile": "intro_stats_health_spending_and_life_expectancy.csv"
+    }
+  ]
+}

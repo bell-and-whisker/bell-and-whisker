@@ -1,0 +1,10 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+coverage/
+.vite/
+*.zip
+202401-capitalbikeshare-tripdata.csv
