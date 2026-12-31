@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction to Statistics — Interactive Simulations</title>
+<style>
+:root{--navy:#1F4E79;--teal:#00695C;--amber:#9A5B00;--crimson:#B71C1C;--slate:#263238;--line:#5B6B73;--bg:#F4F7FA;--card:#fff;--soft:#E8EEF4}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--slate);background:var(--bg);line-height:1.5;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:.6rem 1rem;z-index:20;font-weight:700;border:2px solid var(--navy)}
+.skip:focus{left:.5rem;top:.5rem}
+header.site{background:var(--navy);color:#fff;padding:1rem 1.25rem 1.15rem}
+header.site h1{margin:.15rem 0 .3rem;font-size:1.65rem;line-height:1.25}
+header.site p{margin:.2rem 0}
+.eyebrow{font-weight:700;letter-spacing:.02em;color:#E3EEF8}
+main{max-width:1180px;margin:0 auto;padding:.6rem 1rem 1.2rem}
+section.card{background:var(--card);border:1px solid #B8C4CC;border-radius:10px;padding:.95rem 1.15rem 1.15rem;margin:1rem 0}
+h2{color:var(--navy);margin:.15rem 0 .6rem;font-size:1.3rem}
+h3{color:var(--teal);margin:.4rem 0 .3rem;font-size:1.05rem}
+p{margin:.35rem 0}
+:focus-visible{outline:3px solid #9A5B00;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+header.site :focus-visible{outline-color:#FFD180;box-shadow:0 0 0 3px #1F4E79}
+.simgrid{list-style:none;padding:0;margin:.6rem 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:.8rem}
+.simgrid li{border:2px solid #C5D0D6;border-radius:10px;padding:.75rem .9rem;background:#FAFBFD;display:flex;flex-direction:column;justify-content:space-between}
+.simgrid li a{color:var(--navy);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.simgrid li a:hover{color:var(--teal)}
+.topic-tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--teal);background:#E8F6F3;border:1px solid var(--teal);border-radius:999px;padding:.1rem .5rem;margin-bottom:.3rem;align-self:flex-start}
+.tablewrap{overflow-x:auto;margin:.5rem 0;max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}
+caption{text-align:left;font-weight:700;color:var(--navy);margin-bottom:.35rem}
+th,td{border:1px solid var(--line);padding:.35rem .55rem;text-align:left;vertical-align:top}
+thead th{background:var(--navy);color:#fff}
+tbody th{background:var(--soft);color:var(--slate)}
+tbody th a{color:var(--navy);font-weight:700}
+tbody tr:nth-child(even) td{background:#F6F8FA}
+footer.site{text-align:center;padding:.85rem;border-top:2px solid var(--navy);margin-top:1rem;background:#fff;font-size:.88rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <p class="eyebrow">Introduction to Statistics</p>
+  <h1>Interactive Statistics Simulations</h1>
+  <p id="live" aria-live="polite" class="vh">Thirteen interactive simulations available.</p>
+  <p>Thirteen self-contained, zero-dependency interactive simulations for classroom exploration and self-study. Every simulation works offline with full keyboard and screen-reader support.</p>
+</header>
+
+<main id="main">
+  <section class="card" aria-labelledby="list-h">
+    <h2 id="list-h">Choose a Simulation</h2>
+    <ol class="simgrid">
+      <li>
+        <div>
+          <span class="topic-tag">Foundations &amp; Formulas</span>
+          <h3><a href="07-formula-balance-scale.html">Formula Balance Scale</a></h3>
+          <p>Solve core statistics formulas step by step on a physical balance scale and see why every legal algebra step must keep both pans equal.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Types of Data</span>
+          <h3><a href="08-variable-sorter-question-builder.html">Variable Sorter and Question Builder</a></h3>
+          <p>Classify campus survey variables as Categorical or Quantitative, see which statistical summaries are valid, and identify observational units.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Sampling &amp; Sampling Distributions</span>
+          <h3><a href="02-population-grid-sampling.html">Population Grid: Random Sampling from 100 Members</a></h3>
+          <p>Draw random samples from a 10 × 10 population grid and watch the running average of sample statistics converge toward the true population value.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Summarizing &amp; Graphing Data</span>
+          <h3><a href="09-graph-builder-bin-width.html">Graph Builder and Bin-Width Studio</a></h3>
+          <p>Match graph types to variable types, adjust histogram bin widths live to reveal hidden clusters, and test how truncated axes mislead.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Descriptive Statistics</span>
+          <h3><a href="10-mean-median-balance-point.html">Mean, Median, and the Balance Point</a></h3>
+          <p>Drag or nudge data blocks on a seesaw number line to see why the mean is the physical balance point while the median resists outliers.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Probability</span>
+          <h3><a href="01-law-of-large-numbers.html">Law of Large Numbers</a></h3>
+          <p>Flip a fair coin, a biased coin, or roll a die, watch the running proportion settle toward the true probability, and test streak memory.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Probability Distributions</span>
+          <h3><a href="11-distribution-builder-expected-value.html">Distribution Builder: Expected Value as a Balance Point</a></h3>
+          <p>Build a discrete probability distribution, check that probabilities sum to 1, locate the expected value fulcrum, and run 1,000 simulated draws.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Central Limit Theorem</span>
+          <h3><a href="03-central-limit-theorem.html">Central Limit Theorem and Sampling Distributions</a></h3>
+          <p>Draw samples from skewed, uniform, or bimodal populations and watch the sampling distribution of x̄ become normal as sample size grows.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Correlation &amp; Regression</span>
+          <h3><a href="06-correlation-and-outliers.html">Regression Studio: Residuals, Leverage, and R²</a></h3>
+          <p>Place and drag points, inspect squared residuals minimized by least squares, compare vertical outliers with high-leverage points, and explore curved patterns.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Confidence Intervals</span>
+          <h3><a href="04-confidence-intervals.html">Confidence Interval Capture Rate</a></h3>
+          <p>Build many confidence intervals and observe what proportion capture the true population parameter in the long run.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Hypothesis Testing</span>
+          <h3><a href="05-randomization-hypothesis-test.html">Hypothesis Testing with a Randomization Test</a></h3>
+          <p>Simulate real experiments under the null hypothesis to build a randomization distribution and estimate a P-value.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">Chi-Square Tests</span>
+          <h3><a href="12-chi-square-mosaic-contributions.html">Two-Way Table Mosaic and Cell Contributions</a></h3>
+          <p>Edit observed counts, inspect expected-count outlines on a mosaic plot, rank cell contributions to χ², and shuffle 1,000 times for a P-value.</p>
+        </div>
+      </li>
+      <li>
+        <div>
+          <span class="topic-tag">One-Way ANOVA</span>
+          <h3><a href="13-anova-between-within-variation.html">Between vs. Within Variation Explorer</a></h3>
+          <p>Shift three group means apart and change within-group spread to see how F = MSG / MSE responds, then shuffle 1,000 times for a P-value.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="over-h">
+    <h2 id="over-h">Overview</h2>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Simulations, topics, and classroom questions table">
+      <table>
+        <caption>All 13 simulations, topics, and main classroom questions</caption>
+        <thead><tr><th scope="col">Simulation</th><th scope="col">Topic</th><th scope="col">Main classroom question</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="07-formula-balance-scale.html">Formula Balance Scale</a></th><td>Foundations &amp; Formulas</td><td>How do legal algebra steps keep a statistics formula balanced while isolating an unknown?</td></tr>
+          <tr><th scope="row"><a href="08-variable-sorter-question-builder.html">Variable Sorter &amp; Question Builder</a></th><td>Types of Data</td><td>How does variable type decide which summaries and graphs make sense?</td></tr>
+          <tr><th scope="row"><a href="02-population-grid-sampling.html">Population Grid Sampling</a></th><td>Sampling &amp; Sampling Distributions</td><td>What happens when we repeatedly draw random samples from a finite population?</td></tr>
+          <tr><th scope="row"><a href="09-graph-builder-bin-width.html">Graph Builder &amp; Bin-Width Studio</a></th><td>Summarizing &amp; Graphing Data</td><td>How do graph choice, bin width, and axis baselines change the story a graph tells?</td></tr>
+          <tr><th scope="row"><a href="10-mean-median-balance-point.html">Mean, Median &amp; Balance Point</a></th><td>Descriptive Statistics</td><td>Why does an outlier pull the mean much more than the median?</td></tr>
+          <tr><th scope="row"><a href="01-law-of-large-numbers.html">Law of Large Numbers</a></th><td>Probability</td><td>How does the running proportion behave as the number of trials grows?</td></tr>
+          <tr><th scope="row"><a href="11-distribution-builder-expected-value.html">Distribution Builder &amp; Expected Value</a></th><td>Probability Distributions</td><td>Why is expected value the balance point of a discrete probability distribution?</td></tr>
+          <tr><th scope="row"><a href="03-central-limit-theorem.html">Central Limit Theorem</a></th><td>Central Limit Theorem</td><td>What does the sampling distribution of sample means look like as n grows?</td></tr>
+          <tr><th scope="row"><a href="06-correlation-and-outliers.html">Regression Studio</a></th><td>Correlation &amp; Regression</td><td>Which unusual points actually pull the least-squares line, and when does r mislead?</td></tr>
+          <tr><th scope="row"><a href="04-confidence-intervals.html">Confidence Interval Capture Rate</a></th><td>Confidence Intervals</td><td>What does “95% confident” mean in repeated sampling?</td></tr>
+          <tr><th scope="row"><a href="05-randomization-hypothesis-test.html">Randomization Hypothesis Test</a></th><td>Hypothesis Testing</td><td>How unusual is our observed result if the null hypothesis is true?</td></tr>
+          <tr><th scope="row"><a href="12-chi-square-mosaic-contributions.html">Two-Way Table Mosaic &amp; χ²</a></th><td>Chi-Square Tests</td><td>Which cells contribute most to the chi-square statistic?</td></tr>
+          <tr><th scope="row"><a href="13-anova-between-within-variation.html">Between vs. Within Variation (ANOVA)</a></th><td>One-Way ANOVA</td><td>How do group separation and within-group spread jointly determine the F ratio?</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="site"><p>© 2027 Christopher A. Frederick. Licensed under CC BY 4.0. Introduction to Statistics Interactive Simulations.</p></footer>
+</body>
+</html>

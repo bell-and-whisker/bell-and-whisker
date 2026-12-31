@@ -27,7 +27,12 @@ import { validateDefinition, type SurveyDefinition } from "./survey/survey";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { ModalDialog } from "./ui/ModalDialog";
 import { InferenceDialog, InferenceResult, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
+import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
+import { SimulateHub } from "./ui/SimulateHub";
 import { SurveyPanel } from "./ui/SurveyPanel";
+import { TransformPanel } from "./ui/TransformPanel";
+import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "./charts/MoreCharts";
+import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace } from "./workspace/persist";
 
@@ -51,6 +56,9 @@ type ResultKind =
   | "scatter"
   | "regression"
   | "contingency"
+  | "stem"
+  | "timeseries"
+  | "qq"
   | "notice";
 
 interface ResultState {
@@ -62,6 +70,9 @@ interface ResultState {
   message?: string;
   binStart?: number;
   binWidth?: number;
+  group?: string;
+  percent?: "count" | "row" | "col" | "total";
+  stacked?: boolean;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -85,6 +96,10 @@ export function App() {
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
   const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
   const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
+  const [probProc, setProbProc] = useState<ProbProc | null>(null);
+  const [hubOpen, setHubOpen] = useState(false);
+  const [transformOpen, setTransformOpen] = useState(false);
+  const [present, setPresent] = useState(() => readUrlState().present === true);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -183,6 +198,11 @@ export function App() {
   }, [columns, rows, datasetName]);
 
   useEffect(() => {
+    document.body.classList.toggle("present", present);
+    return () => document.body.classList.remove("present");
+  }, [present]);
+
+  useEffect(() => {
     const onUpdate = () => setUpdateReady(true);
     window.addEventListener("bw-update", onUpdate);
     return () => window.removeEventListener("bw-update", onUpdate);
@@ -225,10 +245,12 @@ export function App() {
   function openProc(proc: string, cols = columns, x?: string, y?: string, dataRows = rows) {
     setSurveyOpen(false);
     setInferenceCard(null);
+    setProbProc(null);
+    setHubOpen(false);
     const numeric = cols.filter((c) => collectNumeric(columnCells(c, cols, dataRows)).n > 0);
     const first = numeric[0] ?? cols[0];
     const second = numeric[1] ?? cols[1] ?? first;
-    if (proc === "summary" || proc === "histogram" || proc === "boxplot" || proc === "dotplot" || proc === "frequency" || proc === "bar" || proc === "pie") {
+    if (proc === "summary" || proc === "histogram" || proc === "boxplot" || proc === "dotplot" || proc === "frequency" || proc === "bar" || proc === "pie" || proc === "stem" || proc === "qq" || proc === "timeseries") {
       setResult({ kind: proc, title: procTitle(proc), column: x && cols.includes(x) ? x : first });
       setMobileTab("results");
     } else if (proc === "scatter" || proc === "regression") {
@@ -264,6 +286,29 @@ export function App() {
       });
       setMobileTab("results");
       announce(`${item.label} is scheduled for the next sprint.`);
+      return;
+    }
+    if (item.proc && ["normal", "t", "chisq", "f", "binomial", "custom"].includes(item.proc)) {
+      setSurveyOpen(false);
+      setInferenceCard(null);
+      setHubOpen(false);
+      setProbProc(item.proc as ProbProc);
+      setResult({ kind: "notice", title: item.label, message: item.label });
+      setMobileTab("results");
+      announce(`${item.label} calculator is open.`);
+      return;
+    }
+    if (item.proc === "hub") {
+      setSurveyOpen(false);
+      setProbProc(null);
+      setHubOpen(true);
+      setResult({ kind: "notice", title: "Simulations Hub", message: "Hub" });
+      setMobileTab("results");
+      announce("Simulations hub is open.");
+      return;
+    }
+    if (item.proc === "transform") {
+      setTransformOpen(true);
       return;
     }
     if (item.proc && ["one-prop", "two-prop", "one-mean", "two-means", "paired", "gof", "independence", "anova"].includes(item.proc)) {
@@ -406,6 +451,9 @@ export function App() {
           <div>
             <h1>Bell and Whisker <span className="badge">ui-v1</span></h1>
             <p className="eyebrow">Introduction to Statistics · STAT C1000</p>
+        <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
+          {present ? "Exit presentation mode" : "Presentation mode"}
+        </button>
           </div>
         </div>
         <nav className="menu-bar" aria-label="Main task menus">
@@ -570,12 +618,14 @@ export function App() {
           {!result && (
             <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
           )}
-          {inferenceCard && !surveyOpen && <InferenceResult card={inferenceCard} />}
+          {probProc && !surveyOpen && <ProbabilityPanel proc={probProc} />}
+          {hubOpen && !surveyOpen && <SimulateHub />}
+          {inferenceCard && !surveyOpen && !probProc && !hubOpen && <InferenceResult card={inferenceCard} />}
           {surveyOpen && (
             <SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
-          {!surveyOpen && !inferenceCard && result?.kind === "notice" && <p className="note">{result.message}</p>}
-          {!surveyOpen && !inferenceCard && result && result.kind !== "notice" && (
+          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result?.kind === "notice" && <p className="note">{result.message}</p>}
+          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result && result.kind !== "notice" && (
             <ResultView
               result={result}
               columns={columns}
@@ -645,6 +695,22 @@ export function App() {
         </ModalDialog>
       )}
 
+      {transformOpen && (
+        <TransformPanel
+          columns={columns}
+          rows={rows}
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => { setTransformOpen(false); restoreFocus(); }}
+          onApply={(nextCols, nextRows, message) => {
+            setColumns(nextCols);
+            setRows(nextRows);
+            setTransformOpen(false);
+            announce(message);
+            restoreFocus();
+          }}
+        />
+      )}
+
       {inferenceProc && (
         <InferenceDialog
           proc={inferenceProc}
@@ -696,6 +762,9 @@ function procTitle(proc: string): string {
     dotplot: "Dotplot",
     bar: "Bar Chart",
     pie: "Pie Chart",
+    stem: "Stem-and-Leaf",
+    timeseries: "Time-Series Plot",
+    qq: "Normal Probability Plot",
     scatter: "Scatterplot",
     regression: "Correlation & Linear Fit",
     contingency: "Contingency Table",
@@ -712,11 +781,13 @@ function ProcedureDialog(props: {
   onCompute: (result: ResultState) => void;
 }) {
   const proc = props.item.proc ?? "";
-  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency";
+  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency" || proc === "bar";
   const choices = proc === "frequency" || proc === "bar" || proc === "pie" || proc === "contingency" ? props.columns : props.numericColumns;
   const [column, setColumn] = useState(choices[0] ?? props.columns[0] ?? "");
   const [x, setX] = useState(choices[0] ?? "");
   const [y, setY] = useState(choices[1] ?? choices[0] ?? "");
+  const [group, setGroup] = useState("");
+  const [stacked, setStacked] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -725,13 +796,13 @@ function ProcedureDialog(props: {
       {needsTwo ? (
         <>
           <div className="field">
-            <label htmlFor="x-col">{proc === "contingency" ? "Row variable" : "X variable"}</label>
+            <label htmlFor="x-col">{proc === "contingency" || proc === "bar" ? "Row variable" : "X variable"}</label>
             <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
               {choices.map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="y-col">{proc === "contingency" ? "Column variable" : "Y variable"}</label>
+            <label htmlFor="y-col">{proc === "contingency" || proc === "bar" ? "Column variable" : "Y variable"}</label>
             <select id="y-col" value={y} onChange={(e) => setY(e.target.value)}>
               {choices.map((c) => <option key={c}>{c}</option>)}
             </select>
@@ -742,6 +813,27 @@ function ProcedureDialog(props: {
           <label htmlFor="one-col">Column</label>
           <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
             {choices.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+      {(proc === "summary" || proc === "boxplot") && (
+        <div className="field">
+          <label htmlFor="group-col">Group by (optional)</label>
+          <select id="group-col" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">No grouping</option>
+            {props.columns.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+      {proc === "bar" && (
+        <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> Stacked bars</label>
+      )}
+      {proc === "timeseries" && (
+        <div className="field">
+          <label htmlFor="time-col">Time or index column (optional)</label>
+          <select id="time-col" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">Row index</option>
+            {props.columns.map((c) => <option key={c}>{c}</option>)}
           </select>
         </div>
       )}
@@ -761,9 +853,11 @@ function ProcedureDialog(props: {
             props.onCompute({
               kind: proc as ResultKind,
               title: props.item.label,
-              column,
+              column: proc === "bar" ? x : column,
               x,
-              y,
+              y: proc === "bar" ? y : y,
+              group: group || undefined,
+              stacked,
             });
           }}
         >
@@ -787,6 +881,18 @@ function ResultView(props: {
     const i = columns.indexOf(name ?? "");
     return i < 0 ? [] : rows.map((r) => r[i] ?? "");
   };
+
+  if (result.kind === "summary" && result.column && result.group) {
+    const grouped = groupedSummary(cells(result.column), cells(result.group));
+    return (
+      <OutputTable
+        caption={`Summary measures for ${result.column} by ${result.group}`}
+        columns={["Group", "n", "Mean", "SD", "Median", "Q1", "Q3"]}
+        rows={grouped.groups.map((g) => [g.group, g.summary.n, formatNumber(g.summary.mean), formatNumber(g.summary.sd), formatNumber(g.summary.median), formatNumber(g.summary.q1), formatNumber(g.summary.q3)])}
+        note={`Missing or incomplete rows = ${grouped.missing}.`}
+      />
+    );
+  }
 
   if (result.kind === "summary" && result.column) {
     const sample = collectNumeric(cells(result.column));
@@ -849,12 +955,39 @@ function ResultView(props: {
       />
     );
   }
+  if (result.kind === "boxplot" && result.column && result.group) {
+    return <GroupedBoxplotChart column={result.column} groups={groupedValues(cells(result.column), cells(result.group))} />;
+  }
   if (result.kind === "boxplot" && result.column) {
     return <BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} />;
+  }
+  if (result.kind === "stem" && result.column) {
+    const stem = stemAndLeaf(collectNumeric(cells(result.column)).values);
+    return (
+      <>
+        <p className="meta-line">{stem.note}</p>
+        <OutputTable caption={`Stem-and-leaf for ${result.column}`} columns={["Stem", "Leaves", "Count"]} rows={stem.rows.map((r) => [r.stem, r.leaves, r.count])} />
+      </>
+    );
+  }
+  if (result.kind === "qq" && result.column) {
+    return <QQChart column={result.column} points={normalQQ(collectNumeric(cells(result.column)).values)} />;
+  }
+  if (result.kind === "timeseries" && result.column) {
+    const sample = collectNumeric(cells(result.column));
+    const xs = result.group
+      ? collectNumeric(cells(result.group)).values
+      : sample.values.map((_, i) => i + 1);
+    const n = Math.min(sample.values.length, xs.length);
+    return <TimeSeriesChart column={result.column} values={sample.values.slice(0, n)} xs={xs.slice(0, n)} xLabel={result.group ?? "Index"} />;
   }
   if (result.kind === "dotplot" && result.column) {
     const sample = collectNumeric(cells(result.column));
     return <DotplotChart column={result.column} values={sample.values} />;
+  }
+  if (result.kind === "bar" && result.x && result.y) {
+    const table = twoWayCounts(cells(result.x), cells(result.y));
+    return <GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} />;
   }
   if ((result.kind === "bar" || result.kind === "pie") && result.column) {
     const f = frequencyTable(cells(result.column));
@@ -890,16 +1023,35 @@ function ResultView(props: {
   }
   if (result.kind === "contingency" && result.x && result.y) {
     const t = contingencyTable(cells(result.x), cells(result.y));
+    const mode = result.percent ?? "count";
+    const cell = (i: number, j: number) => {
+      const count = t.counts[i][j];
+      if (mode === "row") return t.rowTotals[i] ? `${((count / t.rowTotals[i]) * 100).toFixed(1)}%` : "—";
+      if (mode === "col") return t.colTotals[j] ? `${((count / t.colTotals[j]) * 100).toFixed(1)}%` : "—";
+      if (mode === "total") return t.total ? `${((count / t.total) * 100).toFixed(1)}%` : "—";
+      return count;
+    };
     return (
-      <OutputTable
-        caption={`Contingency table: ${result.x} by ${result.y}`}
-        columns={[result.x, ...t.colLabels, "Total"]}
-        rows={[
-          ...t.rowLabels.map((lab, i) => [lab, ...t.counts[i], t.rowTotals[i]]),
-          ["Total", ...t.colTotals, t.total],
-        ]}
-        note={`n = ${t.total}, missing pairs = ${t.missing}.`}
-      />
+      <>
+        <div className="field">
+          <label htmlFor="pct-mode">Show</label>
+          <select id="pct-mode" value={mode} onChange={(e) => props.onChange({ ...result, percent: e.target.value as ResultState["percent"] })}>
+            <option value="count">Counts</option>
+            <option value="row">Row percents</option>
+            <option value="col">Column percents</option>
+            <option value="total">Total percents</option>
+          </select>
+        </div>
+        <OutputTable
+          caption={`Contingency table: ${result.x} by ${result.y}`}
+          columns={[result.x, ...t.colLabels, "Total"]}
+          rows={[
+            ...t.rowLabels.map((lab, i) => [lab, ...t.colLabels.map((_, j) => cell(i, j)), mode === "count" ? t.rowTotals[i] : ""]),
+            ["Total", ...t.colTotals, t.total],
+          ]}
+          note={`n = ${t.total}, missing pairs = ${t.missing}. Expected counts and chi-square contributions are available from Inference > Chi-Square Independence.`}
+        />
+      </>
     );
   }
   return <p>Choose a column to continue.</p>;

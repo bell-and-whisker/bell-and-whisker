@@ -1,0 +1,195 @@
+import { useMemo, useState } from "react";
+import { DistributionChart } from "../charts/MoreCharts";
+import { dchisq, dfF, dnorm, dt } from "../stats/distributions";
+import {
+  binomialArea,
+  binomialMasses,
+  chiSquareArea,
+  discreteArea,
+  fArea,
+  inverseBinomial,
+  inverseChiSquare,
+  inverseF,
+  inverseNormal,
+  inverseT,
+  normalArea,
+  tArea,
+  type AreaKind,
+} from "../stats/probability-calc";
+import { formatNumber } from "../stats/format";
+
+export type ProbProc = "normal" | "t" | "chisq" | "f" | "binomial" | "custom";
+
+const TITLES: Record<ProbProc, string> = {
+  normal: "Normal Distribution",
+  t: "t Distribution",
+  chisq: "Chi-Square Distribution",
+  f: "F Distribution",
+  binomial: "Binomial Distribution",
+  custom: "Custom Discrete Distribution",
+};
+
+export function ProbabilityPanel({ proc }: { proc: ProbProc }) {
+  const [mean, setMean] = useState("0");
+  const [sd, setSd] = useState("1");
+  const [df, setDf] = useState("10");
+  const [df2, setDf2] = useState("20");
+  const [n, setN] = useState("10");
+  const [p, setP] = useState("0.5");
+  const [kind, setKind] = useState<AreaKind>("left");
+  const [a, setA] = useState(proc === "binomial" ? "5" : "1");
+  const [b, setB] = useState("2");
+  const [lookup, setLookup] = useState<"area" | "inverse">("area");
+  const [tail, setTail] = useState<"left" | "right" | "two">("left");
+  const [prob, setProb] = useState("0.95");
+  const [custom, setCustom] = useState("0, 0.2; 1, 0.5; 2, 0.3");
+
+  const result = useMemo(() => {
+    try {
+      if (lookup === "inverse") {
+        const target = Number(prob);
+        if (proc === "normal") return { text: formatInverse(inverseNormal(Number(mean), Number(sd), target, tail)), probability: target };
+        if (proc === "t") return { text: formatInverse(inverseT(Number(df), target, tail)), probability: target };
+        if (proc === "chisq") return { text: `Critical value = ${formatNumber(inverseChiSquare(Number(df), target, tail === "right" ? "right" : "left").value)}`, probability: target };
+        if (proc === "f") return { text: `Critical value = ${formatNumber(inverseF(Number(df), Number(df2), target, tail === "right" ? "right" : "left").value)}`, probability: target };
+        if (proc === "binomial") return { text: `Smallest k with P(X ≤ k) ≥ ${target} is ${inverseBinomial(Number(n), Number(p), target).value}`, probability: target };
+        return { text: "Inverse lookup for a custom distribution uses the cumulative table below.", probability: target };
+      }
+      const area = computeArea();
+      return { text: `${area.description.replace(/=.*/, "")}= ${formatNumber(area.probability, 6)}`, probability: area.probability };
+    } catch (err) {
+      return { text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN };
+    }
+  }, [lookup, proc, mean, sd, df, df2, n, p, kind, a, b, tail, prob, custom]);
+
+  function computeArea() {
+    const x = Number(a);
+    const y = Number(b);
+    if (proc === "normal") return normalArea(Number(mean), Number(sd), kind, x, y);
+    if (proc === "t") return tArea(Number(df), kind, x, y);
+    if (proc === "chisq") return chiSquareArea(Number(df), kind, x, y);
+    if (proc === "f") return fArea(Number(df), Number(df2), kind, x, y);
+    if (proc === "binomial") return binomialArea(Number(n), Number(p), kind, x, y);
+    const pairs = custom.split(";").map((part) => part.split(",").map((s) => Number(s.trim())));
+    return discreteArea(pairs.map((r) => r[0]), pairs.map((r) => r[1]), kind, x, y);
+  }
+
+  const chart = useMemo(() => buildChart(), [proc, mean, sd, df, df2, n, p, kind, a, b, custom]);
+
+  function buildChart() {
+    const x = Number(a);
+    const y = Number(b);
+    const shade = (v: number) => {
+      if (kind === "left") return v <= x;
+      if (kind === "right") return v >= x;
+      const lo = Math.min(x, y);
+      const hi = Math.max(x, y);
+      return kind === "between" ? v >= lo && v <= hi : v <= lo || v >= hi;
+    };
+    if (proc === "binomial") {
+      const masses = binomialMasses(Number(n) || 0, Number(p));
+      return { xs: masses.map((m) => m.k), ys: masses.map((m) => m.p), shade, discrete: true };
+    }
+    if (proc === "custom") {
+      const pairs = custom.split(";").map((part) => part.split(",").map((s) => Number(s.trim()))).filter((r) => r.length >= 2);
+      return { xs: pairs.map((r) => r[0]), ys: pairs.map((r) => r[1]), shade, discrete: true };
+    }
+    const lo = proc === "normal" ? Number(mean) - 4 * Number(sd) : 0;
+    const hi = proc === "normal" ? Number(mean) + 4 * Number(sd) : proc === "t" ? 5 : proc === "chisq" ? Math.max(10, Number(df) * 3) : 6;
+    const xs = Array.from({ length: 80 }, (_, i) => lo + ((hi - lo) * i) / 79);
+    const ys = xs.map((v) => {
+      if (proc === "normal") return dnorm(v, Number(mean), Number(sd));
+      if (proc === "t") return dt(v, Number(df));
+      if (proc === "chisq") return dchisq(v, Number(df));
+      return dfF(v, Number(df), Number(df2));
+    });
+    return { xs, ys, shade, discrete: false };
+  }
+
+  return (
+    <div>
+      <h3>{TITLES[proc]}</h3>
+      {proc === "normal" && (
+        <>
+          <Field id="p-mean" label="Mean" value={mean} onChange={setMean} />
+          <Field id="p-sd" label="Standard deviation" value={sd} onChange={setSd} />
+        </>
+      )}
+      {(proc === "t" || proc === "chisq" || proc === "f") && <Field id="p-df" label={proc === "f" ? "Numerator df" : "Degrees of freedom"} value={df} onChange={setDf} />}
+      {proc === "f" && <Field id="p-df2" label="Denominator df" value={df2} onChange={setDf2} />}
+      {proc === "binomial" && (
+        <>
+          <Field id="p-n" label="Number of trials" value={n} onChange={setN} />
+          <Field id="p-p" label="Success probability" value={p} onChange={setP} />
+        </>
+      )}
+      {proc === "custom" && (
+        <div className="field">
+          <label htmlFor="p-custom">Values and probabilities, as value, probability pairs separated by semicolons</label>
+          <input id="p-custom" value={custom} onChange={(e) => setCustom(e.target.value)} />
+        </div>
+      )}
+      <div className="field">
+        <label htmlFor="p-lookup">Lookup</label>
+        <select id="p-lookup" value={lookup} onChange={(e) => setLookup(e.target.value as "area" | "inverse")}>
+          <option value="area">Area from a value</option>
+          <option value="inverse">Value from an area</option>
+        </select>
+      </div>
+      {lookup === "area" ? (
+        <>
+          <div className="field">
+            <label htmlFor="p-kind">Area</label>
+            <select id="p-kind" value={kind} onChange={(e) => setKind(e.target.value as AreaKind)}>
+              <option value="left">Left: X ≤ a</option>
+              <option value="right">Right: X ≥ a</option>
+              <option value="between">Between a and b</option>
+              <option value="outside">Two-tailed: outside a and b</option>
+            </select>
+          </div>
+          <Field id="p-a" label="a" value={a} onChange={setA} />
+          {(kind === "between" || kind === "outside") && <Field id="p-b" label="b" value={b} onChange={setB} />}
+        </>
+      ) : (
+        <>
+          <div className="field">
+            <label htmlFor="p-tail">Tail</label>
+            <select id="p-tail" value={tail} onChange={(e) => setTail(e.target.value as "left" | "right" | "two")}>
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              {(proc === "normal" || proc === "t") && <option value="two">Two-tailed</option>}
+            </select>
+          </div>
+          <Field id="p-prob" label="Probability" value={prob} onChange={setProb} />
+        </>
+      )}
+      <p className="note" aria-live="polite">{result.text}</p>
+      {chart.xs.length > 1 && (
+        <DistributionChart
+          title={TITLES[proc]}
+          desc={`${TITLES[proc]}. ${result.text}`}
+          xs={chart.xs}
+          ys={chart.ys}
+          shade={chart.shade}
+          discrete={chart.discrete}
+        />
+      )}
+    </div>
+  );
+}
+
+function Field(props: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="field">
+      <label htmlFor={props.id}>{props.label}</label>
+      <input id={props.id} value={props.value} onChange={(e) => props.onChange(e.target.value)} />
+    </div>
+  );
+}
+
+function formatInverse(value: { value: number; low?: number; high?: number }): string {
+  if (value.low !== undefined && value.high !== undefined) {
+    return `Two-tailed bounds: ${formatNumber(value.low)} and ${formatNumber(value.high)}`;
+  }
+  return `Critical value = ${formatNumber(value.value)}`;
+}

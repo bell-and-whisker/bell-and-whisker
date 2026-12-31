@@ -270,6 +270,12 @@ footer.site {
   .app-header, .layout-a, .card { padding-left: 0.4rem; padding-right: 0.4rem; }
   .menu-bar button { padding: 0.25rem 0.4rem; font-size: 0.85rem; }
 }
+body.present { font-size: 120%; background: #fff; color: #000; }
+body.present .app-header { background: #000; }
+body.present .card, body.present .live, body.present footer.site { border-color: #000; }
+body.present .menu-bar button { background: #000; color: #fff; border-color: #fff; }
+body.present a { color: #003366; }
+.dataset-list a { color: var(--navy); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
