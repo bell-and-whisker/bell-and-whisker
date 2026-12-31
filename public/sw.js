@@ -1,8 +1,17 @@
-const CACHE = "bell-and-whisker-v0.2.1";
+const CACHE = "bell-and-whisker-v0.2.2";
+
+function scoped(path) {
+  return new URL(path, self.registration.scope).href;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(["./", "./index.html", "./manifest.webmanifest", "./icon.svg"])),
+    caches.open(CACHE).then((cache) => cache.addAll([
+      scoped("./"),
+      scoped("./index.html"),
+      scoped("./manifest.webmanifest"),
+      scoped("./icon.svg"),
+    ])),
   );
   self.skipWaiting();
 });
@@ -24,6 +33,6 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => undefined);
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html"))),
+      .catch(() => caches.match(req).then((hit) => hit || caches.match(scoped("./index.html")))),
   );
 });

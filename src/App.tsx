@@ -35,6 +35,7 @@ import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "
 import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace } from "./workspace/persist";
+import { assetUrl } from "./base-url";
 
 interface ManifestEntry {
   slug: string;
@@ -118,7 +119,7 @@ export function App() {
   };
 
   useEffect(() => {
-    fetch("./datasets/manifest.json")
+    fetch(assetUrl("datasets/manifest.json"))
       .then((r) => r.json())
       .then((m: { datasets: ManifestEntry[] }) => setManifest(m.datasets))
       .catch(() => announce("Course dataset list could not be loaded."));
@@ -127,7 +128,7 @@ export function App() {
   useEffect(() => {
     const surveySlug = new URLSearchParams(window.location.search).get("survey");
     if (surveySlug) {
-      void fetch(`./surveys/${encodeURIComponent(surveySlug)}.bw-survey.json`)
+      void fetch(assetUrl(`surveys/${encodeURIComponent(surveySlug)}.bw-survey.json`))
         .then((r) => {
           if (!r.ok) throw new Error("missing");
           return r.json();
@@ -224,7 +225,7 @@ export function App() {
     }
     const t0 = performance.now();
     try {
-      const res = await fetch(`./datasets/${entry.file}`);
+      const res = await fetch(assetUrl(`datasets/${entry.file}`));
       if (!res.ok) throw new Error(`Could not read ${entry.file}`);
       const text = await res.text();
       const table = tableFromText(text, { header: true });

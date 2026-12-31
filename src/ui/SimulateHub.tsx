@@ -1,3 +1,5 @@
+import { assetUrl } from "../base-url";
+
 const SIMS = [
   { file: "07-formula-balance-scale.html", title: "Formula Balance Scale", topic: "Foundations" },
   { file: "08-variable-sorter-question-builder.html", title: "Variable Sorter and Question Builder", topic: "Types of data" },
@@ -21,12 +23,12 @@ export function SimulateHub() {
       <ul className="dataset-list">
         {SIMS.map((sim) => (
           <li key={sim.file}>
-            <a href={`./simulations/${sim.file}`}>{sim.title}</a>
+            <a href={assetUrl(`simulations/${sim.file}`)}>{sim.title}</a>
             <span className="meta-line"> {sim.topic}</span>
           </li>
         ))}
       </ul>
-      <p><a href="./simulations/index.html">Open the simulations index</a></p>
+      <p><a href={assetUrl("simulations/index.html")}>Open the simulations index</a></p>
     </div>
   );
 }
