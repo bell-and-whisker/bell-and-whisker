@@ -1,0 +1,760 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BarChart,
+  BoxplotChart,
+  DotplotChart,
+  HistogramChart,
+  PieChart,
+  ScatterChart,
+} from "./charts/Charts";
+import { tableFromText, tableToCsv, tableToTsv, CsvError } from "./data/csv";
+import { parseInlineData, readUrlState } from "./data/url";
+import { DataGrid } from "./grid/DataGrid";
+import {
+  boxplotStats,
+  collectNumeric,
+  collectPairs,
+  contingencyTable,
+  formatNumber,
+  formatPValue,
+  frequencyTable,
+  histogramBins,
+  niceHistogramDefaults,
+  linearFit,
+  summaryMeasures,
+} from "./stats";
+import { MENUS, type MenuItem } from "./ui/menus";
+
+interface ManifestEntry {
+  slug: string;
+  name: string;
+  file: string;
+  rows: number;
+  columns: string[];
+  aliases?: string[];
+}
+
+type ResultKind =
+  | "summary"
+  | "frequency"
+  | "histogram"
+  | "boxplot"
+  | "dotplot"
+  | "bar"
+  | "pie"
+  | "scatter"
+  | "regression"
+  | "contingency"
+  | "notice";
+
+interface ResultState {
+  kind: ResultKind;
+  title: string;
+  column?: string;
+  x?: string;
+  y?: string;
+  message?: string;
+  binStart?: number;
+  binWidth?: number;
+}
+
+const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
+const EMPTY_ROWS = Array.from({ length: 12 }, () => ["", "", ""]);
+
+export function App() {
+  const [columns, setColumns] = useState<string[]>(EMPTY_COLS);
+  const [rows, setRows] = useState<string[][]>(EMPTY_ROWS);
+  const [datasetName, setDatasetName] = useState("Untitled workspace");
+  const [datasetSlug, setDatasetSlug] = useState<string | undefined>();
+  const [manifest, setManifest] = useState<ManifestEntry[]>([]);
+  const [status, setStatus] = useState("Ready. Open a course dataset or import a CSV.");
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<MenuItem | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [result, setResult] = useState<ResultState | null>(null);
+  const [mobileTab, setMobileTab] = useState<"data" | "analyze" | "results">("data");
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const loadStarted = useRef(performance.now());
+
+  const announce = (message: string) => setStatus(message);
+
+  useEffect(() => {
+    fetch("./datasets/manifest.json")
+      .then((r) => r.json())
+      .then((m: { datasets: ManifestEntry[] }) => setManifest(m.datasets))
+      .catch(() => announce("Course dataset list could not be loaded."));
+  }, []);
+
+  useEffect(() => {
+    const state = readUrlState();
+    const inline = parseInlineData(state);
+    if (inline) {
+      setColumns(inline.columns);
+      setRows(inline.rows);
+      setDatasetName("Inline data");
+      announce(`Loaded inline data: ${inline.rows.length} rows, ${inline.columns.length} columns.`);
+      if (state.proc) openProc(state.proc, inline.columns, state.x, state.y);
+      return;
+    }
+    if (state.dataset) {
+      void loadDataset(state.dataset, state.proc, state.x, state.y);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manifest.length]);
+
+  async function loadDataset(slug: string, proc?: string, x?: string, y?: string) {
+    const entry = manifest.find((d) => d.slug === slug || d.aliases?.includes(slug));
+    if (!entry) {
+      if (manifest.length === 0) return;
+      setLoadError(`No course dataset is named “${slug}”.`);
+      announce(`No course dataset is named ${slug}.`);
+      return;
+    }
+    const t0 = performance.now();
+    try {
+      const res = await fetch(`./datasets/${entry.file}`);
+      if (!res.ok) throw new Error(`Could not read ${entry.file}`);
+      const text = await res.text();
+      const table = tableFromText(text, { header: true });
+      setColumns(table.columns);
+      setRows(table.rows);
+      setDatasetName(entry.name);
+      setDatasetSlug(entry.slug);
+      setLoadError(null);
+      const ms = performance.now() - t0;
+      announce(`Loaded ${entry.name}: ${table.rows.length} rows, ${table.columns.length} columns.`);
+      (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = {
+        loadMs: ms,
+        rows: table.rows.length,
+        startedAt: loadStarted.current,
+      };
+      if (proc) openProc(proc, table.columns, x, y, table.rows);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "The dataset could not be loaded.";
+      setLoadError(msg);
+      announce(msg);
+    }
+  }
+
+  function openProc(proc: string, cols = columns, x?: string, y?: string, dataRows = rows) {
+    const numeric = cols.filter((c) => collectNumeric(columnCells(c, cols, dataRows)).n > 0);
+    const first = numeric[0] ?? cols[0];
+    const second = numeric[1] ?? cols[1] ?? first;
+    if (proc === "summary" || proc === "histogram" || proc === "boxplot" || proc === "dotplot" || proc === "frequency" || proc === "bar" || proc === "pie") {
+      setResult({ kind: proc, title: procTitle(proc), column: x && cols.includes(x) ? x : first });
+      setMobileTab("results");
+    } else if (proc === "scatter" || proc === "regression") {
+      setResult({
+        kind: proc,
+        title: procTitle(proc),
+        x: x && cols.includes(x) ? x : first,
+        y: y && cols.includes(y) ? y : second,
+      });
+      setMobileTab("results");
+    } else if (proc === "contingency") {
+      setResult({ kind: "contingency", title: "Contingency Table", x: cols[0], y: cols[1] ?? cols[0] });
+      setMobileTab("results");
+    }
+  }
+
+  function columnCells(name: string, cols = columns, dataRows = rows): string[] {
+    const i = cols.indexOf(name);
+    if (i < 0) return [];
+    return dataRows.map((r) => r[i] ?? "");
+  }
+
+  function onMenuItem(item: MenuItem) {
+    setOpenMenu(null);
+    if (item.sprint2) {
+      setResult({
+        kind: "notice",
+        title: item.label,
+        message: `${item.label} is scheduled for the next sprint. The statistical engine for this procedure is already in the app and covered by reference tests.`,
+      });
+      setMobileTab("results");
+      announce(`${item.label} is scheduled for the next sprint.`);
+      return;
+    }
+    if (item.proc === "open-dataset") {
+      setPickerOpen(true);
+      return;
+    }
+    if (item.proc === "import-csv") {
+      fileRef.current?.click();
+      return;
+    }
+    if (item.proc === "export-csv") {
+      download("bell-and-whisker.csv", tableToCsv(columns, rows));
+      announce("Exported CSV.");
+      return;
+    }
+    if (item.proc === "copy-data") {
+      void navigator.clipboard.writeText(tableToTsv(columns, rows)).then(
+        () => announce("Copied the data table."),
+        () => announce("Copy failed. Select the grid and use the browser copy command."),
+      );
+      return;
+    }
+    if (item.proc === "paste-data") {
+      announce("Click a grid cell, then paste with Control+V or Command+V.");
+      return;
+    }
+    if (item.proc === "add-column") {
+      const name = `Column ${columns.length + 1}`;
+      setColumns([...columns, name]);
+      setRows(rows.map((r) => [...r, ""]));
+      announce(`Added column ${name}.`);
+      return;
+    }
+    if (item.proc === "rename-column") {
+      announce("Use Rename column above the grid.");
+      setMobileTab("data");
+      return;
+    }
+    if (item.proc === "share-link") {
+      const q = datasetSlug ? `?dataset=${encodeURIComponent(datasetSlug)}` : window.location.search;
+      const url = `${window.location.origin}${window.location.pathname}${q}`;
+      void navigator.clipboard.writeText(url).then(
+        () => announce("Copied a shareable link."),
+        () => announce(url),
+      );
+      return;
+    }
+    if (item.proc) {
+      setDialog(item);
+      setMobileTab("analyze");
+    }
+  }
+
+  async function onFile(file: File) {
+    try {
+      const text = await file.text();
+      const table = tableFromText(text, { header: "auto" });
+      setColumns(table.columns);
+      setRows(table.rows);
+      setDatasetName(file.name);
+      setDatasetSlug(undefined);
+      setLoadError(null);
+      announce(`Imported ${file.name}: ${table.rows.length} rows, ${table.columns.length} columns. Header ${table.headerDetected ? "detected" : "not detected"}.`);
+    } catch (err) {
+      const msg = err instanceof CsvError ? err.message : "The CSV could not be imported.";
+      setLoadError(msg);
+      announce(msg);
+    }
+  }
+
+  const numericColumns = useMemo(
+    () => columns.filter((c) => collectNumeric(columnCells(c)).n > 0),
+    // columnCells closes over rows
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, rows],
+  );
+
+  return (
+    <>
+      <a className="skip" href="#main">Skip to main content</a>
+      <header className="app-header">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">BW</div>
+          <div>
+            <h1>Bell and Whisker <span className="badge">ui-v1</span></h1>
+            <p className="eyebrow">Introduction to Statistics · STAT C1000</p>
+          </div>
+        </div>
+        <nav className="menu-bar" aria-label="Main task menus">
+          {MENUS.map((menu) => (
+            <div key={menu.id} className="menu-wrap">
+              <button
+                type="button"
+                ref={(el) => { menuButtonRefs.current[menu.id] = el; }}
+                aria-haspopup="true"
+                aria-expanded={openMenu === menu.id}
+                aria-controls={`menu-${menu.id}`}
+                className={openMenu === menu.id ? "current" : undefined}
+                onClick={() => setOpenMenu((cur) => (cur === menu.id ? null : menu.id))}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setOpenMenu(null);
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setOpenMenu(menu.id);
+                    requestAnimationFrame(() => {
+                      document.querySelector<HTMLButtonElement>(`#menu-${menu.id} button`)?.focus();
+                    });
+                  }
+                }}
+              >
+                {menu.label}
+              </button>
+              {openMenu === menu.id && (
+                <ul id={`menu-${menu.id}`} className="menu-list" role="menu" aria-label={menu.label}>
+                  {menu.items.map((item) => (
+                    <li key={item.id} role="none">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => onMenuItem(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            setOpenMenu(null);
+                            menuButtonRefs.current[menu.id]?.focus();
+                          }
+                        }}
+                      >
+                        {item.label}
+                        {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </nav>
+      </header>
+
+      <div className="mobile-tabs" role="tablist" aria-label="Workbench sections">
+        {(["data", "analyze", "results"] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === tab}
+            onClick={() => setMobileTab(tab)}
+          >
+            {tab === "data" ? "Data" : tab === "analyze" ? "Analyze" : "Results"}
+          </button>
+        ))}
+      </div>
+
+      <main id="main" className="layout-a">
+        <section className={`card pane-data${mobileTab === "data" ? " show" : ""}`} aria-labelledby="data-h">
+          <div className="card-head">
+            <h2 id="data-h">Dataset: {datasetName}</h2>
+            <span className="pill">{rows.length.toLocaleString()} rows × {columns.length} cols</span>
+          </div>
+          <div className="btnrow">
+            <button type="button" className="secondary" onClick={() => setPickerOpen(true)}>Course sets</button>
+            <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Import CSV</button>
+            <button
+              type="button"
+              onClick={() => {
+                const col = numericColumns[0];
+                if (!col) {
+                  announce("Load a numeric column before computing a summary.");
+                  return;
+                }
+                const t0 = performance.now();
+                const sample = collectNumeric(columnCells(col));
+                summaryMeasures(sample);
+                histogramBins(sample.values);
+                const ms = performance.now() - t0;
+                const perf = (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf ?? {};
+                perf.summaryHistMs = ms;
+                (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
+                setResult({ kind: "summary", title: "Summary Measures", column: col });
+                setMobileTab("results");
+                announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
+              }}
+            >
+              Quick summary
+            </button>
+          </div>
+          <input
+            ref={fileRef}
+            className="vh"
+            type="file"
+            accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
+            aria-label="Import CSV file"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onFile(f);
+              e.target.value = "";
+            }}
+          />
+          {loadError && <p className="alert" role="alert">{loadError}</p>}
+          <DataGrid
+            columns={columns}
+            rows={rows}
+            caption={`${datasetName} data grid`}
+            onChange={(c, r) => { setColumns(c); setRows(r); }}
+            onAnnounce={announce}
+          />
+        </section>
+
+        <section className={`card pane-results${mobileTab !== "data" ? " show" : ""}`} aria-labelledby="results-h">
+          <div className="card-head">
+            <h2 id="results-h">{result?.title ?? "Analysis"}</h2>
+            {result && <span className="pill">{result.title}</span>}
+          </div>
+          {!result && (
+            <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
+          )}
+          {result?.kind === "notice" && <p className="note">{result.message}</p>}
+          {result && result.kind !== "notice" && (
+            <ResultView
+              result={result}
+              columns={columns}
+              rows={rows}
+              numericColumns={numericColumns}
+              onChange={setResult}
+            />
+          )}
+        </section>
+      </main>
+
+      <div className="live" aria-live="polite">{status}</div>
+
+      <footer className="site">
+        <p>Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.</p>
+        <p>UI ui-v1 · Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
+      </footer>
+
+      {pickerOpen && (
+        <dialog open className="modal" aria-labelledby="picker-h" onKeyDown={(e) => { if (e.key === "Escape") setPickerOpen(false); }}>
+          <h2 id="picker-h">Open Course Dataset</h2>
+          <ul className="dataset-list">
+            {manifest.filter((d) => d.slug !== "bikeshare-50k").map((d) => (
+              <li key={d.slug}>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setPickerOpen(false);
+                    void loadDataset(d.slug);
+                  }}
+                >
+                  {d.name} ({d.rows} rows)
+                </button>
+              </li>
+            ))}
+            <li>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setPickerOpen(false);
+                  void loadDataset("bikeshare-50k");
+                }}
+              >
+                Capital Bikeshare 50,000-row benchmark
+              </button>
+            </li>
+          </ul>
+          <button type="button" onClick={() => setPickerOpen(false)}>Close</button>
+        </dialog>
+      )}
+
+      {dialog && (
+        <ProcedureDialog
+          item={dialog}
+          columns={columns}
+          numericColumns={numericColumns}
+          onClose={() => setDialog(null)}
+          onCompute={(next) => {
+            setDialog(null);
+            setResult(next);
+            setMobileTab("results");
+            announce(`${next.title} computed.`);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function procTitle(proc: string): string {
+  const map: Record<string, string> = {
+    summary: "Summary Measures",
+    frequency: "Frequency Table",
+    histogram: "Histogram",
+    boxplot: "Boxplot",
+    dotplot: "Dotplot",
+    bar: "Bar Chart",
+    pie: "Pie Chart",
+    scatter: "Scatterplot",
+    regression: "Correlation & Linear Fit",
+    contingency: "Contingency Table",
+  };
+  return map[proc] ?? proc;
+}
+
+function download(name: string, text: string) {
+  const blob = new Blob([text], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function ProcedureDialog(props: {
+  item: MenuItem;
+  columns: string[];
+  numericColumns: string[];
+  onClose: () => void;
+  onCompute: (result: ResultState) => void;
+}) {
+  const proc = props.item.proc ?? "";
+  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency";
+  const choices = proc === "frequency" || proc === "bar" || proc === "pie" || proc === "contingency" ? props.columns : props.numericColumns;
+  const [column, setColumn] = useState(choices[0] ?? props.columns[0] ?? "");
+  const [x, setX] = useState(choices[0] ?? "");
+  const [y, setY] = useState(choices[1] ?? choices[0] ?? "");
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <dialog open className="modal" aria-labelledby="proc-h" onKeyDown={(e) => { if (e.key === "Escape") props.onClose(); }}>
+      <h2 id="proc-h">{props.item.label}</h2>
+      {needsTwo ? (
+        <>
+          <div className="field">
+            <label htmlFor="x-col">{proc === "contingency" ? "Row variable" : "X variable"}</label>
+            <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
+              {choices.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="y-col">{proc === "contingency" ? "Column variable" : "Y variable"}</label>
+            <select id="y-col" value={y} onChange={(e) => setY(e.target.value)}>
+              {choices.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+        </>
+      ) : (
+        <div className="field">
+          <label htmlFor="one-col">Column</label>
+          <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
+            {choices.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+      {error && <p className="alert" role="alert">{error}</p>}
+      <div className="btnrow">
+        <button
+          type="button"
+          onClick={() => {
+            if (needsTwo && (!x || !y)) {
+              setError("Choose both variables.");
+              return;
+            }
+            if (!needsTwo && !column) {
+              setError("Choose a column.");
+              return;
+            }
+            props.onCompute({
+              kind: proc as ResultKind,
+              title: props.item.label,
+              column,
+              x,
+              y,
+            });
+          }}
+        >
+          Compute
+        </button>
+        <button type="button" className="secondary" onClick={props.onClose}>Cancel</button>
+      </div>
+    </dialog>
+  );
+}
+
+function ResultView(props: {
+  result: ResultState;
+  columns: string[];
+  rows: string[][];
+  numericColumns: string[];
+  onChange: (r: ResultState) => void;
+}) {
+  const { result, columns, rows } = props;
+  const cells = (name?: string) => {
+    const i = columns.indexOf(name ?? "");
+    return i < 0 ? [] : rows.map((r) => r[i] ?? "");
+  };
+
+  if (result.kind === "summary" && result.column) {
+    const sample = collectNumeric(cells(result.column));
+    const s = summaryMeasures(sample);
+    return (
+      <>
+        <p className="meta-line">n = {s.n} · missing = {s.missing} · quartiles use the textbook locator method · SD uses n − 1</p>
+        <div className="tablewrap" tabIndex={0} role="region" aria-label="Summary measures">
+          <table>
+            <caption>Summary measures for {result.column}</caption>
+            <thead>
+              <tr>
+                {["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"].map((h) => <th key={h} scope="col">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {[s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v, i) => (
+                  <td key={i}>{typeof v === "number" ? formatNumber(v, 6) : v}</td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        {sample.n > 0 && (
+          <HistogramPanel
+            column={result.column}
+            values={sample.values}
+            start={result.binStart}
+            width={result.binWidth}
+            onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
+          />
+        )}
+        <Gaise text="Describe the shape, center, and spread. Note outliers and whether the sample is a random sample from the population of interest." />
+      </>
+    );
+  }
+
+  if (result.kind === "frequency" && result.column) {
+    const f = frequencyTable(cells(result.column));
+    return (
+      <OutputTable
+        caption={`Frequency table for ${result.column}`}
+        columns={["Value", "Frequency", "Relative frequency", "Cumulative frequency"]}
+        rows={f.rows.map((r) => [r.value, r.frequency, r.relative.toFixed(4), r.cumulative])}
+        note={`n = ${f.n}, missing = ${f.missing}.`}
+      />
+    );
+  }
+
+  if (result.kind === "histogram" && result.column) {
+    const sample = collectNumeric(cells(result.column));
+    return (
+      <HistogramPanel
+        column={result.column}
+        values={sample.values}
+        start={result.binStart}
+        width={result.binWidth}
+        onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
+      />
+    );
+  }
+  if (result.kind === "boxplot" && result.column) {
+    return <BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} />;
+  }
+  if (result.kind === "dotplot" && result.column) {
+    const sample = collectNumeric(cells(result.column));
+    return <DotplotChart column={result.column} values={sample.values} />;
+  }
+  if ((result.kind === "bar" || result.kind === "pie") && result.column) {
+    const f = frequencyTable(cells(result.column));
+    const labels = f.rows.map((r) => r.value);
+    const counts = f.rows.map((r) => r.frequency);
+    return result.kind === "bar"
+      ? <BarChart column={result.column} labels={labels} counts={counts} />
+      : <PieChart column={result.column} labels={labels} counts={counts} />;
+  }
+  if ((result.kind === "scatter" || result.kind === "regression") && result.x && result.y) {
+    const pairs = collectPairs(cells(result.x), cells(result.y));
+    const fit = result.kind === "regression" ? linearFit(pairs) : null;
+    return (
+      <>
+        <ScatterChart xName={result.x} yName={result.y} x={pairs.x} y={pairs.y} fit={fit} />
+        {fit && (
+          <>
+            <OutputTable
+              caption="Correlation and linear fit"
+              columns={["Parameter", "Estimate", "SE", "t", "P-value"]}
+              rows={[
+                ["Intercept", formatNumber(fit.intercept), formatNumber(fit.interceptSe), formatNumber(fit.interceptT), formatPValue(fit.interceptP)],
+                ["Slope", formatNumber(fit.slope), formatNumber(fit.slopeSe), formatNumber(fit.slopeT), formatPValue(fit.slopeP)],
+                ["r / R²", `${formatNumber(fit.r)} / ${formatNumber(fit.rSquared)}`, `sₑ = ${formatNumber(fit.se)}`, `df = ${fit.df}`, "—"],
+              ]}
+              note={`ŷ = ${formatNumber(fit.intercept)} + ${formatNumber(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
+            />
+            <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
+          </>
+        )}
+      </>
+    );
+  }
+  if (result.kind === "contingency" && result.x && result.y) {
+    const t = contingencyTable(cells(result.x), cells(result.y));
+    return (
+      <OutputTable
+        caption={`Contingency table: ${result.x} by ${result.y}`}
+        columns={[result.x, ...t.colLabels, "Total"]}
+        rows={[
+          ...t.rowLabels.map((lab, i) => [lab, ...t.counts[i], t.rowTotals[i]]),
+          ["Total", ...t.colTotals, t.total],
+        ]}
+        note={`n = ${t.total}, missing pairs = ${t.missing}.`}
+      />
+    );
+  }
+  return <p>Choose a column to continue.</p>;
+}
+
+function HistogramPanel(props: {
+  column: string;
+  values: number[];
+  start?: number;
+  width?: number;
+  onChange: (start: number, width: number) => void;
+}) {
+  const defaults = niceHistogramDefaults(props.values);
+  const start = props.start ?? defaults.start;
+  const width = props.width ?? defaults.width;
+  const [startDraft, setStartDraft] = useState(String(start));
+  const [widthDraft, setWidthDraft] = useState(String(width));
+  const bins = histogramBins(props.values, start, width);
+  return (
+    <>
+      <form
+        className="bin-controls"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const nextStart = Number(startDraft);
+          const nextWidth = Number(widthDraft);
+          if (Number.isFinite(nextStart) && nextWidth > 0) props.onChange(nextStart, nextWidth);
+        }}
+      >
+        <div className="field">
+          <label htmlFor="bin-start">Bin start</label>
+          <input id="bin-start" type="number" step="any" value={startDraft} onChange={(e) => setStartDraft(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="bin-width">Bin width</label>
+          <input id="bin-width" type="number" step="any" min="0" value={widthDraft} onChange={(e) => setWidthDraft(e.target.value)} />
+        </div>
+        <button type="submit">Update bins</button>
+      </form>
+      <HistogramChart column={props.column} bins={bins} n={props.values.length} />
+    </>
+  );
+}
+
+function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string }) {
+  return (
+    <>
+      {props.note && <p className="meta-line">{props.note}</p>}
+      <div className="tablewrap" tabIndex={0} role="region" aria-label={props.caption}>
+        <table>
+          <caption>{props.caption}</caption>
+          <thead>
+            <tr>{props.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+          </thead>
+          <tbody>
+            {props.rows.map((r, i) => (
+              <tr key={i}>{r.map((cell, j) => <td key={j}>{cell}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function Gaise({ text }: { text: string }) {
+  return (
+    <div className="gaise-box">
+      <strong>Conditions &amp; Scope (GAISE):</strong> {text}
+    </div>
+  );
+}

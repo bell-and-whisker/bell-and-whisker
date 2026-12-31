@@ -1,0 +1,44 @@
+{
+  "name": "bell-and-whisker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free, accessible, browser-based statistics app for introductory statistics.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test tests/e2e/a11y.spec.ts tests/e2e/keyboard.spec.ts tests/e2e/reflow.spec.ts",
+    "refs:generate": "Rscript scripts/generate-references.R",
+    "bench": "playwright test tests/e2e/benchmark.spec.ts"
+  },
+  "dependencies": {
+    "@stdlib/math-base-special-betainc": "^0.2.3",
+    "@stdlib/math-base-special-erf": "^0.2.6",
+    "@stdlib/math-base-special-erfc": "^0.2.5",
+    "@stdlib/math-base-special-gamma": "^0.3.1",
+    "@stdlib/math-base-special-gammainc": "^0.3.1",
+    "@stdlib/math-base-special-gammaln": "^0.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "axe-core": "^4.14.1",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
