@@ -270,8 +270,8 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
       await expect(page.getByText(/Stem-and-leaf of/)).toBeVisible();
       continue;
     }
-    await expect(page.locator('svg[role="img"]')).toBeVisible();
-    const desc = page.locator('svg[role="img"] desc');
+    await expect(page.locator('svg[role="img"]').first()).toBeVisible();
+    const desc = page.locator('svg[role="img"] desc').first();
     await expect(desc).not.toHaveText("");
     const before = await desc.textContent();
     await assertChartA11y(page);

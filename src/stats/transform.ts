@@ -235,6 +235,56 @@ export function sortRows(rows: string[][], col: number, ascending: boolean): str
   });
 }
 
+export function recodeColumn(cells: string[], rules: string): string[] {
+  const map = new Map<string, string>();
+  for (const part of rules.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq < 1) throw new FormulaError("Write each recode as old=new, separated by semicolons.");
+    map.set(trimmed.slice(0, eq).trim(), trimmed.slice(eq + 1).trim());
+  }
+  if (map.size === 0) throw new FormulaError("Enter at least one recode rule, such as M=Male; F=Female.");
+  return cells.map((cell) => map.get(cell.trim()) ?? cell);
+}
+
+export function stackColumns(columns: string[], rows: string[][], selected: string[]): { columns: string[]; rows: string[][] } {
+  if (selected.length < 2) throw new FormulaError("Choose at least two columns to stack.");
+  const indexes = selected.map((name) => {
+    const i = columns.indexOf(name);
+    if (i < 0) throw new FormulaError(`No column is named ${name}.`);
+    return i;
+  });
+  const keep = columns.map((_, i) => i).filter((i) => !indexes.includes(i));
+  const nextCols = [...keep.map((i) => columns[i]), "Stacked group", "Stacked value"];
+  const nextRows: string[][] = [];
+  for (const row of rows) {
+    for (const i of indexes) {
+      nextRows.push([...keep.map((k) => row[k] ?? ""), columns[i], row[i] ?? ""]);
+    }
+  }
+  return { columns: nextCols, rows: nextRows };
+}
+
+export function unstackColumns(_columns: string[], rows: string[][], groupCol: number, valueCol: number): { columns: string[]; rows: string[][] } {
+  if (groupCol === valueCol) throw new FormulaError("Choose different columns for the group and the values.");
+  const groups: string[] = [];
+  const buckets = new Map<string, string[]>();
+  for (const row of rows) {
+    const g = (row[groupCol] ?? "").trim();
+    if (!g) continue;
+    if (!buckets.has(g)) {
+      buckets.set(g, []);
+      groups.push(g);
+    }
+    buckets.get(g)?.push(row[valueCol] ?? "");
+  }
+  if (groups.length < 2) throw new FormulaError("Unstack needs at least two groups.");
+  const height = Math.max(...groups.map((g) => buckets.get(g)?.length ?? 0));
+  const nextRows = Array.from({ length: height }, (_, r) => groups.map((g) => buckets.get(g)?.[r] ?? ""));
+  return { columns: groups, rows: nextRows };
+}
+
 export function filterRows(rows: string[][], col: number, op: string, value: string): string[][] {
   const target = Number(value);
   return rows.filter((r) => {

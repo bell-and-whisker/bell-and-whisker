@@ -23,6 +23,7 @@ import {
   linearFit,
   meanResponseInterval,
   predictionInterval,
+  residuals,
   slopeInterval,
   summaryMeasures,
 } from "./stats";
@@ -929,7 +930,7 @@ function ProcedureDialog(props: {
           </select>
         </div>
       )}
-      {(proc === "summary" || proc === "boxplot") && (
+      {(proc === "summary" || proc === "boxplot" || proc === "scatter" || proc === "regression") && (
         <div className="field">
           <label htmlFor="group-col">Group by (optional)</label>
           <select id="group-col" value={group} onChange={(e) => setGroup(e.target.value)}>
@@ -1052,8 +1053,8 @@ function ResultView(props: {
     return (
       <OutputTable
         caption={`Frequency table for ${result.column}`}
-        columns={["Value", "Frequency", "Relative frequency", "Cumulative frequency"]}
-        rows={f.rows.map((r) => [r.value, r.frequency, r.relative.toFixed(4), r.cumulative])}
+        columns={["Value", "Frequency", "Relative frequency", "Percent", "Cumulative frequency", "Cumulative relative frequency"]}
+        rows={f.rows.map((r) => [r.value, r.frequency, r.relative.toFixed(4), `${(r.relative * 100).toFixed(1)}%`, r.cumulative, r.cumulativeRelative.toFixed(4)])}
         note={`n = ${f.n}, missing = ${f.missing}.`}
       />
     );
@@ -1115,47 +1116,66 @@ function ResultView(props: {
       : <PieChart column={result.column} labels={labels} counts={counts} />;
   }
   if ((result.kind === "scatter" || result.kind === "regression") && result.x && result.y) {
-    const pairs = collectPairs(cells(result.x), cells(result.y));
-    const fit = result.kind === "regression" ? linearFit(pairs) : null;
+    const groupName = result.group;
+    const groupCells = groupName ? cells(groupName) : null;
+    const labels = groupCells ? [...new Set(groupCells.map((v) => v.trim()).filter(Boolean))] : [""];
     return (
       <>
-        <ScatterChart xName={result.x} yName={result.y} x={pairs.x} y={pairs.y} fit={fit} />
-        {fit && !Number.isFinite(fit.slope) && (
-          <p className="alert" role="alert">
-            {fit.n < 3
-              ? "A linear fit with inference needs at least 3 complete pairs. Add more rows, then compute again."
-              : "The X values are all the same, so a slope cannot be estimated. Choose an X variable that varies."}
-          </p>
-        )}
-        {fit && Number.isFinite(fit.slope) && fit.n < 3 && (
-          <p className="note">The line and correlation are shown for {fit.n} pairs. Standard errors, t, and P-values need at least 3 complete pairs.</p>
-        )}
-        {fit && Number.isFinite(fit.slope) && (
-          <>
-            <OutputTable
-              caption="Correlation and linear fit"
-              columns={["Parameter", "Estimate", "SE", "t", "P-value"]}
-              rows={[
-                ["Intercept", formatNumber(fit.intercept), formatNumber(fit.interceptSe), formatNumber(fit.interceptT), formatPValue(fit.interceptP)],
-                ["Slope", formatNumber(fit.slope), formatNumber(fit.slopeSe), formatNumber(fit.slopeT), formatPValue(fit.slopeP)],
-                ["r / R²", `${formatNumber(fit.r)} / ${formatNumber(fit.rSquared)}`, `sₑ = ${formatNumber(fit.se)}`, `df = ${fit.df}`, "—"],
-              ]}
-              note={`ŷ = ${formatNumber(fit.intercept)} + ${formatNumber(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
-            />
-            {fit.n >= 3 && Number.isFinite(fit.se) && (
-              <OutputTable
-                caption="Regression intervals at the mean of X"
-                columns={["Interval", "Estimate", "Lower", "Upper"]}
-                rows={[
-                  ["95% CI for slope", formatNumber(fit.slope), formatNumber(slopeInterval(fit).lower), formatNumber(slopeInterval(fit).upper)],
-                  ["95% CI for mean response", formatNumber(meanResponseInterval(fit, fit.xMean).fit), formatNumber(meanResponseInterval(fit, fit.xMean).lower), formatNumber(meanResponseInterval(fit, fit.xMean).upper)],
-                  ["95% prediction interval", formatNumber(predictionInterval(fit, fit.xMean).fit), formatNumber(predictionInterval(fit, fit.xMean).lower), formatNumber(predictionInterval(fit, fit.xMean).upper)],
-                ]}
-              />
-            )}
-            <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
-          </>
-        )}
+        {labels.map((label) => {
+          const keep = (i: number) => !groupCells || groupCells[i]?.trim() === label;
+          const pairs = collectPairs(cells(result.x!).filter((_, i) => keep(i)), cells(result.y!).filter((_, i) => keep(i)));
+          const fit = result.kind === "regression" ? linearFit(pairs) : null;
+          const suffix = label ? ` (${groupName} = ${label})` : "";
+          return (
+            <section key={label || "all"}>
+              {label && <h3>{result.y} versus {result.x}{suffix}</h3>}
+              <ScatterChart xName={result.x!} yName={result.y!} x={pairs.x} y={pairs.y} fit={fit} />
+              {fit && Number.isFinite(fit.slope) && (
+                <ScatterChart
+                  xName={result.x!}
+                  yName="Residual"
+                  x={pairs.x}
+                  y={residuals(pairs, fit)}
+                  baseline={0}
+                  titleOverride={`Residual plot of ${result.y} versus ${result.x}${suffix}`}
+                />
+              )}
+              {fit && !Number.isFinite(fit.slope) && (
+                <p className="alert" role="alert">
+                  {fit.n < 3
+                    ? "A linear fit with inference needs at least 3 complete pairs. Add more rows, then compute again."
+                    : "The X values are all the same, so a slope cannot be estimated. Choose an X variable that varies."}
+                </p>
+              )}
+              {fit && Number.isFinite(fit.slope) && fit.n >= 3 && (
+                <>
+                  <OutputTable
+                    caption={`Correlation and linear fit${suffix}`}
+                    columns={["Parameter", "Estimate", "SE", "t", "P-value"]}
+                    rows={[
+                      ["Intercept", formatNumber(fit.intercept), formatNumber(fit.interceptSe), formatNumber(fit.interceptT), formatPValue(fit.interceptP)],
+                      ["Slope", formatNumber(fit.slope), formatNumber(fit.slopeSe), formatNumber(fit.slopeT), formatPValue(fit.slopeP)],
+                      ["r / R²", `${formatNumber(fit.r)} / ${formatNumber(fit.rSquared)}`, `sₑ = ${formatNumber(fit.se)}`, `df = ${fit.df}`, "—"],
+                    ]}
+                    note={`ŷ = ${formatNumber(fit.intercept)} + ${formatNumber(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
+                  />
+                  {Number.isFinite(fit.se) && (
+                    <OutputTable
+                      caption={`Regression intervals at the mean of X${suffix}`}
+                      columns={["Interval", "Estimate", "Lower", "Upper"]}
+                      rows={[
+                        ["95% CI for slope", formatNumber(fit.slope), formatNumber(slopeInterval(fit).lower), formatNumber(slopeInterval(fit).upper)],
+                        ["95% CI for mean response", formatNumber(meanResponseInterval(fit, fit.xMean).fit), formatNumber(meanResponseInterval(fit, fit.xMean).lower), formatNumber(meanResponseInterval(fit, fit.xMean).upper)],
+                        ["95% prediction interval", formatNumber(predictionInterval(fit, fit.xMean).fit), formatNumber(predictionInterval(fit, fit.xMean).lower), formatNumber(predictionInterval(fit, fit.xMean).upper)],
+                      ]}
+                    />
+                  )}
+                  <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
+                </>
+              )}
+            </section>
+          );
+        })}
       </>
     );
   }
@@ -1251,6 +1271,16 @@ function OutputTable(props: { caption: string; columns: string[]; rows: Array<Ar
           </tbody>
         </table>
       </div>
+      <button
+        type="button"
+        className="secondary"
+        onClick={() => {
+          const text = [props.columns.join(","), ...props.rows.map((r) => r.join(","))].join("\n");
+          void navigator.clipboard.writeText(text);
+        }}
+      >
+        Copy table as CSV
+      </button>
     </>
   );
 }

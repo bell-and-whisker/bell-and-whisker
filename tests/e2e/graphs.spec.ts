@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers";
 
 async function tickBoxes(page: Page) {
-  return page.locator("svg[role='img'] text[data-tick]").evaluateAll((nodes) =>
+  return page.locator("svg[role='img']").first().locator("text[data-tick]").evaluateAll((nodes) =>
     nodes.map((n) => {
       const r = (n as SVGGraphicsElement).getBoundingClientRect();
       return { text: n.textContent ?? "", x: r.x, y: r.y, w: r.width, h: r.height };
@@ -25,7 +25,7 @@ async function expectTicksDoNotOverlap(page: Page) {
 }
 
 async function expectMarksInsidePlot(page: Page) {
-  const result = await page.locator("svg[role='img']").evaluate((svg) => {
+  const result = await page.locator("svg[role='img']").first().evaluate((svg) => {
     const plot = svg.querySelector("[data-plot-area]") as SVGGraphicsElement | null;
     if (!plot) return { ok: false, reason: "missing plot area" };
     const area = plot.getBoundingClientRect();
@@ -47,12 +47,13 @@ async function expectMarksInsidePlot(page: Page) {
 
 test("regression line stays inside the plot and tick labels do not overlap", async ({ page }) => {
   await page.goto("/?dataset=state-education-and-income&proc=regression&x=Bachelors&y=Income");
-  await expect(page.locator("svg[role='img']")).toBeVisible();
+  const scatter = page.getByRole("img", { name: /Scatterplot of/ });
+  await expect(scatter).toBeVisible();
   await expect(page.locator("[data-fit-line]")).toHaveCount(1);
-  await expect(page.locator("svg[role='img']")).toContainText("ŷ = 25,242 + 1,546x, r = 0.820");
-  await expect(page.getByLabel("Suggested alt text")).toHaveValue(/25,242 \+ 1,546x, r = 0\.820/);
-  await expect(page.locator("svg[role='img']")).toContainText("Adults with a bachelor's degree (%)");
-  await expect(page.locator("svg[role='img']")).toContainText("Median household income ($)");
+  await expect(scatter).toContainText("ŷ = 25,242 + 1,546x, r = 0.820");
+  await expect(page.getByLabel("Suggested alt text").first()).toHaveValue(/25,242 \+ 1,546x, r = 0\.820/);
+  await expect(scatter).toContainText("Adults with a bachelor's degree (%)");
+  await expect(scatter).toContainText("Median household income ($)");
   await expectTicksDoNotOverlap(page);
   await expectMarksInsidePlot(page);
   await expectNoAxeViolations(page, "polished regression");

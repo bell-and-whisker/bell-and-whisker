@@ -39,7 +39,8 @@ test.describe("accessibility gate", () => {
     await expectNoAxeViolations(page, "boxplot");
 
     await page.goto("/?dataset=state-education-and-income&proc=regression&x=Bachelors&y=Income");
-    await expect(page.locator('svg[role="img"]')).toBeVisible();
+    await expect(page.getByRole("img", { name: /Scatterplot of/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Residual plot/ })).toBeVisible();
     await assertChartA11y(page);
     await expectNoAxeViolations(page, "scatter regression");
   });
