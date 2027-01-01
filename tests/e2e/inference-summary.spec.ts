@@ -6,7 +6,7 @@ const cases: Array<{ menu: string; fill: (page: import("@playwright/test").Page)
     fill: async (page) => {
       await page.getByLabel("Number of successes").fill("108");
       await page.getByLabel("Number of observations").fill("150");
-      await page.getByLabel("Null proportion p0").fill("0.8");
+      await page.getByLabel(/Null proportion/).fill("0.8");
     },
   },
   {

@@ -112,6 +112,54 @@ export function App() {
   const [manifest, setManifest] = useState<ManifestEntry[]>([]);
   const [status, setStatus] = useState("Ready. Open a course dataset or import a CSV.");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    if (!openMenu) return;
+    const place = () => {
+      const menu = document.getElementById(`menu-${openMenu}`);
+      if (!menu) return;
+      menu.style.position = "absolute";
+      menu.style.left = "0px";
+      menu.style.right = "auto";
+      menu.style.top = "calc(100% + 4px)";
+      menu.style.bottom = "auto";
+      menu.style.maxHeight = "";
+      menu.style.maxWidth = "";
+      const view = window.visualViewport;
+      const leftEdge = view?.offsetLeft ?? 0;
+      const topEdge = view?.offsetTop ?? 0;
+      const rightEdge = leftEdge + (view?.width ?? window.innerWidth);
+      const bottomEdge = topEdge + (view?.height ?? window.innerHeight);
+      menu.style.maxWidth = `${Math.max(160, rightEdge - leftEdge - 16)}px`;
+      const rect = menu.getBoundingClientRect();
+      if (rect.right > rightEdge - 8) {
+        menu.style.left = "auto";
+        menu.style.right = "0px";
+      }
+      const placed = menu.getBoundingClientRect();
+      if (placed.left < leftEdge + 8 || placed.right > rightEdge - 8) {
+        menu.style.position = "fixed";
+        menu.style.right = "auto";
+        menu.style.left = `${Math.max(leftEdge + 8, Math.min(placed.left, rightEdge - placed.width - 8))}px`;
+        menu.style.top = `${Math.min(placed.top, bottomEdge - Math.min(placed.height, bottomEdge - topEdge - 16) - 8)}px`;
+      }
+      const again = menu.getBoundingClientRect();
+      if (again.bottom > bottomEdge - 8 && again.top > (bottomEdge - topEdge) / 2) {
+        menu.style.top = "auto";
+        menu.style.bottom = "calc(100% + 4px)";
+      }
+      const finalRect = menu.getBoundingClientRect();
+      const room = Math.max(120, bottomEdge - finalRect.top - 8);
+      if (finalRect.height > room) menu.style.maxHeight = `${room}px`;
+      menu.style.overflowY = "auto";
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+    };
+  }, [openMenu]);
   const [dialog, setDialog] = useState<MenuItem | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [result, setResult] = useState<ResultState | null>(null);
@@ -137,6 +185,7 @@ export function App() {
   const [present, setPresent] = useState(() => readUrlState().present === true);
   const [projector, setProjector] = useState(() => readUrlState().projector === true);
   const [language, setLanguage] = useState<Language>(() => readLanguage());
+  const [rowDensity, setRowDensity] = useState<"comfortable" | "compact">("compact");
   const [spanish, setSpanish] = useState<typeof import("./i18n/es") | null>(null);
   const [bannerHidden, setBannerHidden] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
@@ -165,6 +214,101 @@ export function App() {
   const projectRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const menuCloseTimer = useRef<number | null>(null);
+  const menuPointer = useRef({ x: 0, y: 0 });
+  const menuKeyboard = useRef(false);
+  const openMenuRef = useRef<string | null>(null);
+  openMenuRef.current = openMenu;
+
+  const cancelMenuClose = () => {
+    if (menuCloseTimer.current !== null) {
+      window.clearTimeout(menuCloseTimer.current);
+      menuCloseTimer.current = null;
+    }
+  };
+
+  const menuHasKeyboardFocus = () => {
+    const active = document.activeElement;
+    return !!active?.closest(".menu-bar");
+  };
+
+  const pointInMenuGrace = (x: number, y: number) => {
+    const id = openMenuRef.current;
+    if (!id) return false;
+    const menu = document.getElementById(`menu-${id}`);
+    const trigger = menuButtonRefs.current[id];
+    if (!menu || !trigger) return false;
+    const box = menu.getBoundingClientRect();
+    const pad = 8;
+    if (x >= box.left - pad && x <= box.right + pad && y >= box.top - pad && y <= box.bottom + pad) return true;
+    const start = menuPointer.current;
+    const corners = [
+      { x: box.left, y: box.top },
+      { x: box.right, y: box.top },
+      { x: box.left, y: box.bottom },
+      { x: box.right, y: box.bottom },
+    ];
+    const sign = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+    const inside = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }) => {
+      const d1 = sign(p, a, b);
+      const d2 = sign(p, b, c);
+      const d3 = sign(p, c, a);
+      return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+    };
+    const point = { x, y };
+    return corners.some((corner, index) => inside(point, start, corner, corners[(index + 1) % corners.length]!));
+  };
+
+  const scheduleMenuClose = () => {
+    cancelMenuClose();
+    menuCloseTimer.current = window.setTimeout(() => {
+      menuCloseTimer.current = null;
+      if (menuKeyboard.current && menuHasKeyboardFocus()) return;
+      setOpenMenu(null);
+    }, 400);
+  };
+
+  useEffect(() => {
+    if (!openMenu) {
+      cancelMenuClose();
+      return;
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (target as HTMLElement).closest?.(".menu-bar")) return;
+      setOpenMenu(null);
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as Node | null;
+      if (target && (target as HTMLElement).closest?.(".menu-bar")) return;
+      setOpenMenu(null);
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      const id = openMenuRef.current;
+      if (!id) return;
+      const over = (event.target as HTMLElement | null)?.closest?.(".menu-bar");
+      if (over) {
+        menuPointer.current = { x: event.clientX, y: event.clientY };
+        cancelMenuClose();
+        return;
+      }
+      if (pointInMenuGrace(event.clientX, event.clientY)) {
+        cancelMenuClose();
+        return;
+      }
+      if (menuKeyboard.current && menuHasKeyboardFocus()) return;
+      if (menuCloseTimer.current === null) scheduleMenuClose();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("pointermove", onPointerMove);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("pointermove", onPointerMove);
+      cancelMenuClose();
+    };
+  }, [openMenu]);
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
   const loadStarted = useRef(performance.now());
 
@@ -618,6 +762,12 @@ export function App() {
       setPickerOpen(true);
       return;
     }
+    if (item.proc === "row-density") {
+      const next = rowDensity === "comfortable" ? "compact" : "comfortable";
+      setRowDensity(next);
+      announce(next === "comfortable" ? "Grid density: comfortable, 44 pixel rows." : "Grid density: compact.");
+      return;
+    }
     if (item.proc === "import-csv") {
       fileRef.current?.click();
       return;
@@ -658,9 +808,16 @@ export function App() {
     }
     if (item.proc === "add-column") {
       const name = `Column ${columns.length + 1}`;
+      const nextIndex = columns.length;
       setColumns([...columns, name]);
-      setRows(rows.map((r) => [...r, ""]));
+      setRows(rows.length ? rows.map((r) => [...r, ""]) : [[""]]);
       announce(`Added column ${name}.`);
+      setMobileTab("data");
+      requestAnimationFrame(() => {
+        const cell = document.querySelector<HTMLElement>(`[data-r="0"][data-c="${nextIndex}"]`);
+        cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        cell?.focus();
+      });
       return;
     }
     if (item.proc === "rename-column") {
@@ -945,9 +1102,28 @@ export function App() {
             </button>
           )}
         </div>
-        <nav className="menu-bar" aria-label={tx("Main task menus")}>
-          {MENUS.map((menu) => (
-            <div key={menu.id} className="menu-wrap">
+        <nav
+          className="menu-bar"
+          aria-label={tx("Main task menus")}
+          onPointerLeave={() => {
+            if (!openMenu) return;
+            if (menuKeyboard.current && menuHasKeyboardFocus()) return;
+            scheduleMenuClose();
+          }}
+          onPointerEnter={() => cancelMenuClose()}
+        >
+          {MENUS.map((menu, menuIndex) => (
+            <div
+              key={menu.id}
+              className="menu-wrap"
+              onPointerEnter={() => {
+                cancelMenuClose();
+                if (openMenu && openMenu !== menu.id) {
+                  menuKeyboard.current = false;
+                  setOpenMenu(menu.id);
+                }
+              }}
+            >
               <button
                 type="button"
                 ref={(el) => { menuButtonRefs.current[menu.id] = el; }}
@@ -955,15 +1131,30 @@ export function App() {
                 aria-expanded={openMenu === menu.id}
                 aria-controls={`menu-${menu.id}`}
                 className={openMenu === menu.id ? "current" : undefined}
-                onClick={() => setOpenMenu((cur) => (cur === menu.id ? null : menu.id))}
+                onClick={() => {
+                  menuKeyboard.current = false;
+                  setOpenMenu((cur) => (cur === menu.id ? null : menu.id));
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setOpenMenu(null);
                   if (e.key === "ArrowDown") {
                     e.preventDefault();
+                    menuKeyboard.current = true;
                     setOpenMenu(menu.id);
                     requestAnimationFrame(() => {
                       document.querySelector<HTMLButtonElement>(`#menu-${menu.id} button`)?.focus();
                     });
+                  } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    const next = MENUS[(menuIndex + (e.key === "ArrowRight" ? 1 : MENUS.length - 1)) % MENUS.length]!;
+                    menuButtonRefs.current[next.id]?.focus();
+                    if (openMenu) {
+                      menuKeyboard.current = true;
+                      setOpenMenu(next.id);
+                      requestAnimationFrame(() => {
+                        document.querySelector<HTMLButtonElement>(`#menu-${next.id} button`)?.focus();
+                      });
+                    }
                   }
                 }}
               >
@@ -982,6 +1173,14 @@ export function App() {
                       e.preventDefault();
                       setOpenMenu(null);
                       menuButtonRefs.current[menu.id]?.focus();
+                    } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      const next = MENUS[(menuIndex + (e.key === "ArrowRight" ? 1 : MENUS.length - 1)) % MENUS.length]!;
+                      menuKeyboard.current = true;
+                      setOpenMenu(next.id);
+                      requestAnimationFrame(() => {
+                        document.querySelector<HTMLButtonElement>(`#menu-${next.id} button`)?.focus();
+                      });
                     } else if (e.key === "ArrowDown") {
                       e.preventDefault();
                       items[(index + 1) % items.length]?.focus();
@@ -1004,7 +1203,7 @@ export function App() {
                         role="menuitem"
                         onClick={() => onMenuItem(item)}
                       >
-                        {tx(item.id === "language" && language === "es" ? "English mode" : item.label)}
+                        {tx(item.id === "language" && language === "es" ? "English mode" : item.id === "row-density" && rowDensity === "comfortable" ? "Compact rows" : item.label)}
                         {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
                       </button>
                     </li>
@@ -1050,8 +1249,6 @@ export function App() {
           )}
           <div className="btnrow">
             <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Course sets")}</button>
-            <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>{tx("Import CSV")}</button>
-            <button type="button" className="secondary" onClick={() => canvasFileRef.current?.click()}>{tx("Import Canvas survey")}</button>
             {cleanedCsv && (
               <button
                 type="button"
@@ -1162,10 +1359,12 @@ export function App() {
               <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>{tx(`Open ${result.replacedBy}`)}</a>
             </p>
           )}
+          {rows.every((row) => row.every((cell) => cell === "")) && <p className="drop-hint">{tx("Drop a CSV or Canvas survey file on the grid.")}</p>}
           <DataGrid
             columns={columns}
             rows={rows}
             caption={tx(`${datasetName} data grid`)}
+            density={rowDensity}
             onChange={(c, r) => { setColumns(c); setRows(r); setCanvasShareOk(false); }}
             onAnnounce={announce}
           />

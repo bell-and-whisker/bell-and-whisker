@@ -1,7 +1,8 @@
+import { useId } from "react";
 import { ChartFrame, ticksInside } from "./Charts";
 import { PLOT, PLOT_H, PLOT_W } from "./clip";
 import { formatTick } from "./format";
-import { curveDescription, inShadedTail, sampleCurve, type PValueCurveSpec } from "../stats/pvalue-curve";
+import { curveDescription, curveXPixel, inShadedTail, sampleCurve, sampleShade, shadeRegions, type PValueCurveSpec } from "../stats/pvalue-curve";
 import { formatPValue } from "../stats/format";
 
 const NAVY = "#1F4E79";
@@ -15,6 +16,7 @@ function scale(value: number, min: number, max: number, start: number, end: numb
 }
 
 export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: number }) {
+  const clipId = useId().replace(/:/g, "");
   const { xs, ys } = sampleCurve(spec);
   const xmin = xs[0] ?? 0;
   const xmax = xs[xs.length - 1] ?? 1;
@@ -23,25 +25,18 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
   const yMap = (y: number) => scale(y, 0, ymax * 1.08, PLOT.bottom, PLOT.top);
   const desc = curveDescription(spec, digits);
   const line = xs.map((x, i) => `${i === 0 ? "M" : "L"}${xMap(x).toFixed(2)},${yMap(ys[i] ?? 0).toFixed(2)}`).join(" ");
-  const shades: string[] = [];
-  let run: number[] = [];
-  const flush = () => {
-    if (run.length < 2) {
-      run = [];
-      return;
-    }
-    const first = run[0]!;
-    const last = run[run.length - 1]!;
-    const top = run.map((i) => `${xMap(xs[i]!).toFixed(2)},${yMap(ys[i] ?? 0).toFixed(2)}`).join(" L");
-    shades.push(`M${xMap(xs[first]!).toFixed(2)},${PLOT.bottom} L${top} L${xMap(xs[last]!).toFixed(2)},${PLOT.bottom} Z`);
-    run = [];
-  };
-  xs.forEach((x, i) => {
-    if (inShadedTail(spec, x)) run.push(i);
-    else flush();
+  const shades = shadeRegions(spec).map((region) => {
+    const sampled = sampleShade(spec, region.from, region.to);
+    const top = sampled.xs.map((x, i) => `${xMap(x).toFixed(2)},${yMap(sampled.ys[i] ?? 0).toFixed(2)}`).join(" L");
+    const startX = xMap(sampled.xs[0] ?? region.from);
+    const endX = xMap(sampled.xs[sampled.xs.length - 1] ?? region.to);
+    return {
+      d: `M${startX.toFixed(2)},${PLOT.bottom} L${top} L${endX.toFixed(2)},${PLOT.bottom} Z`,
+      boundary: region.boundary,
+    };
   });
-  flush();
   const statX = Math.min(xmax, Math.max(xmin, spec.statistic));
+  const statPixel = curveXPixel(spec, statX, PLOT.left, PLOT.right);
   const pLabel = `P = ${formatPValue(spec.pValue, digits)}`;
 
   return (
@@ -62,11 +57,26 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
       <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
       <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
-      {shades.map((d) => (
-        <path key={d} data-plot-mark="shade" d={d} fill={TEAL} fillOpacity={0.35} stroke="none" />
+      <clipPath id={clipId}>
+        <rect x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} />
+      </clipPath>
+      {shades.map((shade) => (
+        <path
+          key={shade.d}
+          data-plot-mark="shade"
+          data-shade-boundary={curveXPixel(spec, shade.boundary, PLOT.left, PLOT.right).toFixed(2)}
+          d={shade.d}
+          fill={TEAL}
+          fillOpacity={0.35}
+          stroke="none"
+          clipPath={`url(#${clipId})`}
+        />
       ))}
-      <path d={line} fill="none" stroke={NAVY} strokeWidth={2.5} />
-      <line data-plot-mark="statistic" x1={xMap(statX)} x2={xMap(statX)} y1={PLOT.top} y2={PLOT.bottom} stroke={AMBER} strokeWidth={2.5} />
+      <path d={line} fill="none" stroke={NAVY} strokeWidth={2.5} clipPath={`url(#${clipId})`} />
+      <line data-plot-mark="statistic" data-statistic-x={statPixel.toFixed(2)} x1={statPixel} x2={statPixel} y1={PLOT.top} y2={PLOT.bottom} stroke={AMBER} strokeWidth={2} />
+      {spec.family !== "chisq" && spec.family !== "f" && spec.alternative === "two" && spec.statistic !== 0 && (
+        <line data-plot-mark="statistic-mirror" x1={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} x2={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} y1={PLOT.top} y2={PLOT.bottom} stroke={AMBER} strokeWidth={2} />
+      )}
       {ticksInside(xmin, xmax).map((tick, i, all) => (
         <text key={tick} data-tick="x" x={xMap(tick)} y={PLOT.bottom + 20} textAnchor={i === 0 ? "start" : i === all.length - 1 ? "end" : "middle"} fontSize={16} fill={SLATE}>{formatTick(tick)}</text>
       ))}

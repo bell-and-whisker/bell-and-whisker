@@ -51,7 +51,7 @@ test("regression line stays inside the plot and tick labels do not overlap", asy
   await expect(scatter).toBeVisible();
   await expect(page.locator("[data-fit-line]")).toHaveCount(1);
   await expect(scatter).toContainText("ŷ = 25,242 + 1,546x, r = 0.820");
-  await expect(page.getByLabel("Suggested alt text").first()).toHaveValue(/25,242 \+ 1,546x, r = 0\.820/);
+  await expect(page.locator("svg.chart desc").first()).toContainText(/25,242 \+ 1,546x, r = 0\.820/);
   await expect(scatter).toContainText("Adults with a bachelor's degree (%)");
   await expect(scatter).toContainText("Median household income ($)");
   await expectTicksDoNotOverlap(page);

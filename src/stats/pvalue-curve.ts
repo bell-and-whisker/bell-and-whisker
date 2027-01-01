@@ -73,9 +73,53 @@ export function sampleCurve(spec: PValueCurveSpec, count = 180): { xs: number[];
   const ys: number[] = [];
   for (let i = 0; i <= count; i++) {
     const x = min + ((max - min) * i) / count;
-    const y = curveDensity(spec, x);
     xs.push(x);
-    ys.push(Number.isFinite(y) ? y : 0);
+    ys.push(densityAt(spec, x));
+  }
+  return { xs, ys };
+}
+
+function densityAt(spec: PValueCurveSpec, x: number): number {
+  const y = curveDensity(spec, x);
+  return Number.isFinite(y) ? y : 0;
+}
+
+/** Tail intervals whose inner edge is exactly the test statistic. */
+export function shadeRegions(spec: PValueCurveSpec): Array<{ from: number; to: number; boundary: number }> {
+  const { min, max } = curveDomain(spec);
+  const stat = Math.min(max, Math.max(min, spec.statistic));
+  if (spec.family === "chisq" || spec.family === "f" || spec.alternative === "greater") {
+    return [{ from: stat, to: max, boundary: stat }];
+  }
+  if (spec.alternative === "less") return [{ from: min, to: stat, boundary: stat }];
+  const edge = Math.abs(stat);
+  return [{ from: min, to: -edge, boundary: -edge }, { from: edge, to: max, boundary: edge }];
+}
+
+export function curveXPixel(spec: PValueCurveSpec, x: number, left: number, right: number): number {
+  const { min, max } = curveDomain(spec);
+  if (max === min) return (left + right) / 2;
+  return left + ((x - min) / (max - min)) * (right - left);
+}
+
+/** Sample one shaded tail, forcing the statistic itself onto the path. */
+export function sampleShade(spec: PValueCurveSpec, from: number, to: number, count = 90): { xs: number[]; ys: number[] } {
+  const start = Math.min(from, to);
+  const end = Math.max(from, to);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i <= count; i++) {
+    const x = start + ((end - start) * i) / count;
+    xs.push(x);
+    ys.push(densityAt(spec, x));
+  }
+  const marks = [spec.statistic, -Math.abs(spec.statistic)].filter((mark) => mark > start && mark < end);
+  for (const mark of marks) {
+    if (xs.some((x) => Math.abs(x - mark) < 1e-12)) continue;
+    const at = xs.findIndex((x) => x > mark);
+    const index = at < 0 ? xs.length : at;
+    xs.splice(index, 0, mark);
+    ys.splice(index, 0, densityAt(spec, mark));
   }
   return { xs, ys };
 }

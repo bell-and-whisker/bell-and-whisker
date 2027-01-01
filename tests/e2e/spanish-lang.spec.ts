@@ -12,7 +12,7 @@ const ENGLISH_UI = [
   "Probability",
   "Simulate",
   "Course sets",
-  "Import CSV",
+  "Drop a CSV or Canvas survey file on the grid.",
   "Quick summary",
   "Compute",
   "Cancel",
@@ -22,7 +22,7 @@ const ENGLISH_UI = [
   "With summary",
   "Conditions",
   "Interpretation",
-  "Suggested alt text",
+  "Copy alt text",
   "View data table",
   "Hide data table",
   "Add row",
@@ -93,7 +93,7 @@ test("Spanish mode marks any remaining English UI with lang=en", async ({ page }
   await page.getByRole("menuitem", { name: "Histograma" }).click();
   await page.getByRole("button", { name: "Calcular" }).click();
   await expect(page.locator('svg[role="img"]')).toBeVisible();
-  await expect(page.getByText("Texto alternativo sugerido")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar texto alternativo" })).toBeVisible();
   expect(await unmarkedEnglish(page)).toEqual([]);
   await expectNoAxeViolations(page, "Spanish histogram");
 });
