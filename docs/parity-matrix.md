@@ -8,8 +8,8 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 
 | Status | Count |
 |---|---:|
-| Done | 41 |
-| Partial | 3 |
+| Done | 44 |
+| Partial | 0 |
 | Missing | 0 |
 | Skipped, out of intro-stats scope | 8 |
 
@@ -39,11 +39,11 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 |---|---|---|---|
 | Summary measures | Describe > Summary Measures | done | `tests/unit/correctness-datasets.test.ts` |
 | Grouped summary stats | Summary Measures, Group by | done | `tests/e2e/a11y-deep.spec.ts` |
-| Custom percentiles | Summary table uses the textbook locator; extra percentile box is not a separate control | partial | `tests/unit/statcrunch-quartiles.test.ts` |
+| Custom percentiles | Summary Measures includes a percentile box from 0 to 100, using the textbook locator | done | `tests/unit/parity-gaps.test.ts` |
 | Frequency table with counts, relative frequency, percent, and cumulative columns | Describe > Frequency Table | done | `tests/e2e/parity.spec.ts` |
-| Frequency order and “Other” grouping | Table is sorted by value; no Other bucket | partial | `tests/e2e/parity.spec.ts` |
+| Frequency order and “Other” grouping | Table is sorted by value; Other can group categories below a frequency or beyond the top N | done | `tests/unit/parity-gaps.test.ts` |
 | Histogram, bin start and width | Describe > Histogram | done | `tests/e2e/graphs.spec.ts` |
-| Histogram relative frequency and density | Histogram shows frequency | partial | `tests/e2e/graphs.spec.ts` |
+| Histogram relative frequency and density | Histogram scale can be frequency, relative frequency, or density | done | `tests/e2e/parity.spec.ts` |
 | Dotplot | Describe > Dotplot | done | `tests/e2e/graphs.spec.ts` |
 | Stem-and-leaf | Describe > Stem-and-Leaf | done | `tests/e2e/a11y-deep.spec.ts` |
 | Boxplot, including side-by-side groups | Describe > Boxplot, Group by | done | `tests/e2e/graphs.spec.ts` |
@@ -79,9 +79,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 
 ## Partial items left as they are
 
-- Custom percentile box: the locator method is implemented and tested. A free-form percentile list is not a separate dialog field.
-- Frequency “Other” bucket and alternate sort orders: counts and percents are present.
-- Histogram relative-frequency and density scales: the course graphs use frequency.
+None. The percentile box, frequency Other bucket, and histogram scales are in the app. Frequency tables stay sorted by value.
 
 ## Skipped, out of intro-stats scope
 

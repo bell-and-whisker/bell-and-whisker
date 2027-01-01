@@ -276,6 +276,18 @@ export function histogramBins(
   return bins;
 }
 
+export type HistogramScale = "frequency" | "relative" | "density";
+
+/** Bar height for a histogram scale. Density is relative frequency divided by bin width. */
+export function histogramBarValue(bin: HistogramBin, scale: HistogramScale): number {
+  if (scale === "relative") return bin.relative;
+  if (scale === "density") {
+    const width = bin.end - bin.start;
+    return width > 0 ? bin.relative / width : 0;
+  }
+  return bin.count;
+}
+
 export function formatEdge(x: number): string {
   if (!Number.isFinite(x)) return "—";
   if (Math.abs(x - Math.round(x)) < 1e-9) return String(Math.round(x));

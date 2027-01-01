@@ -32,3 +32,25 @@ test("recode, residual plot, frequency percents, and graph export pass axe", asy
   await expect(page.getByRole("button", { name: "Export PNG 2x" }).first()).toBeVisible();
   await expectNoAxeViolations(page, "regression residual plot");
 });
+
+test("percentile box, frequency Other bucket, and histogram scales pass axe", async ({ page }) => {
+  await page.goto("/?dataset=weekday-sleep-hours&proc=summary&x=Sleep");
+  await expect(page.getByRole("table", { name: /Summary measures for Sleep/ })).toBeVisible();
+  await page.getByLabel("Percentile from 0 to 100").fill("80");
+  await page.getByRole("button", { name: "Show percentile" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /80 percentile of Sleep/ })).toBeVisible();
+  await expectNoAxeViolations(page, "percentile box");
+
+  await page.goto("/?dataset=fatal-crashes-by-day&proc=frequency&x=Day");
+  await page.getByLabel("Other bucket").selectOption("top");
+  await page.getByLabel("Number of categories to keep").fill("3");
+  await expect(page.getByRole("cell", { name: "Other", exact: true })).toBeVisible();
+  await expectNoAxeViolations(page, "frequency other bucket");
+
+  await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
+  await page.getByLabel("Histogram scale").selectOption("relative");
+  await expect(page.getByRole("img", { name: /Bars show relative frequency/ })).toBeVisible();
+  await page.getByLabel("Histogram scale").selectOption("density");
+  await expect(page.getByRole("img", { name: /Bars show density/ })).toBeVisible();
+  await expectNoAxeViolations(page, "histogram scales");
+});
