@@ -4,6 +4,7 @@ import { formatEdge, histogramBarValue } from "../stats/descriptive";
 import type { LinearFit } from "../stats/regression";
 import { clipSegment, PLOT, PLOT_H, PLOT_W } from "./clip";
 import { axisTitle, formatTick, regressionEquation } from "./format";
+import { markerDescription, type MarkerStats } from "./markers";
 
 const NAVY = "#1F4E79";
 const TEAL = "#00695C";
@@ -213,7 +214,35 @@ function domain(values: number[], pad = 0.06): { min: number; max: number } {
   return { min: lo - span * pad, max: hi + span * pad };
 }
 
-export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number; scale?: HistogramScale }) {
+function CenterMarkers(props: {
+  xMap: (value: number) => number;
+  stats?: MarkerStats;
+  markMean?: boolean;
+  markMedian?: boolean;
+}) {
+  if (!props.stats || (!props.markMean && !props.markMedian)) return null;
+  const meanX = props.xMap(props.stats.mean);
+  const medianX = props.xMap(props.stats.median);
+  const close = props.markMean && props.markMedian && Math.abs(meanX - medianX) < 78;
+  return (
+    <g>
+      {props.markMean && (
+        <g>
+          <line data-plot-mark="mean" x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke={NAVY} strokeWidth={2} />
+          <text x={meanX} y={PLOT.top - 8} textAnchor="middle" fontSize={12} fill={SLATE}>Mean {formatTick(props.stats.mean)}</text>
+        </g>
+      )}
+      {props.markMedian && (
+        <g>
+          <line data-plot-mark="median" x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} strokeDasharray="6 4" />
+          <text x={medianX} y={close ? PLOT.top + 14 : PLOT.top - 8} textAnchor="middle" fontSize={12} fill={SLATE}>Median {formatTick(props.stats.median)}</text>
+        </g>
+      )}
+    </g>
+  );
+}
+
+export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number; scale?: HistogramScale; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean }) {
   const scale = props.scale ?? "frequency";
   const heights = props.bins.map((b) => histogramBarValue(b, scale));
   const maxCount = Math.max(scale === "frequency" ? 1 : 0, ...heights, scale === "frequency" ? 1 : 0.0001);
@@ -228,7 +257,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const tallest = Math.max(0, ...heights);
   const scaleWord = scale === "relative" ? "relative frequency" : scale === "density" ? "density" : "frequency";
   const tallestText = scale === "frequency" ? String(tallest) : tallest.toFixed(3);
-  const desc = `${props.n} values in ${props.bins.length} bins. Bars show ${scaleWord}. Tallest bar is ${tallestText}.`;
+  const desc = `${props.n} values in ${props.bins.length} bins. Bars show ${scaleWord}. Tallest bar is ${tallestText}.${markerDescription(props.stats ?? { mean: 0, median: 0, sd: 0 }, !!props.markMean, !!props.markMedian)}`;
   const yLabel = scale === "relative" ? "Relative frequency" : scale === "density" ? "Density" : "Frequency";
   return (
     <ChartFrame
@@ -270,6 +299,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
           );
         })}
       </g>
+      <CenterMarkers xMap={xMap} stats={props.stats} markMean={props.markMean} markMedian={props.markMedian} />
     </ChartFrame>
   );
 }
@@ -330,7 +360,7 @@ export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
   );
 }
 
-export function DotplotChart(props: { column: string; values: number[] }) {
+export function DotplotChart(props: { column: string; values: number[]; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean }) {
   const values = props.values;
   const d = domain(values, 0.06);
   const xMap = (v: number) => PLOT.left + ((v - d.min) / (d.max - d.min || 1)) * PLOT_W;
@@ -343,7 +373,7 @@ export function DotplotChart(props: { column: string; values: number[] }) {
   const maxStack = Math.max(1, ...stacks.values());
   const clipId = `clip-dot-${props.column.replace(/\W/g, "")}`;
   const title = `Dotplot of ${axisTitle(props.column)}`;
-  const desc = `Dotplot of ${values.length} values of ${axisTitle(props.column)}, ranging from ${formatTick(Math.min(...values))} to ${formatTick(Math.max(...values))}. Each dot is one observation; stacked dots share the same value.`;
+  const desc = `Dotplot of ${values.length} values of ${axisTitle(props.column)}, ranging from ${formatTick(Math.min(...values))} to ${formatTick(Math.max(...values))}. Each dot is one observation; stacked dots share the same value.${markerDescription(props.stats ?? { mean: 0, median: 0, sd: 0 }, !!props.markMean, !!props.markMedian)}`;
   return (
     <ChartFrame
       title={title}
@@ -377,6 +407,7 @@ export function DotplotChart(props: { column: string; values: number[] }) {
           />
         ))}
       </g>
+      <CenterMarkers xMap={xMap} stats={props.stats} markMean={props.markMean} markMedian={props.markMedian} />
     </ChartFrame>
   );
 }
