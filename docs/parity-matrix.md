@@ -8,7 +8,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 
 | Status | Count |
 |---|---:|
-| Done | 44 |
+| Done | 45 |
 | Partial | 0 |
 | Missing | 0 |
 | Skipped, out of intro-stats scope | 8 |
@@ -43,6 +43,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 | Frequency table with counts, relative frequency, percent, and cumulative columns | Describe > Frequency Table | done | `tests/e2e/parity.spec.ts` |
 | Frequency order and “Other” grouping | Table is sorted by value; Other can group categories below a frequency or beyond the top N | done | `tests/unit/parity-gaps.test.ts` |
 | Histogram, bin start and width | Describe > Histogram | done | `tests/e2e/graphs.spec.ts` |
+| Histogram and dotplot mean and median markers | Mark mean and Mark median, off by default | done | `tests/e2e/graph-markers.spec.ts` |
 | Histogram relative frequency and density | Histogram scale can be frequency, relative frequency, or density | done | `tests/e2e/parity.spec.ts` |
 | Dotplot | Describe > Dotplot | done | `tests/e2e/graphs.spec.ts` |
 | Stem-and-leaf | Describe > Stem-and-Leaf | done | `tests/e2e/a11y-deep.spec.ts` |

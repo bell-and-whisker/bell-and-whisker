@@ -118,6 +118,19 @@ test("Describe summary and histogram are spoken", async ({ page }) => {
   expect(spokenText(log)).not.toMatch(/NaN|Infinity/);
 });
 
+test("histogram mean and median markers are spoken", async ({ page }) => {
+  await page.goto("/?dataset=weekday-sleep-hours");
+  await startVirtualScreenReader(page);
+  await page.getByRole("button", { name: "Describe", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Histogram" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Compute" }).click();
+  await page.getByLabel("Mark mean").check();
+  await page.getByLabel("Mark median").check();
+  const log = await speakThrough(page, 220);
+  expectPhrase(log, /The mean/, "histogram marker description");
+  expectPhrase(log, /median/, "histogram median description");
+});
+
 test("probability result is spoken only after Compute", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
   await startVirtualScreenReader(page);

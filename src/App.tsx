@@ -92,6 +92,8 @@ interface ResultState {
   otherRule?: "none" | "below" | "top";
   otherValue?: number;
   histScale?: "frequency" | "relative" | "density";
+  markMean?: boolean;
+  markMedian?: boolean;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -1158,6 +1160,9 @@ function ResultView(props: {
             scale={result.histScale}
             onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
             onScale={(histScale) => props.onChange({ ...result, histScale })}
+            markMean={result.markMean}
+            markMedian={result.markMedian}
+            onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
           />
         )}
         <Gaise text="Describe the shape, center, and spread. Note outliers and whether the sample is a random sample from the population of interest." />
@@ -1218,6 +1223,9 @@ function ResultView(props: {
         scale={result.histScale}
         onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
         onScale={(histScale) => props.onChange({ ...result, histScale })}
+        markMean={result.markMean}
+        markMedian={result.markMedian}
+        onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
       />
     );
   }
@@ -1250,7 +1258,13 @@ function ResultView(props: {
   }
   if (result.kind === "dotplot" && result.column) {
     const sample = collectNumeric(cells(result.column));
-    return <DotplotChart column={result.column} values={sample.values} />;
+    const stats = summaryMeasures(sample);
+    return (
+      <>
+        <MarkerChecks result={result} onChange={props.onChange} />
+        <DotplotChart column={result.column} values={sample.values} stats={{ mean: stats.mean, median: stats.median, sd: stats.sd }} markMean={result.markMean} markMedian={result.markMedian} />
+      </>
+    );
   }
   if (result.kind === "bar" && result.x && result.y) {
     const table = twoWayCounts(cells(result.x), cells(result.y));
@@ -1399,6 +1413,9 @@ function HistogramPanel(props: {
   scale?: "frequency" | "relative" | "density";
   onChange: (start: number, width: number) => void;
   onScale: (scale: "frequency" | "relative" | "density") => void;
+  markMean?: boolean;
+  markMedian?: boolean;
+  onMarks: (markMean: boolean, markMedian: boolean) => void;
 }) {
   const defaults = niceHistogramDefaults(props.values);
   const start = props.start ?? defaults.start;
@@ -1436,8 +1453,38 @@ function HistogramPanel(props: {
         </div>
         <button type="submit">Update bins</button>
       </form>
-      <HistogramChart column={props.column} bins={bins} n={props.values.length} scale={scale} />
+      <MarkerChecks
+        result={{ kind: "histogram", title: "Histogram", markMean: props.markMean, markMedian: props.markMedian }}
+        onChange={(next) => props.onMarks(!!next.markMean, !!next.markMedian)}
+      />
+      <HistogramChart
+        column={props.column}
+        bins={bins}
+        n={props.values.length}
+        scale={scale}
+        stats={(() => {
+          const summary = summaryMeasures(collectNumeric(props.values.map(String)));
+          return { mean: summary.mean, median: summary.median, sd: summary.sd };
+        })()}
+        markMean={props.markMean}
+        markMedian={props.markMedian}
+      />
     </>
+  );
+}
+
+function MarkerChecks(props: { result: ResultState; onChange: (result: ResultState) => void }) {
+  return (
+    <div className="btnrow">
+      <label className="check">
+        <input type="checkbox" checked={!!props.result.markMean} onChange={(e) => props.onChange({ ...props.result, markMean: e.target.checked })} />
+        Mark mean
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={!!props.result.markMedian} onChange={(e) => props.onChange({ ...props.result, markMedian: e.target.checked })} />
+        Mark median
+      </label>
+    </div>
   );
 }
 
