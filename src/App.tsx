@@ -121,6 +121,7 @@ export function App() {
   const [recipes, setRecipes] = useState<AnalysisRecipe[]>([]);
   const [probProc, setProbProc] = useState<ProbProc | null>(null);
   const [hubOpen, setHubOpen] = useState(false);
+  const [outlierOpen, setOutlierOpen] = useState(false);
   const [simKind, setSimKind] = useState<SimKind | null>(null);
   const [lastSim, setLastSim] = useState<SimulatorRequest | null>(null);
   const simRand = useRef<(() => number) | null>(null);
@@ -140,6 +141,7 @@ export function App() {
   const inferenceUi = useFeature(Boolean(inferenceProc || inferenceCard), "inference", () => import("./ui/InferencePanel"));
   const probabilityUi = useFeature(Boolean(probProc), "probability", () => import("./ui/ProbabilityPanel"));
   const hubUi = useFeature(hubOpen, "simulate-hub", () => import("./ui/SimulateHub"));
+  const outlierUi = useFeature(outlierOpen, "outlier-sim", () => import("./ui/OutlierSim"));
   const surveyUi = useFeature(surveyOpen, "survey", () => import("./ui/SurveyPanel"));
   const helpUi = useFeature(Boolean(helpTopic), "help", () => import("./ui/HelpPages"));
   const canvasUi = useFeature(Boolean(canvasReview), "canvas-review", () => import("./ui/CanvasImportReview"));
@@ -402,6 +404,7 @@ export function App() {
     dialogReturnFocus.current = opener;
     opener?.focus();
     setOpenMenu(null);
+    if (item.proc !== "outlier") setOutlierOpen(false);
     if (item.sprint2) {
       setSurveyOpen(false);
       setResult({
@@ -429,9 +432,22 @@ export function App() {
       setSimKind(item.proc);
       return;
     }
+    if (item.proc === "outlier") {
+      setSurveyOpen(false);
+      setProbProc(null);
+      setHubOpen(false);
+      setInferenceCard(null);
+      setOutlierOpen(true);
+      setResult({ kind: "notice", title: "Outlier Demo", message: "Outlier demo" });
+      setMobileTab("results");
+      announce("Outlier demo is open. Move the marked point and watch the mean, median, or fitted line.");
+      focusResults();
+      return;
+    }
     if (item.proc === "hub") {
       setSurveyOpen(false);
       setProbProc(null);
+      setOutlierOpen(false);
       setHubOpen(true);
       setResult({ kind: "notice", title: "Simulations Hub", message: "Hub" });
       setMobileTab("results");
@@ -1004,11 +1020,12 @@ export function App() {
           )}
           {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
-          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
+          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
           {surveyOpen && surveyUi && (
             <surveyUi.SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
-          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result?.kind === "notice" && (
+          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result?.kind === "notice" && (
             <div className="note">
               <p>{result.message}</p>
               {result.replacedBy && (
@@ -1021,7 +1038,7 @@ export function App() {
               )}
             </div>
           )}
-          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result && result.kind !== "notice" && (
+          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result && result.kind !== "notice" && (
             <ResultView
               result={result}
               columns={columns}
