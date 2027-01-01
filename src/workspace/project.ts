@@ -49,6 +49,7 @@ export function inferenceRecipeFromOptions(options: AnalysisRecipe["options"]): 
     layout: options.layout === "stacked" ? "stacked" : "columns",
     group1: String(options.group1 ?? ""),
     group2: String(options.group2 ?? ""),
+    where: String(options.where ?? ""),
   };
 }
 

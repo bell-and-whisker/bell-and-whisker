@@ -13,4 +13,5 @@ export * from "./probability-calc";
 export * from "./transform";
 export * from "./sampling";
 export * from "./simulate-counts";
+export * from "./where";
 export * from "./trial-sims";

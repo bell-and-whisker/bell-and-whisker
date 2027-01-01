@@ -170,6 +170,12 @@ export function parseDiscretePairs(text: string): { values: number[]; probs: num
   return { values, probs };
 }
 
+export function discreteMoments(values: number[], probs: number[]): { mean: number; sd: number } {
+  const mean = values.reduce((sum, value, i) => sum + value * (probs[i] ?? 0), 0);
+  const variance = values.reduce((sum, value, i) => sum + (value - mean) ** 2 * (probs[i] ?? 0), 0);
+  return { mean, sd: Math.sqrt(Math.max(0, variance)) };
+}
+
 export function inverseDiscrete(values: number[], probs: number[], target: number, side: "left" | "right"): number {
   const support = [...new Set(values)].sort((a, b) => a - b);
   if (!support.length) throw new Error("Enter value, probability pairs separated by semicolons.");

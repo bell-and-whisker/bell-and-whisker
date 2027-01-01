@@ -45,6 +45,8 @@ import { Data, Phrase } from "../i18n/Phrase";
 import { assessConditions, sampleStatisticForNullCheck, splitStacked, type ConditionItem } from "../stats/conditions";
 import { hypothesizedMatchesSample, nullMatchWarning } from "../stats/null-match";
 import { ModalDialog } from "./ModalDialog";
+import { decodeWhere, rowsMatching } from "../stats/where";
+import { draftFromWhere, WhereFields, encodeWhereDraft } from "./WhereFields";
 import { DisplayDigits } from "./DisplayDigits";
 import { headerLabel, MathMark, StatPhrase } from "./stat-text";
 
@@ -129,10 +131,12 @@ summary: string;
 layout?: "columns" | "stacked";
 group1?: string;
 group2?: string;
+where?: string;
 }
 
 export function computeInference(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
 const { proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary, layout, group1, group2 } = recipe;
+rows = rowsMatching(columns, rows, decodeWhere(recipe.where));
 const stacked = layout === "stacked" && mode === "data" && (proc === "two-means" || proc === "two-prop")
   ? splitStacked(columns, rows, column, group, group1, group2)
   : null;
@@ -496,6 +500,7 @@ export function InferenceDialog(props: {
   const [error, setError] = useState<string | null>(null);
   const [affirmed, setAffirmed] = useState(false);
   const title = TITLES[props.proc];
+  const [whereDraft, setWhereDraft] = useState(() => draftFromWhere(decodeWhere(start?.where)));
   const usesSummary = props.proc !== "gof";
   const [countCols, setCountCols] = useState(props.numericColumns.slice());
   const [typedCounts, setTypedCounts] = useState(start?.summary ?? "");
@@ -535,7 +540,7 @@ export function InferenceDialog(props: {
       ? props.rows.map((row) => selectedCounts.map((name) => row[props.columns.indexOf(name)] ?? "").join(", ")).join("; ")
       : "";
     const recipe: InferenceRecipe = {
-      proc: props.proc, mode, column, column2, group: props.proc === "gof" ? expectedSpec(expectedKind, expectedText, expectedColumn) : props.proc === "independence" && mode === "summary" ? selectedCounts.join("|") : group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : props.proc === "independence" && mode === "summary" ? (tableSummary || typedCounts) : summary,
+      proc: props.proc, mode, column, column2, group: props.proc === "gof" ? expectedSpec(expectedKind, expectedText, expectedColumn) : props.proc === "independence" && mode === "summary" ? selectedCounts.join("|") : group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : props.proc === "independence" && mode === "summary" ? (tableSummary || typedCounts) : summary, where: encodeWhereDraft(whereDraft),
       layout: stackedProc && mode === "data" ? layout : "columns",
       group1: group1 || groupChoices[0] || "",
       group2: group2 || groupChoices.find((label) => label !== (group1 || groupChoices[0])) || "",
@@ -554,7 +559,7 @@ export function InferenceDialog(props: {
       nullValue,
       summary,
       columns: props.columns,
-      rows: props.rows,
+      rows: rowsMatching(props.columns, props.rows, decodeWhere(recipe.where)),
     };
     const conditions = assessConditions(context, card.method);
     if (affirmed) {
@@ -854,6 +859,7 @@ export function InferenceDialog(props: {
       {props.proc === "anova" && (
         <label className="check"><input type="checkbox" checked={tukey} onChange={(e) => setTukey(e.target.checked)} /> {t("Tukey HSD")}</label>
       )}
+      {mode === "data" && <WhereFields columns={props.columns} draft={whereDraft} onChange={setWhereDraft} />}
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="btnrow dialog-actions">
         <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
