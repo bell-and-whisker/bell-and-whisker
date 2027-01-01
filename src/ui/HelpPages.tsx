@@ -5,7 +5,7 @@ export function HelpPage({ topic }: { topic: HelpTopic }) {
     return (
       <div>
         <h3>Saving your work</h3>
-        <p>Bell and Whisker auto-saves the open workspace in this browser. For a file you can keep, use Save Project or Export CSV. There is no account and no upload.</p>
+        <p>Bell and Whisker auto-saves the open workspace in this browser. For a file you can keep, use Save Project or Export CSV. Save Project stores the data and the analyses you ran, then Open Project recomputes those analyses from the saved data. There is no account and no upload.</p>
         <h3>Chromebook, with Google Drive in the Files app</h3>
         <p>Click Workspace &gt; Save Project, or Export CSV. In the Files window, click Google Drive, then My Drive, in the left sidebar. Create a STAT C1000 folder if you want one, name the file, and click Save. To reopen it later, click Workspace &gt; Open Project and pick the file from Google Drive.</p>
         <h3>Windows</h3>

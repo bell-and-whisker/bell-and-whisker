@@ -61,7 +61,7 @@ const TITLES: Record<InferenceProc, string> = {
   anova: "One-Way ANOVA",
 };
 
-interface Card {
+export interface InferenceCard {
   title: string;
   variable: string;
   hypotheses: string;
@@ -78,6 +78,7 @@ interface Card {
   alpha: number;
   method: string;
   gaise: string;
+  recipe?: InferenceRecipe;
 }
 
 function cells(columns: string[], rows: string[][], name: string): string[] {
@@ -97,6 +98,305 @@ function successCount(values: string[], success: string): { x: number; n: number
   return { x, n };
 }
 
+export interface InferenceRecipe {
+proc: InferenceProc;
+mode: "data" | "summary";
+column: string;
+column2: string;
+group: string;
+success: string;
+alt: Alternative;
+level: string;
+nullValue: string;
+pooled: boolean;
+useZ: boolean;
+sigma: string;
+sigma2: string;
+tukey: boolean;
+alpha: string;
+summary: string;
+}
+
+export function computeInference(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
+const { proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary } = recipe;
+const title = TITLES[proc];
+const numeric = numericColumns;
+const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.trim()).filter(Boolean))].slice(0, 30);
+
+  const conf = Number(level);
+  if (!(conf > 0 && conf < 1)) throw new Error("Confidence level must be between 0 and 1.");
+  const mu0 = Number(nullValue);
+  const alphaValue = Number(alpha);
+  if (!(alphaValue > 0 && alphaValue < 1)) throw new Error("Significance level α must be between 0 and 1.");
+
+  if (proc === "one-prop") {
+    let x: number;
+    let n: number;
+    if (mode === "summary") {
+      const [xs, ns, p0s] = summary.split(",").map((s) => Number(s.trim()));
+      x = xs; n = ns;
+      if (!(n > 0) || x < 0 || x > n) throw new Error("Enter successes, n, and p0 as three numbers.");
+      const test = oneProportionTest(x, n, Number.isFinite(p0s) ? p0s : 0.5, alt);
+      const ci = oneProportionInterval(x, n, conf);
+      return propCard(title, test, ci, `Successes in the summary`, x, n, Number.isFinite(p0s) ? p0s : 0.5, alt, alphaValue);
+    }
+    const counted = successCount(cells(columns, rows, column), success || successChoices[0] || "");
+    x = counted.x; n = counted.n;
+    if (n === 0) throw new Error("Choose a column and the value that counts as a success.");
+    const p0 = Number(nullValue);
+    const test = oneProportionTest(x, n, p0, alt);
+    const ci = oneProportionInterval(x, n, conf);
+    return propCard(title, test, ci, column, x, n, p0, alt, alphaValue);
+  }
+
+  if (proc === "two-prop") {
+    let x1: number, n1: number, x2: number, n2: number;
+    if (mode === "summary") {
+      [x1, n1, x2, n2] = summary.split(",").map((s) => Number(s.trim()));
+    } else {
+      const a = successCount(cells(columns, rows, column), success || successChoices[0] || "");
+      const b = successCount(cells(columns, rows, column2), success || successChoices[0] || "");
+      x1 = a.x; n1 = a.n; x2 = b.x; n2 = b.n;
+    }
+    if (!(n1 > 0 && n2 > 0)) throw new Error("Enter both sample counts.");
+    const test = twoProportionTest(x1, n1, x2, n2, alt);
+    const ci = twoProportionInterval(x1, n1, x2, n2, conf);
+    return {
+      title,
+      variable: mode === "summary" ? "Two sample proportions" : `${column} and ${column2}`,
+      hypotheses: hypotheses("p₁ − p₂", 0, alt),
+      sampleCaption: "Sample statistics",
+      sampleColumns: ["Sample", "n", "x", "p̂"],
+      sampleRows: [
+        ["Sample 1", n1, x1, x1 / n1],
+        ["Sample 2", n2, x2, x2 / n2],
+        ["Difference", n1 + n2, "—", test.estimate],
+      ],
+      testCaption: "Two-proportion z test",
+      testColumns: ["z", "P-value", "Pooled SE"],
+      testRows: [[test.statistic, test.pValue, test.se]],
+      intervalCaption: `${conf * 100}% confidence interval for p₁ − p₂`,
+      intervalColumns: ["Lower", "Upper", "Unpooled SE"],
+      intervalRows: [[ci.lower, ci.upper, ci.se]],
+      pValue: test.pValue,
+      alpha: alphaValue,
+      method: `${test.method}. ${ci.method}.`,
+      gaise: "Check that both samples are random or randomized, and that each group has at least about 10 successes and 10 failures before using the normal approximation.",
+    };
+  }
+
+  if (proc === "one-mean") {
+    const knownSigma = Number(sigma);
+    const test = mode === "summary"
+      ? (() => {
+          const [n, mean, sd] = summary.split(",").map((s) => Number(s.trim()));
+          if (useZ) {
+            return { test: oneMeanZFromSummary(n, mean, knownSigma, mu0, alt), ci: oneMeanZIntervalFromSummary(n, mean, knownSigma, conf), n, missing: 0, sampleSd: knownSigma };
+          }
+          if (!(n > 1) || !(sd >= 0)) throw new Error("Enter n, mean, and SD.");
+          return { test: oneMeanFromSummary(n, mean, sd, mu0, alt), ci: oneMeanIntervalFromSummary(n, mean, sd, conf), n, missing: 0, sampleSd: sd };
+        })()
+      : (() => {
+          const col = cells(columns, rows, column);
+          const sample = collectNumeric(col);
+          if (useZ) {
+            if (!(knownSigma > 0)) throw new Error("Enter a known population SD σ greater than 0.");
+            return { test: oneMeanZTest(col, mu0, knownSigma, alt), ci: oneMeanZInterval(col, knownSigma, conf), n: sample.n, missing: sample.missing, sampleSd: knownSigma };
+          }
+          if (sample.n < 2) throw new Error("One Mean needs at least 2 numeric values.");
+          const tTest = oneMeanTest(col, mu0, alt);
+          return { test: tTest, ci: oneMeanInterval(col, conf), n: sample.n, missing: sample.missing, sampleSd: sampleSd(tTest.se, sample.n) };
+        })();
+    return meanCard(title, mode === "summary" ? "Summary of one sample" : column, "μ", mu0, alt, test.test, test.ci, alphaValue,
+      useZ
+        ? "Use a z procedure only when the population SD is known. The sample should be random, and the population should be normal or the sample large enough that the sampling distribution of the mean is close to normal."
+        : "Use a t procedure when the sample is random and the population is normal or the sample is large enough that the sampling distribution of the mean is close to normal. Look for outliers.",
+      useZ ? ["n", "x̄", "σ", "SE", "Missing or dropped"] : ["n", "x̄", "s", "SE", "Missing or dropped"],
+      [[test.n, test.test.estimate, test.sampleSd, test.test.se, test.missing]]);
+  }
+
+  if (proc === "two-means") {
+    let test;
+    let ci;
+    let n1: number;
+    let mean1: number;
+    let sd1: number;
+    let n2: number;
+    let mean2: number;
+    let sd2: number;
+    if (mode === "summary") {
+      const nums = summary.split(",").map((s) => Number(s.trim()));
+      if (nums.length < 6 || nums.some((v) => !Number.isFinite(v))) throw new Error(useZ ? "Enter n1, mean1, σ1, n2, mean2, σ2." : "Enter n1, mean1, SD1, n2, mean2, SD2.");
+      [n1, mean1, sd1, n2, mean2, sd2] = nums;
+      if (useZ) {
+        test = twoMeanZFromSummary(n1, mean1, sd1, n2, mean2, sd2, alt);
+        ci = twoMeanZIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf);
+      } else {
+        test = twoMeanFromSummary(n1, mean1, sd1, n2, mean2, sd2, alt, pooled);
+        ci = twoMeanIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf, pooled);
+      }
+    } else {
+      const a = cells(columns, rows, column);
+      const b = cells(columns, rows, column2);
+      const sampleA = collectNumeric(a);
+      const sampleB = collectNumeric(b);
+      const statsA = meanAndVariance(sampleA.values);
+      const statsB = meanAndVariance(sampleB.values);
+      n1 = sampleA.n; mean1 = statsA.mean; sd1 = Math.sqrt(statsA.variance);
+      n2 = sampleB.n; mean2 = statsB.mean; sd2 = Math.sqrt(statsB.variance);
+      if (useZ) {
+        const s1 = Number(sigma);
+        const s2 = Number(sigma2);
+        test = twoMeanZTest(a, b, s1, s2, alt);
+        ci = twoMeanZInterval(a, b, s1, s2, conf);
+        sd1 = s1;
+        sd2 = s2;
+      } else {
+        test = twoMeanTest(a, b, alt, pooled);
+        ci = twoMeanInterval(a, b, conf, pooled);
+      }
+    }
+    return {
+      title,
+      variable: mode === "summary" ? "Two sample means" : `${column} − ${column2}`,
+      hypotheses: hypotheses("μ₁ − μ₂", 0, alt),
+      sampleCaption: "Sample statistics",
+      sampleColumns: ["Sample", "n", "x̄", "s", "SE"],
+      sampleRows: [
+        ["Sample 1", n1, mean1, sd1, sd1 / Math.sqrt(n1)],
+        ["Sample 2", n2, mean2, sd2, sd2 / Math.sqrt(n2)],
+        ["Difference", n1 + n2, test.estimate, "—", test.se],
+      ],
+      testCaption: useZ ? "Two Means z test" : "Two Means test",
+      testColumns: useZ ? ["z", "P-value"] : ["Statistic", "df", "P-value"],
+      testRows: useZ ? [[test.statistic, test.pValue]] : [[test.statistic, test.df ?? "—", test.pValue]],
+      intervalCaption: `${ci.level * 100}% confidence interval`,
+      intervalColumns: ["Lower", "Upper"],
+      intervalRows: [[ci.lower, ci.upper]],
+      pValue: test.pValue,
+      alpha: alphaValue,
+      method: `${test.method}. ${ci.method}.`,
+      gaise: "Welch’s unpooled t is the default. Use the pooled option only when equal population SDs are reasonable. Both samples should be independent.",
+    };
+  }
+
+  if (proc === "paired") {
+    let test;
+    let ci;
+    if (mode === "summary") {
+      const [n, mean, sd] = summary.split(",").map((s) => Number(s.trim()));
+      if (!(n > 1)) throw new Error("Enter n, mean difference, and SD of the differences.");
+      test = pairedFromSummary(n, mean, sd, mu0, alt);
+      ci = pairedIntervalFromSummary(n, mean, sd, conf);
+    } else {
+      const a = cells(columns, rows, column);
+      const b = cells(columns, rows, column2);
+      const t = pairedTest(a, b, mu0, alt);
+      test = t;
+      ci = pairedInterval(a, b, conf);
+    }
+    const dropped = "dropped" in test ? Number(test.dropped) : 0;
+    return meanCard(title, mode === "summary" ? "Paired differences" : `${column} − ${column2}`, "μ_d", mu0, alt, test, ci, alphaValue,
+      "Pairs must be dependent measurements on the same units. The t procedure applies to the differences. Incomplete pairs are dropped and counted.",
+      ["n", "d̄", "s_d", "SE", "Missing or dropped"],
+      [[test.n, test.estimate, sampleSd(test.se, test.n), test.se, dropped]]);
+  }
+
+  if (proc === "gof") {
+    const observed = mode === "data"
+      ? frequencyFromColumn(cells(columns, rows, column))
+      : summary.split(",").map((s) => Number(s.trim()));
+    if (observed.length < 2 || observed.some((v) => !Number.isFinite(v) || v < 0)) throw new Error("Enter at least two observed counts.");
+    const result = chiSquareGof(observed);
+    return {
+      title,
+      variable: mode === "data" ? column : "Observed counts",
+      hypotheses: "H₀: the category proportions equal the hypothesized proportions. Hₐ: at least one proportion differs.",
+      sampleCaption: "Observed and expected counts",
+      sampleColumns: ["Category", "Observed", "Expected", "Contribution"],
+      sampleRows: observed.map((o, i) => [i + 1, o, result.expected[i], result.expected[i] > 0 ? ((o - result.expected[i]) ** 2) / result.expected[i] : 0]),
+      testCaption: "Chi-square goodness-of-fit test",
+      testColumns: ["χ²", "df", "P-value", "n"],
+      testRows: [[result.statistic, result.df, result.pValue, result.n]],
+      pValue: result.pValue,
+      alpha: alphaValue,
+      method: `${result.method}. ${result.warning ?? "All expected counts are at least 5."}`,
+      gaise: "The goodness-of-fit test needs a random sample and expected counts that are not too small. The course default uses no continuity correction.",
+    };
+  }
+
+  if (proc === "independence") {
+    if (mode === "summary") {
+      const counts = summary.split(";").map((row) => row.split(",").map((s) => Number(s.trim())));
+      if (counts.length < 2 || counts.some((r) => r.length < 2 || r.some((v) => !Number.isFinite(v)))) {
+        throw new Error("Enter counts as rows separated by semicolons, for example 10, 20; 15, 25.");
+      }
+      const result = chiSquareIndependenceFromCounts(counts);
+      return chiCard(title, "Summary contingency table", result.statistic, result.df, result.pValue, counts.flat().reduce((s, v) => s + v, 0),
+        ["Cell", "Observed", "Expected"],
+        counts.flatMap((row, i) => row.map((obs, j) => [`R${i + 1}C${j + 1}`, obs, result.expected[i][j]])),
+        alphaValue, result.warning);
+    }
+    const result = chiSquareIndependence(cells(columns, rows, column), cells(columns, rows, group));
+    return chiCard(title, `${column} by ${group}`, result.statistic, result.df, result.pValue, result.n,
+      ["Row", "Column", "Observed", "Expected", "Contribution"],
+      result.table.rowLabels.flatMap((r, i) => result.table.colLabels.map((c, j) => [r, c, result.table.counts[i][j], result.table.expected[i][j], result.table.chiSquareContrib[i][j]])),
+      alphaValue, result.warning);
+  }
+
+  // ANOVA
+  let anova;
+  if (mode === "summary") {
+    const groups = summary.split(";").map((part, i) => {
+      const [n, mean, sd] = part.split(",").map((s) => Number(s.trim()));
+      return { name: `Group ${i + 1}`, n, mean, sd };
+    });
+    if (groups.length < 2 || groups.some((g) => !(g.n > 1) || !Number.isFinite(g.mean) || !Number.isFinite(g.sd))) {
+      throw new Error("Enter each group as n, mean, SD, with groups separated by semicolons.");
+    }
+    anova = anovaFromSummary(groups);
+  } else {
+    const response = cells(columns, rows, column);
+    const labels = cells(columns, rows, group);
+    const buckets = new Map<string, string[]>();
+    for (let i = 0; i < Math.min(response.length, labels.length); i++) {
+      const g = labels[i].trim();
+      if (!g) continue;
+      const list = buckets.get(g) ?? [];
+      list.push(response[i]);
+      buckets.set(g, list);
+    }
+    if (buckets.size < 2) {
+      // Wide layout: each numeric column is a group.
+      anova = oneWayAnova(numeric.map((name) => ({ name, cells: cells(columns, rows, name) })));
+    } else {
+      anova = oneWayAnova([...buckets.entries()].map(([name, groupCells]) => ({ name, cells: groupCells })));
+    }
+  }
+  const pairs = tukey ? tukeyHsd(anova.groups, anova.msWithin, anova.dfWithin, conf) : [];
+  return {
+    title,
+    variable: mode === "summary" ? "Group summaries" : `${column} by ${group}`,
+    hypotheses: "H₀: all group population means are equal. Hₐ: at least one group mean differs.",
+    sampleCaption: "Group summaries",
+    sampleColumns: ["Group", "n", "x̄", "s"],
+    sampleRows: anova.groups.map((g) => [g.name, g.n, g.mean, g.sd]),
+    testCaption: "One-way ANOVA",
+    testColumns: ["Source", "df", "SS", "MS", "F", "P-value"],
+    testRows: [
+      ["Between groups", anova.dfBetween, anova.ssBetween, anova.msBetween, anova.f, anova.pValue],
+      ["Within groups", anova.dfWithin, anova.ssWithin, anova.msWithin, "—", "—"],
+    ],
+    intervalCaption: tukey ? `Tukey HSD ${conf * 100}% intervals` : undefined,
+    intervalColumns: tukey ? ["Groups", "Difference", "Lower", "Upper", "P-value"] : undefined,
+    intervalRows: tukey ? pairs.map((p) => [`${p.group1} − ${p.group2}`, p.diff, p.lower, p.upper, p.pValue]) : undefined,
+    pValue: anova.pValue,
+    alpha: alphaValue,
+    method: anova.method,
+    gaise: "One-way ANOVA assumes independent groups, roughly normal responses or large samples, and similar spreads. Tukey HSD stays off unless you check the box.",
+  };
+}
+
 export function InferenceDialog(props: {
   proc: InferenceProc;
   columns: string[];
@@ -104,7 +404,7 @@ export function InferenceDialog(props: {
   numericColumns: string[];
   returnFocus?: HTMLElement | null;
   onClose: () => void;
-  onResult: (card: Card) => void;
+  onResult: (card: InferenceCard) => void;
 }) {
   const numeric = props.numericColumns;
   const [mode, setMode] = useState<"data" | "summary">("data");
@@ -140,280 +440,13 @@ export function InferenceDialog(props: {
     }
   }
 
-  function run(): Card {
-    const conf = Number(level);
-    if (!(conf > 0 && conf < 1)) throw new Error("Confidence level must be between 0 and 1.");
-    const mu0 = Number(nullValue);
-    const alphaValue = Number(alpha);
-    if (!(alphaValue > 0 && alphaValue < 1)) throw new Error("Significance level α must be between 0 and 1.");
-
-    if (props.proc === "one-prop") {
-      let x: number;
-      let n: number;
-      if (mode === "summary") {
-        const [xs, ns, p0s] = summary.split(",").map((s) => Number(s.trim()));
-        x = xs; n = ns;
-        if (!(n > 0) || x < 0 || x > n) throw new Error("Enter successes, n, and p0 as three numbers.");
-        const test = oneProportionTest(x, n, Number.isFinite(p0s) ? p0s : 0.5, alt);
-        const ci = oneProportionInterval(x, n, conf);
-        return propCard(title, test, ci, `Successes in the summary`, x, n, Number.isFinite(p0s) ? p0s : 0.5, alt, alphaValue);
-      }
-      const counted = successCount(cells(props.columns, props.rows, column), success || successChoices[0] || "");
-      x = counted.x; n = counted.n;
-      if (n === 0) throw new Error("Choose a column and the value that counts as a success.");
-      const p0 = Number(nullValue);
-      const test = oneProportionTest(x, n, p0, alt);
-      const ci = oneProportionInterval(x, n, conf);
-      return propCard(title, test, ci, column, x, n, p0, alt, alphaValue);
-    }
-
-    if (props.proc === "two-prop") {
-      let x1: number, n1: number, x2: number, n2: number;
-      if (mode === "summary") {
-        [x1, n1, x2, n2] = summary.split(",").map((s) => Number(s.trim()));
-      } else {
-        const a = successCount(cells(props.columns, props.rows, column), success || successChoices[0] || "");
-        const b = successCount(cells(props.columns, props.rows, column2), success || successChoices[0] || "");
-        x1 = a.x; n1 = a.n; x2 = b.x; n2 = b.n;
-      }
-      if (!(n1 > 0 && n2 > 0)) throw new Error("Enter both sample counts.");
-      const test = twoProportionTest(x1, n1, x2, n2, alt);
-      const ci = twoProportionInterval(x1, n1, x2, n2, conf);
-      return {
-        title,
-        variable: mode === "summary" ? "Two sample proportions" : `${column} and ${column2}`,
-        hypotheses: hypotheses("p₁ − p₂", 0, alt),
-        sampleCaption: "Sample statistics",
-        sampleColumns: ["Sample", "n", "x", "p̂"],
-        sampleRows: [
-          ["Sample 1", n1, x1, x1 / n1],
-          ["Sample 2", n2, x2, x2 / n2],
-          ["Difference", n1 + n2, "—", test.estimate],
-        ],
-        testCaption: "Two-proportion z test",
-        testColumns: ["z", "P-value", "Pooled SE"],
-        testRows: [[test.statistic, test.pValue, test.se]],
-        intervalCaption: `${conf * 100}% confidence interval for p₁ − p₂`,
-        intervalColumns: ["Lower", "Upper", "Unpooled SE"],
-        intervalRows: [[ci.lower, ci.upper, ci.se]],
-        pValue: test.pValue,
-        alpha: alphaValue,
-        method: `${test.method}. ${ci.method}.`,
-        gaise: "Check that both samples are random or randomized, and that each group has at least about 10 successes and 10 failures before using the normal approximation.",
-      };
-    }
-
-    if (props.proc === "one-mean") {
-      const knownSigma = Number(sigma);
-      const test = mode === "summary"
-        ? (() => {
-            const [n, mean, sd] = summary.split(",").map((s) => Number(s.trim()));
-            if (useZ) {
-              return { test: oneMeanZFromSummary(n, mean, knownSigma, mu0, alt), ci: oneMeanZIntervalFromSummary(n, mean, knownSigma, conf), n, missing: 0, sampleSd: knownSigma };
-            }
-            if (!(n > 1) || !(sd >= 0)) throw new Error("Enter n, mean, and SD.");
-            return { test: oneMeanFromSummary(n, mean, sd, mu0, alt), ci: oneMeanIntervalFromSummary(n, mean, sd, conf), n, missing: 0, sampleSd: sd };
-          })()
-        : (() => {
-            const col = cells(props.columns, props.rows, column);
-            const sample = collectNumeric(col);
-            if (useZ) {
-              if (!(knownSigma > 0)) throw new Error("Enter a known population SD σ greater than 0.");
-              return { test: oneMeanZTest(col, mu0, knownSigma, alt), ci: oneMeanZInterval(col, knownSigma, conf), n: sample.n, missing: sample.missing, sampleSd: knownSigma };
-            }
-            if (sample.n < 2) throw new Error("One Mean needs at least 2 numeric values.");
-            const tTest = oneMeanTest(col, mu0, alt);
-            return { test: tTest, ci: oneMeanInterval(col, conf), n: sample.n, missing: sample.missing, sampleSd: sampleSd(tTest.se, sample.n) };
-          })();
-      return meanCard(title, mode === "summary" ? "Summary of one sample" : column, "μ", mu0, alt, test.test, test.ci, alphaValue,
-        useZ
-          ? "Use a z procedure only when the population SD is known. The sample should be random, and the population should be normal or the sample large enough that the sampling distribution of the mean is close to normal."
-          : "Use a t procedure when the sample is random and the population is normal or the sample is large enough that the sampling distribution of the mean is close to normal. Look for outliers.",
-        useZ ? ["n", "x̄", "σ", "SE", "Missing or dropped"] : ["n", "x̄", "s", "SE", "Missing or dropped"],
-        [[test.n, test.test.estimate, test.sampleSd, test.test.se, test.missing]]);
-    }
-
-    if (props.proc === "two-means") {
-      let test;
-      let ci;
-      let n1: number;
-      let mean1: number;
-      let sd1: number;
-      let n2: number;
-      let mean2: number;
-      let sd2: number;
-      if (mode === "summary") {
-        const nums = summary.split(",").map((s) => Number(s.trim()));
-        if (nums.length < 6 || nums.some((v) => !Number.isFinite(v))) throw new Error(useZ ? "Enter n1, mean1, σ1, n2, mean2, σ2." : "Enter n1, mean1, SD1, n2, mean2, SD2.");
-        [n1, mean1, sd1, n2, mean2, sd2] = nums;
-        if (useZ) {
-          test = twoMeanZFromSummary(n1, mean1, sd1, n2, mean2, sd2, alt);
-          ci = twoMeanZIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf);
-        } else {
-          test = twoMeanFromSummary(n1, mean1, sd1, n2, mean2, sd2, alt, pooled);
-          ci = twoMeanIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf, pooled);
-        }
-      } else {
-        const a = cells(props.columns, props.rows, column);
-        const b = cells(props.columns, props.rows, column2);
-        const sampleA = collectNumeric(a);
-        const sampleB = collectNumeric(b);
-        const statsA = meanAndVariance(sampleA.values);
-        const statsB = meanAndVariance(sampleB.values);
-        n1 = sampleA.n; mean1 = statsA.mean; sd1 = Math.sqrt(statsA.variance);
-        n2 = sampleB.n; mean2 = statsB.mean; sd2 = Math.sqrt(statsB.variance);
-        if (useZ) {
-          const s1 = Number(sigma);
-          const s2 = Number(sigma2);
-          test = twoMeanZTest(a, b, s1, s2, alt);
-          ci = twoMeanZInterval(a, b, s1, s2, conf);
-          sd1 = s1;
-          sd2 = s2;
-        } else {
-          test = twoMeanTest(a, b, alt, pooled);
-          ci = twoMeanInterval(a, b, conf, pooled);
-        }
-      }
-      return {
-        title,
-        variable: mode === "summary" ? "Two sample means" : `${column} − ${column2}`,
-        hypotheses: hypotheses("μ₁ − μ₂", 0, alt),
-        sampleCaption: "Sample statistics",
-        sampleColumns: ["Sample", "n", "x̄", "s", "SE"],
-        sampleRows: [
-          ["Sample 1", n1, mean1, sd1, sd1 / Math.sqrt(n1)],
-          ["Sample 2", n2, mean2, sd2, sd2 / Math.sqrt(n2)],
-          ["Difference", n1 + n2, test.estimate, "—", test.se],
-        ],
-        testCaption: useZ ? "Two Means z test" : "Two Means test",
-        testColumns: useZ ? ["z", "P-value"] : ["Statistic", "df", "P-value"],
-        testRows: useZ ? [[test.statistic, test.pValue]] : [[test.statistic, test.df ?? "—", test.pValue]],
-        intervalCaption: `${ci.level * 100}% confidence interval`,
-        intervalColumns: ["Lower", "Upper"],
-        intervalRows: [[ci.lower, ci.upper]],
-        pValue: test.pValue,
-        alpha: alphaValue,
-        method: `${test.method}. ${ci.method}.`,
-        gaise: "Welch’s unpooled t is the default. Use the pooled option only when equal population SDs are reasonable. Both samples should be independent.",
-      };
-    }
-
-    if (props.proc === "paired") {
-      let test;
-      let ci;
-      if (mode === "summary") {
-        const [n, mean, sd] = summary.split(",").map((s) => Number(s.trim()));
-        if (!(n > 1)) throw new Error("Enter n, mean difference, and SD of the differences.");
-        test = pairedFromSummary(n, mean, sd, mu0, alt);
-        ci = pairedIntervalFromSummary(n, mean, sd, conf);
-      } else {
-        const a = cells(props.columns, props.rows, column);
-        const b = cells(props.columns, props.rows, column2);
-        const t = pairedTest(a, b, mu0, alt);
-        test = t;
-        ci = pairedInterval(a, b, conf);
-      }
-      const dropped = "dropped" in test ? Number(test.dropped) : 0;
-      return meanCard(title, mode === "summary" ? "Paired differences" : `${column} − ${column2}`, "μ_d", mu0, alt, test, ci, alphaValue,
-        "Pairs must be dependent measurements on the same units. The t procedure applies to the differences. Incomplete pairs are dropped and counted.",
-        ["n", "d̄", "s_d", "SE", "Missing or dropped"],
-        [[test.n, test.estimate, sampleSd(test.se, test.n), test.se, dropped]]);
-    }
-
-    if (props.proc === "gof") {
-      const observed = mode === "data"
-        ? frequencyFromColumn(cells(props.columns, props.rows, column))
-        : summary.split(",").map((s) => Number(s.trim()));
-      if (observed.length < 2 || observed.some((v) => !Number.isFinite(v) || v < 0)) throw new Error("Enter at least two observed counts.");
-      const result = chiSquareGof(observed);
-      return {
-        title,
-        variable: mode === "data" ? column : "Observed counts",
-        hypotheses: "H₀: the category proportions equal the hypothesized proportions. Hₐ: at least one proportion differs.",
-        sampleCaption: "Observed and expected counts",
-        sampleColumns: ["Category", "Observed", "Expected", "Contribution"],
-        sampleRows: observed.map((o, i) => [i + 1, o, result.expected[i], result.expected[i] > 0 ? ((o - result.expected[i]) ** 2) / result.expected[i] : 0]),
-        testCaption: "Chi-square goodness-of-fit test",
-        testColumns: ["χ²", "df", "P-value", "n"],
-        testRows: [[result.statistic, result.df, result.pValue, result.n]],
-        pValue: result.pValue,
-        alpha: alphaValue,
-        method: `${result.method}. ${result.warning ?? "All expected counts are at least 5."}`,
-        gaise: "The goodness-of-fit test needs a random sample and expected counts that are not too small. The course default uses no continuity correction.",
-      };
-    }
-
-    if (props.proc === "independence") {
-      if (mode === "summary") {
-        const counts = summary.split(";").map((row) => row.split(",").map((s) => Number(s.trim())));
-        if (counts.length < 2 || counts.some((r) => r.length < 2 || r.some((v) => !Number.isFinite(v)))) {
-          throw new Error("Enter counts as rows separated by semicolons, for example 10, 20; 15, 25.");
-        }
-        const result = chiSquareIndependenceFromCounts(counts);
-        return chiCard(title, "Summary contingency table", result.statistic, result.df, result.pValue, counts.flat().reduce((s, v) => s + v, 0),
-          ["Cell", "Observed", "Expected"],
-          counts.flatMap((row, i) => row.map((obs, j) => [`R${i + 1}C${j + 1}`, obs, result.expected[i][j]])),
-          alphaValue, result.warning);
-      }
-      const result = chiSquareIndependence(cells(props.columns, props.rows, column), cells(props.columns, props.rows, group));
-      return chiCard(title, `${column} by ${group}`, result.statistic, result.df, result.pValue, result.n,
-        ["Row", "Column", "Observed", "Expected", "Contribution"],
-        result.table.rowLabels.flatMap((r, i) => result.table.colLabels.map((c, j) => [r, c, result.table.counts[i][j], result.table.expected[i][j], result.table.chiSquareContrib[i][j]])),
-        alphaValue, result.warning);
-    }
-
-    // ANOVA
-    let anova;
-    if (mode === "summary") {
-      const groups = summary.split(";").map((part, i) => {
-        const [n, mean, sd] = part.split(",").map((s) => Number(s.trim()));
-        return { name: `Group ${i + 1}`, n, mean, sd };
-      });
-      if (groups.length < 2 || groups.some((g) => !(g.n > 1) || !Number.isFinite(g.mean) || !Number.isFinite(g.sd))) {
-        throw new Error("Enter each group as n, mean, SD, with groups separated by semicolons.");
-      }
-      anova = anovaFromSummary(groups);
-    } else {
-      const response = cells(props.columns, props.rows, column);
-      const labels = cells(props.columns, props.rows, group);
-      const buckets = new Map<string, string[]>();
-      for (let i = 0; i < Math.min(response.length, labels.length); i++) {
-        const g = labels[i].trim();
-        if (!g) continue;
-        const list = buckets.get(g) ?? [];
-        list.push(response[i]);
-        buckets.set(g, list);
-      }
-      if (buckets.size < 2) {
-        // Wide layout: each numeric column is a group.
-        anova = oneWayAnova(numeric.map((name) => ({ name, cells: cells(props.columns, props.rows, name) })));
-      } else {
-        anova = oneWayAnova([...buckets.entries()].map(([name, groupCells]) => ({ name, cells: groupCells })));
-      }
-    }
-    const pairs = tukey ? tukeyHsd(anova.groups, anova.msWithin, anova.dfWithin, conf) : [];
-    return {
-      title,
-      variable: mode === "summary" ? "Group summaries" : `${column} by ${group}`,
-      hypotheses: "H₀: all group population means are equal. Hₐ: at least one group mean differs.",
-      sampleCaption: "Group summaries",
-      sampleColumns: ["Group", "n", "x̄", "s"],
-      sampleRows: anova.groups.map((g) => [g.name, g.n, g.mean, g.sd]),
-      testCaption: "One-way ANOVA",
-      testColumns: ["Source", "df", "SS", "MS", "F", "P-value"],
-      testRows: [
-        ["Between groups", anova.dfBetween, anova.ssBetween, anova.msBetween, anova.f, anova.pValue],
-        ["Within groups", anova.dfWithin, anova.ssWithin, anova.msWithin, "—", "—"],
-      ],
-      intervalCaption: tukey ? `Tukey HSD ${conf * 100}% intervals` : undefined,
-      intervalColumns: tukey ? ["Groups", "Difference", "Lower", "Upper", "P-value"] : undefined,
-      intervalRows: tukey ? pairs.map((p) => [`${p.group1} − ${p.group2}`, p.diff, p.lower, p.upper, p.pValue]) : undefined,
-      pValue: anova.pValue,
-      alpha: alphaValue,
-      method: anova.method,
-      gaise: "One-way ANOVA assumes independent groups, roughly normal responses or large samples, and similar spreads. Tukey HSD stays off unless you check the box.",
+  function run(): InferenceCard {
+    const recipe: InferenceRecipe = {
+      proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary,
     };
+    return { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
   }
+
 
   return (
     <ModalDialog labelledBy="inf-h" returnFocus={props.returnFocus} onClose={props.onClose}>
@@ -544,13 +577,13 @@ export function InferenceDialog(props: {
   );
 }
 
-export function inferenceDecision(card: Pick<Card, "pValue" | "alpha">, digits = 4): string {
+export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">, digits = 4): string {
   return card.pValue < card.alpha
     ? `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue, digits)}, which is less than α, so we reject H₀.`
     : `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue, digits)}, which is not less than α, so we do not reject H₀.`;
 }
 
-export function InferenceResult({ card, digits, onDigits }: { card: Card; digits: number; onDigits: (digits: number) => void }) {
+export function InferenceResult({ card, digits, onDigits }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void }) {
   const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
   const decision = inferenceDecision(card, digits);
   const text = [
@@ -599,7 +632,6 @@ function formatDisplay(value: number, digits: number): string {
   return value.toFixed(digits);
 }
 
-export type { Card as InferenceCard };
 
 function frequencyFromColumn(values: string[]): number[] {
   const counts = new Map<string, number>();
@@ -654,7 +686,7 @@ function propCard(
   p0: number,
   alt: Alternative,
   alpha: number,
-): Card {
+): InferenceCard {
   return {
     title,
     variable,
@@ -687,7 +719,7 @@ function meanCard(
   gaise: string,
   sampleColumns: string[],
   sampleRows: Array<Array<string | number>>,
-): Card {
+): InferenceCard {
   return {
     title,
     variable,
@@ -719,7 +751,7 @@ function chiCard(
   rows: Array<Array<string | number>>,
   alpha: number,
   warning?: string,
-): Card {
+): InferenceCard {
   return {
     title,
     variable,
