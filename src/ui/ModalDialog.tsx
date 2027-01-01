@@ -10,12 +10,14 @@ function setAppInert(inert: boolean) {
   else root.removeAttribute("inert");
 }
 
-/** Close the dialog and land on the results heading in the same turn, before NVDA reads the document. */
+/** Move focus to the results heading before the dialog leaves the page, so NVDA does not restart at the skip link. */
 export function focusResultsHeading() {
   setAppInert(false);
+  const heading = document.getElementById("results-h");
+  heading?.focus();
   const dialog = document.querySelector("dialog[open]");
   if (dialog instanceof HTMLDialogElement) dialog.close();
-  document.getElementById("results-h")?.focus();
+  heading?.focus();
 }
 
 export function ModalDialog(props: {
