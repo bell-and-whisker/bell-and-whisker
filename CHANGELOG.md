@@ -8,6 +8,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Label fingerprint: `7169fef4b93ceb0a`
 - Removed `Workspace > Projector Mode`. Old `?projector=1` and `?present=1` links open the normal view.
 - Label fingerprint: `466982711ca0dd28`
+- Transform & Generate can write binomial counts and discrete uniform integers to a new column. Menu labels did not change.
 
 Current labels:
 
