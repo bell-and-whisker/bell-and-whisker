@@ -111,4 +111,10 @@ test("a 31-question New Quizzes export becomes one column per question", async (
   await expect(dialog.getByLabel("Type for Question 16", { exact: true })).toHaveValue("text");
   await expect(dialog).not.toContainText("Fake Student");
   await expectNoAxeViolations(page, "31 question canvas review");
+  await dialog.getByRole("button", { name: "Open cleaned class dataset" }).click();
+  await expect(page.getByRole("grid", { name: /Canvas class survey data grid/ })).toBeVisible();
+  await expect(page.locator(".header-row .colhead", { hasText: /^question_16$/ })).toHaveCount(0);
+  await expect(page.locator(".header-row .colhead", { hasText: /^question_1$/ })).toBeVisible();
+  await expect(page.getByRole("grid")).not.toContainText("Fake Student");
+  await expectNoAxeViolations(page, "cleaned class dataset");
 });
