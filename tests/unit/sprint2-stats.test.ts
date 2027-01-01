@@ -5,10 +5,12 @@ import {
   fArea,
   inverseBinomial,
   inverseChiSquare,
+  inverseDiscrete,
   inverseF,
   inverseNormal,
   inverseT,
   normalArea,
+  parseDiscretePairs,
   tArea,
 } from "../../src/stats/probability-calc";
 import { oneMeanFromSummary, twoMeanFromSummary } from "../../src/stats/summary-inference";
@@ -37,6 +39,15 @@ describe("probability calculators against R", () => {
     expectAbs(binomialArea(10, 0.5, "right", 6).probability, p.binom_right_6_10_0_5, 1e-7);
     expectAbs(binomialArea(10, 0.5, "between", 4, 6).probability, p.binom_between_4_6_10_0_5, 1e-7);
     expect(inverseBinomial(20, 0.4, 0.9).value).toBe(p.binom_inverse_90_20_0_4);
+  });
+
+  it("inverts a custom discrete distribution only at defined tail probabilities", () => {
+    const pairs = parseDiscretePairs("0, 0.2; 1, 0.5; 2, 0.3");
+    expect(inverseDiscrete(pairs.values, pairs.probs, 0.2, "left")).toBe(0);
+    expect(inverseDiscrete(pairs.values, pairs.probs, 0.7, "left")).toBe(1);
+    expect(inverseDiscrete(pairs.values, pairs.probs, 0.3, "right")).toBe(2);
+    expect(inverseDiscrete(pairs.values, pairs.probs, 0.8, "right")).toBe(1);
+    expect(() => inverseDiscrete(pairs.values, pairs.probs, 0.5, "left")).toThrow(/not defined/);
   });
 });
 
