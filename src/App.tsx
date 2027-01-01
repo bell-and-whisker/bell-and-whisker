@@ -1458,12 +1458,6 @@ export function App() {
               )}
             </div>
           )}
-          {(inferenceCard || (result && result.kind !== "notice")) && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
-            <div className="btnrow">
-              <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
-              <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
-            </div>
-          )}
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result && result.kind !== "notice" && (
             <ResultView
               result={result}
@@ -1483,6 +1477,12 @@ export function App() {
               }}
             />
           )}
+          {(inferenceCard || (result && result.kind !== "notice")) && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
+            <div className="btnrow">
+              <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
+              <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
+            </div>
+          )}
         </section>
       </main>
 
@@ -1497,7 +1497,7 @@ export function App() {
 
       <footer className="site">
         <p><Phrase text="Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch." /></p>
-        <p>UI ui-v1 · Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
+        <p>Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
         <p><Phrase text="Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed." /></p>
       </footer>
 
@@ -1894,7 +1894,8 @@ function ProcedureDialog(props: {
         </div>
       )}
       {error && <p className="alert" role="alert">{error}</p>}
-      <div className="btnrow">
+      <div className="btnrow dialog-actions">
+        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
         <button
           type="button"
           onClick={() => {
@@ -1919,7 +1920,6 @@ function ProcedureDialog(props: {
         >
           {t("Compute")}
         </button>
-        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
       </div>
     </ModalDialog>
   );
@@ -2361,7 +2361,7 @@ function HistogramPanel(props: {
 
 function MarkerChecks(props: { result: ResultState; onChange: (result: ResultState) => void }) {
   return (
-    <div className="btnrow">
+    <div className="marker-checks">
       <label className="check">
         <input type="checkbox" checked={!!props.result.markMean} onChange={(e) => props.onChange({ ...props.result, markMean: e.target.checked })} />
         {t("Mark mean")}

@@ -245,7 +245,8 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
             });
           }}
         >
-          {t("Add column")}
+          <span aria-hidden="true">{t("+ Col")}</span>
+          <span className="sr-only">{t("Add column")}</span>
         </button>
         <button
           type="button"
@@ -255,7 +256,8 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
             onAnnounce(`Added row ${rows.length + 1}`);
           }}
         >
-          {t("Add row")}
+          <span aria-hidden="true">{t("+ Row")}</span>
+          <span className="sr-only">{t("Add row")}</span>
         </button>
         <button
           type="button"
@@ -265,7 +267,8 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
             setRenameDraft(columns[focus.c] ?? "");
           }}
         >
-          {t("Rename column")}
+          <span aria-hidden="true">{t("Rename")}</span>
+          <span className="sr-only">{t("Rename column")}</span>
         </button>
       </div>
       {renameCol !== null && (

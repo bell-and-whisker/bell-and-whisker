@@ -1,4 +1,4 @@
-/** Public URL prefix. Local builds use "./"; the Pages build uses "/bell-and-whisker/". */
+/** Public URL prefix from the Vite base. Local builds use "./". Pages builds use PAGES_BASE. */
 export function appBase(): string {
   return import.meta.env.BASE_URL || "./";
 }

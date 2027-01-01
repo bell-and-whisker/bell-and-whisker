@@ -30,7 +30,7 @@ iOS VoiceOver cannot be automated in this CI. macOS VoiceOver also did not produ
 
 On an iPhone, with VoiceOver on and Safari:
 
-1. Open https://bell-and-whisker.github.io/bell-and-whisker/?dataset=weekday-sleep-hours
+1. Open `APP_URL?dataset=weekday-sleep-hours`. Replace `APP_URL` with the current app address.
 2. Can you reach the menus, the grid, and the Compute buttons?
 3. Run Describe > Summary Measures. Does the result get read out at all?
 4. Open Probability > Binomial Distribution and Compute. Does a result get read out at all?

@@ -564,19 +564,27 @@ export function InferenceDialog(props: {
         </div>
       )}
       {mode === "data" && props.proc !== "anova" && props.proc !== "independence" && props.proc !== "gof" && (
-        <div className="field">
-          <label htmlFor="inf-col">{t(props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop" ? "First column" : "Column")}</label>
-          <select id="inf-col" value={column} onChange={(e) => setColumn(e.target.value)}>
-            {(props.proc.includes("prop") ? props.columns : numeric).map((c) => <option key={c} lang="en">{c}</option>)}
-          </select>
-        </div>
-      )}
-      {mode === "data" && (props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop") && (
-        <div className="field">
-          <label htmlFor="inf-col2">{t("Second column")}</label>
-          <select id="inf-col2" value={column2} onChange={(e) => setColumn2(e.target.value)}>
-            {(props.proc === "two-prop" ? props.columns : numeric).map((c) => <option key={c}>{c}</option>)}
-          </select>
+        <div className="dialog-split">
+          <div className="field">
+            <label htmlFor="inf-col">{t(props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop" ? "First column" : "Column")}</label>
+            <select id="inf-col" value={column} onChange={(e) => setColumn(e.target.value)}>
+              {(props.proc.includes("prop") ? props.columns : numeric).map((c) => <option key={c} lang="en">{c}</option>)}
+            </select>
+          </div>
+          {(props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop") && (
+            <div className="field">
+              <label htmlFor="inf-col2">{t("Second column")}</label>
+              <select id="inf-col2" value={column2} onChange={(e) => setColumn2(e.target.value)}>
+                {(props.proc === "two-prop" ? props.columns : numeric).map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+          )}
+          {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && props.proc !== "paired" && (
+            <div className="field">
+              <label htmlFor="inf-null">{props.proc === "one-prop" ? <>{t("Null proportion")} <MathMark mark="p0" /></> : t("Null value")}</label>
+              <input id="inf-null" className="compact-input" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
+            </div>
+          )}
         </div>
       )}
       {mode === "data" && (props.proc === "gof") && (
@@ -588,7 +596,7 @@ export function InferenceDialog(props: {
         </div>
       )}
       {mode === "data" && (props.proc === "independence" || props.proc === "anova") && (
-        <>
+        <div className="dialog-split">
           <div className="field">
             <label htmlFor="inf-resp">{t(props.proc === "anova" ? "Response column" : "Row variable")}</label>
             <select id="inf-resp" value={column} onChange={(e) => setColumn(e.target.value)}>
@@ -601,7 +609,7 @@ export function InferenceDialog(props: {
               {props.columns.map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
-        </>
+        </div>
       )}
       {mode === "data" && (props.proc === "one-prop" || props.proc === "two-prop") && (
         <div className="field">
@@ -657,7 +665,7 @@ export function InferenceDialog(props: {
           <input id="inf-gof-sum" value={gofSummary} onChange={(e) => { setGofSummary(e.target.value); setMode("summary"); }} />
         </div>
       )}
-      {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (
+      {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (mode === "summary" || props.proc === "paired") && (
         <div className="field">
           <label htmlFor="inf-null">{props.proc === "one-prop" ? <>{t("Null proportion")} <MathMark mark="p0" /></> : t("Null value")}</label>
           <input id="inf-null" className="compact-input" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
@@ -675,22 +683,24 @@ export function InferenceDialog(props: {
         </div>
       )}
       {goal === "test" && (
-        <div className="field">
-          <label htmlFor="inf-alpha">{t("Significance level α")}</label>
-          <input
-            id="inf-alpha"
-            className="compact-input"
-            value={alpha}
-            onChange={(e) => {
-              const next = e.target.value;
-              setAlpha(next);
-              const a = Number(next);
-              if (a > 0 && a < 0.5) {
-                const matched = alt === "two" ? 1 - a : 1 - 2 * a;
-                if (matched > 0 && matched < 1) setLevel(String(Number(matched.toFixed(4))));
-              }
-            }}
-          />
+        <div className="alpha-row">
+          <div className="field">
+            <label htmlFor="inf-alpha">{t("Significance level α")}</label>
+            <input
+              id="inf-alpha"
+              className="compact-input"
+              value={alpha}
+              onChange={(e) => {
+                const next = e.target.value;
+                setAlpha(next);
+                const a = Number(next);
+                if (a > 0 && a < 0.5) {
+                  const matched = alt === "two" ? 1 - a : 1 - 2 * a;
+                  if (matched > 0 && matched < 1) setLevel(String(Number(matched.toFixed(4))));
+                }
+              }}
+            />
+          </div>
           <p className="meta-line">{t(alt === "two" ? "The matching confidence level is 1 − α." : "For a one-sided test, the matching confidence level is 1 − 2α.")}</p>
         </div>
       )}
@@ -722,9 +732,9 @@ export function InferenceDialog(props: {
         <label className="check"><input type="checkbox" checked={tukey} onChange={(e) => setTukey(e.target.checked)} /> {t("Tukey HSD")}</label>
       )}
       {error && <p className="alert" role="alert">{error}</p>}
-      <div className="btnrow">
-        <button type="button" onClick={compute}>{t("Compute")}</button>
+      <div className="btnrow dialog-actions">
         <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
+        <button type="button" onClick={compute}>{t("Compute")}</button>
       </div>
     </ModalDialog>
   );

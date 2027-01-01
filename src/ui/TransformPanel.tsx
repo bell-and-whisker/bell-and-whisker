@@ -298,9 +298,9 @@ export function TransformPanel(props: {
         </div>
       )}
       {error && <p className="alert" role="alert">{t(error)}</p>}
-      <div className="btnrow">
-        <button type="button" onClick={apply}>{t("Apply")}</button>
+      <div className="btnrow dialog-actions">
         <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
+        <button type="button" onClick={apply}>{t("Apply")}</button>
       </div>
     </ModalDialog>
   );
