@@ -15,6 +15,7 @@ import {
   boxplotStats,
   collectNumeric,
   collectPairs,
+  contingencyFromSummary,
   contingencyTable,
   formatDisplay,
   formatNumber,
@@ -98,6 +99,7 @@ interface ResultState {
   group?: string;
   percent?: "count" | "row" | "col" | "total";
   stacked?: boolean;
+  countColumns?: string[];
   otherRule?: "none" | "below" | "top";
   otherValue?: number;
   histScale?: "frequency" | "relative" | "density";
@@ -1844,12 +1846,43 @@ function ProcedureDialog(props: {
   const [y, setY] = useState(choices[1] ?? choices[0] ?? "");
   const [group, setGroup] = useState("");
   const [stacked, setStacked] = useState(false);
+  const [summaryTable, setSummaryTable] = useState(false);
+  const [countColumns, setCountColumns] = useState(props.numericColumns.slice(0, 2));
   const [error, setError] = useState<string | null>(null);
 
   return (
     <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
       <h2 id="proc-h">{t(props.item.label)}</h2>
-      {needsTwo ? (
+      {proc === "contingency" && (
+        <fieldset className="survey-q">
+          <legend>{t("Input")}</legend>
+          <label className="check"><input type="radio" name="cont-mode" checked={!summaryTable} onChange={() => setSummaryTable(false)} /> {t("With data")}</label>
+          <label className="check"><input type="radio" name="cont-mode" checked={summaryTable} onChange={() => setSummaryTable(true)} /> {t("With summary")}</label>
+        </fieldset>
+      )}
+      {proc === "contingency" && summaryTable ? (
+        <>
+          <div className="field">
+            <label htmlFor="x-col">{t("Row label column")}</label>
+            <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
+              {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
+            </select>
+          </div>
+          <fieldset className="sample-cols">
+            <legend>{t("Count columns")}</legend>
+            {props.numericColumns.map((c) => (
+              <label key={c} className="check">
+                <input
+                  type="checkbox"
+                  checked={countColumns.includes(c)}
+                  onChange={(e) => setCountColumns((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
+                />
+                <span lang="en">{c}</span>
+              </label>
+            ))}
+          </fieldset>
+        </>
+      ) : needsTwo ? (
         <>
           <div className="field">
             <label htmlFor="x-col">{t(proc === "contingency" || proc === "bar" ? "Row variable" : "X variable")}</label>
@@ -1899,6 +1932,19 @@ function ProcedureDialog(props: {
         <button
           type="button"
           onClick={() => {
+            if (proc === "contingency" && summaryTable) {
+              if (!x || countColumns.length < 2) {
+                setError(t("Choose a row-label column and at least two count columns."));
+                return;
+              }
+              props.onCompute({
+                kind: "contingency",
+                title: props.item.label,
+                x,
+                countColumns,
+              });
+              return;
+            }
             if (needsTwo && (!x || !y)) {
               setError(t("Choose both variables."));
               return;
@@ -2228,8 +2274,10 @@ function ResultView(props: {
       </>
     );
   }
-  if (result.kind === "contingency" && result.x && result.y) {
-    const table = contingencyTable(cells(result.x), cells(result.y));
+  if (result.kind === "contingency" && result.x && (result.y || (result.countColumns && result.countColumns.length >= 2))) {
+    const table = result.countColumns && result.countColumns.length >= 2
+      ? contingencyFromSummary(cells(result.x), result.countColumns, result.countColumns.map((name) => cells(name)))
+      : contingencyTable(cells(result.x), cells(result.y));
     const mode = result.percent ?? "count";
     const cell = (i: number, j: number) => {
       const count = table.counts[i][j];
@@ -2250,7 +2298,7 @@ function ResultView(props: {
           </select>
         </div>
         <OutputTable
-          caption={`Contingency table: ${result.x} by ${result.y}`}
+          caption={result.countColumns ? `Contingency table: ${result.x} by counts` : `Contingency table: ${result.x} by ${result.y}`}
           columns={[result.x, ...table.colLabels, "Total"]}
           rows={[
             ...table.rowLabels.map((lab, i) => [lab, ...table.colLabels.map((_, j) => cell(i, j)), mode === "count" ? table.rowTotals[i] : ""]),

@@ -43,6 +43,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Relationships > Scatterplot
 - Relationships > Correlation & Linear Fit
 - Relationships > Contingency Table
+- Relationships > Contingency Table, With summary
 
 ## Inference
 
@@ -53,6 +54,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Inference > Paired Differences
 - Inference > Chi-Square Goodness-of-Fit
 - Inference > Chi-Square Independence
+- Inference > Chi-Square Independence, With summary
 - Inference > One-Way ANOVA
 
 ## Probability
@@ -81,6 +83,9 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Column variable
 - Compute
 - Cancel
+- With summary
+- Row label column
+- Count columns
 
 ## URL scheme
 

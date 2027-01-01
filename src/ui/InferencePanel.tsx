@@ -346,9 +346,14 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
         throw new Error("Enter counts as rows separated by semicolons, for example 10, 20; 15, 25.");
       }
       const result = chiSquareIndependenceFromCounts(counts);
-      return chiCard(title, "Summary contingency table", result.statistic, result.df, result.pValue, counts.flat().reduce((s, v) => s + v, 0),
-        ["Cell", "Observed", "Expected"],
-        counts.flatMap((row, i) => row.map((obs, j) => [`R${i + 1}C${j + 1}`, obs, result.expected[i][j]])),
+      const rowNames = cells(columns, rows, column);
+      const colNames = group.includes("|") ? group.split("|") : [];
+      const labeled = rowNames.length === counts.length && colNames.length === (counts[0]?.length ?? 0);
+      return chiCard(title, labeled ? `${column} by counts` : "Summary contingency table", result.statistic, result.df, result.pValue, counts.flat().reduce((s, v) => s + v, 0),
+        labeled ? ["Row", "Column", "Observed", "Expected"] : ["Cell", "Observed", "Expected"],
+        counts.flatMap((row, i) => row.map((obs, j) => labeled
+          ? [rowNames[i], colNames[j], obs, result.expected[i][j]]
+          : [`R${i + 1}C${j + 1}`, obs, result.expected[i][j]])),
         alphaValue, result.warning);
     }
     const result = chiSquareIndependence(cells(columns, rows, column), cells(columns, rows, group));
@@ -466,7 +471,9 @@ export function InferenceDialog(props: {
   const [error, setError] = useState<string | null>(null);
   const [affirmed, setAffirmed] = useState(false);
   const title = TITLES[props.proc];
-  const usesSummary = props.proc !== "gof" && props.proc !== "independence";
+  const usesSummary = props.proc !== "gof";
+  const [countCols, setCountCols] = useState(props.numericColumns.slice());
+  const [typedCounts, setTypedCounts] = useState(start?.summary ?? "");
 
   const successChoices = useMemo(() => {
     const set = new Set(cells(props.columns, props.rows, column).map((v) => v.trim()).filter(Boolean));
@@ -498,8 +505,12 @@ export function InferenceDialog(props: {
   }
 
   function run(): InferenceCard {
+    const selectedCounts = countCols.filter((name) => name !== column);
+    const tableSummary = props.proc === "independence" && mode === "summary" && selectedCounts.length >= 2
+      ? props.rows.map((row) => selectedCounts.map((name) => row[props.columns.indexOf(name)] ?? "").join(", ")).join("; ")
+      : "";
     const recipe: InferenceRecipe = {
-      proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : summary,
+      proc: props.proc, mode, column, column2, group: props.proc === "independence" && mode === "summary" ? selectedCounts.join("|") : group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : props.proc === "independence" && mode === "summary" ? (tableSummary || typedCounts) : summary,
     };
     const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
     const context = {
@@ -594,6 +605,33 @@ export function InferenceDialog(props: {
             {props.columns.map((c) => <option key={c}>{c}</option>)}
           </select>
         </div>
+      )}
+      {mode === "summary" && props.proc === "independence" && (
+        <>
+          <div className="field">
+            <label htmlFor="inf-resp">{t("Row label column")}</label>
+            <select id="inf-resp" value={column} onChange={(e) => setColumn(e.target.value)}>
+              {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
+            </select>
+          </div>
+          <fieldset className="sample-cols">
+            <legend>{t("Count columns")}</legend>
+            {props.numericColumns.filter((c) => c !== column).map((c) => (
+              <label key={c} className="check">
+                <input
+                  type="checkbox"
+                  checked={countCols.includes(c)}
+                  onChange={(e) => setCountCols((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
+                />
+                <span lang="en">{c}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="field">
+            <label htmlFor="inf-ind-sum">{t("Or enter counts as rows separated by semicolons")}</label>
+            <input id="inf-ind-sum" value={typedCounts} onChange={(e) => { setTypedCounts(e.target.value); setCountCols([]); }} />
+          </div>
+        </>
       )}
       {mode === "data" && (props.proc === "independence" || props.proc === "anova") && (
         <div className="dialog-split">
