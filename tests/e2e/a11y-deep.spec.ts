@@ -131,9 +131,9 @@ test("survey, calculators, and simulation hub are reachable and escapable", asyn
 
   await page.getByRole("button", { name: "Probability", exact: true }).click();
   await page.getByRole("menuitem", { name: "Binomial Distribution" }).click();
-  await page.getByLabel("Area", { exact: true }).selectOption("left-strict");
+  await page.getByLabel("x", { exact: true }).fill("5");
   await page.getByRole("button", { name: "Compute" }).click();
-  await expect(page.getByRole("status").filter({ hasText: /P\(X < 5\)/ })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /P\(X ≤ 5\)/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Simulate", exact: true }).click();
   await page.getByRole("menuitem", { name: "Simulations Hub" }).click();
@@ -315,7 +315,7 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
     await page.getByRole("button", { name: "Compute" }).click();
     await expect(page.locator('svg[role="img"]')).toBeVisible();
     const before = await page.locator('svg[role="img"] desc').textContent();
-    await page.getByLabel("a", { exact: true }).fill(proc === "Binomial Distribution" ? "4" : "0");
+    await page.getByLabel("x", { exact: true }).fill(proc === "Binomial Distribution" ? "4" : "0");
     await page.getByRole("button", { name: "Compute" }).click();
     await expect(page.locator('svg[role="img"] desc')).not.toHaveText(before ?? "");
     const tableToggle = page.getByRole("button", { name: /data table/ });
