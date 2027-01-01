@@ -8,7 +8,7 @@ Bell and Whisker runs entirely in the browser. It does not use accounts, cookies
 
 ## Preview
 
-A public test deployment is published at `https://bell-and-whisker.github.io/bell-and-whisker/` after a push to `main`. This is a preview for checking the build. It is not linked from the course, and it is marked `noindex` with a `robots.txt` disallow so search engines should not list it.
+A public test deployment is published from `main` on GitHub Pages. Until a custom domain is set, that site uses the project path `/bell-and-whisker/`. The build base comes from `PAGES_BASE`. This preview is not linked from the course, and it stays marked `noindex` with a `robots.txt` disallow so search engines should not list it. Custom-domain steps are in `docs/custom-domain.md`. Those steps are not active yet.
 
 ## Develop
 

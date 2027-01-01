@@ -10,7 +10,9 @@ This is a test site, not the copy students will be required to use. The tables o
 
 Please open this link:
 
-https://bell-and-whisker.github.io/bell-and-whisker/?dataset=weekday-sleep-hours
+APP_URL?dataset=weekday-sleep-hours
+
+Replace `APP_URL` with the current app address, including the trailing path when the app is not at the site root.
 
 Before you start, please tell us:
 

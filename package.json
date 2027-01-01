@@ -18,7 +18,8 @@
     "refs:generate": "Rscript scripts/generate-references.R && Rscript scripts/generate-correctness.R",
     "bench": "playwright test tests/e2e/benchmark.spec.ts",
     "budget": "node scripts/bundle-budget.mjs",
-    "contrast": "node scripts/verify-contrast.mjs"
+    "contrast": "node scripts/verify-contrast.mjs",
+    "pages-base": "node scripts/check-pages-base.mjs"
   },
   "dependencies": {
     "@stdlib/math-base-special-betainc": "^0.2.3",

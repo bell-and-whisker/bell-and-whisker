@@ -2,7 +2,7 @@
 
 Bell and Whisker is a static browser app. It can run in its own tab or inside an iframe. This note is for a local or instructor-hosted copy. It does not publish or link a preview address.
 
-Replace `APP_URL` with the address of the hosted app, including the trailing path if the app is not at the site root. A course `?dataset=` link is added after that address.
+Replace `APP_URL` with the address of the hosted app, including the trailing path if the app is not at the site root. Until a custom domain is active, that path is the GitHub Pages project path. After the custom domain is active, `APP_URL` is the domain root. A course `?dataset=` link is added after that address. Do not hard-code a host in course pages.
 
 ## Canvas
 
