@@ -80,7 +80,7 @@ test("Spanish probability calculator", async ({ page, nvda }) => {
     const after = await nvda.capture(() => page.locator("#main").getByRole("button", { name: "Calcular" }).click(), { capture: true });
     phrases.push(after.spokenPhrase);
     await expect(page.getByRole("status").filter({ hasText: "P(X ≤ 4) = 0.3770" })).toBeVisible();
-    expect(after.spokenPhrase.length).toBeGreaterThan(0);
+    expect(after.spokenPhrase).toMatch(/P of X less than or equal to 4 equals 0\.3770|0\.3770/i);
   } finally {
     writeTranscript("es-probability-calculator", phrases);
   }

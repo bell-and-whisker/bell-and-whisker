@@ -49,8 +49,14 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
   const [driver, setDriver] = useState<"x" | "prob">("x");
   const [custom, setCustom] = useState("0, 0.2; 1, 0.5; 2, 0.3");
   const [computed, setComputed] = useState<{ text: string; probability: number } | null>(null);
+  const [spoken, setSpoken] = useState("Enter the values, then choose Compute.");
 
   const result = computed ?? { text: "Enter the values, then choose Compute.", probability: NaN };
+
+  function announce(text: string) {
+    setSpoken("");
+    window.setTimeout(() => setSpoken(text), 0);
+  }
 
   useEffect(() => {
     if (computed) computeNow();
@@ -66,26 +72,26 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proc, mean, sd, df, df2, n, p, kind, a, b, prob, tab, driver, digits]);
 
-  function computeLive() {
+  function computeLive(): { text: string; probability: number } {
     try {
       if (tab === "between" || driver === "x") {
         const area = computeArea();
+        const next = { text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability };
         setProb(formatFixed(area.probability, digits));
-        setComputed({ text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability });
-        return;
+        setComputed(next);
+        return next;
       }
       const target = Number(prob);
       if (!(target > 0 && target < 1)) throw new Error("The probability must be strictly between 0 and 1.");
-      const next = inverseValue(target);
-      setA(formatFixed(next, digits));
-      const area = (() => {
-        const previous = a;
-        return previous;
-      })();
-      void area;
-      setComputed({ text: `x = ${formatFixed(next, digits)}`, probability: target });
+      const nextX = inverseValue(target);
+      const next = { text: `x = ${formatFixed(nextX, digits)}`, probability: target };
+      setA(formatFixed(nextX, digits));
+      setComputed(next);
+      return next;
     } catch (err) {
-      setComputed({ text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN });
+      const next = { text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN };
+      setComputed(next);
+      return next;
     }
   }
 
@@ -118,7 +124,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
 
   function computeNow(moveFocus = false) {
     if (proc !== "custom") {
-      computeLive();
+      announce(computeLive().text);
       if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
       return;
     }
@@ -126,14 +132,20 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       if (lookup === "inverse") {
         const target = Number(prob);
         if (!(target > 0 && target < 1)) throw new Error("The probability must be strictly between 0 and 1.");
-        setComputed({ text: "Inverse lookup for a custom distribution uses the cumulative table below.", probability: target });
+        const text = "Inverse lookup for a custom distribution uses the cumulative table below.";
+        setComputed({ text, probability: target });
+        announce(text);
         return;
       }
       const area = computeArea();
       if (!Number.isFinite(area.probability)) throw new Error("Check the inputs. The probability could not be computed.");
-      setComputed({ text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability });
+      const text = `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`;
+      setComputed({ text, probability: area.probability });
+      announce(text);
     } catch (err) {
-      setComputed({ text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN });
+      const text = err instanceof Error ? err.message : "Check the inputs.";
+      setComputed({ text, probability: NaN });
+      announce(text);
     } finally {
       if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
     }
@@ -300,7 +312,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       </div>
       <p className="note stat-math" role="status">
         <span aria-hidden="true">{result.text}</span>
-        <span className="vh">{spokenProbability(result.text)}</span>
+        <span className="vh">{spokenProbability(spoken)}</span>
       </p>
       {chart.xs.length > 1 && (
         <DistributionChart

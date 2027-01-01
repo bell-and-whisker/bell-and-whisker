@@ -139,12 +139,18 @@ test("probability result is spoken only after Compute", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Binomial Distribution", exact: true, level: 3 })).toBeVisible();
   await page.getByLabel("x", { exact: true }).fill("4");
   await expect(page.getByRole("status").filter({ hasText: /P\(X ≤ 4\)/ })).toBeVisible();
+  await page.waitForTimeout(200);
+  let log = await spokenLog(page);
+  expect(spokenText(log)).not.toMatch(/P of X less than or equal to 4 equals 0\.3770/);
 
   await clearSpokenLog(page);
   await page.locator("#main").getByRole("button", { name: "Compute" }).click();
   await expect(page.getByRole("status").filter({ hasText: /P\(X ≤ 4\)/ })).toBeVisible();
   await expect(page.locator("#results-h")).toBeFocused();
-  await expect(page.getByRole("status").filter({ hasText: /P\(X ≤ 4\)/ })).toBeVisible();
+  await page.waitForTimeout(250);
+  log = await spokenLog(page);
+  expectPhrase(log, /P of X less than or equal to 4 equals 0\.3770/, "binomial probability after Compute");
+  expect(spokenText(log)).not.toMatch(/P\(X less 4\)/);
 });
 
 test("inference decision sentence is spoken", async ({ page }) => {
