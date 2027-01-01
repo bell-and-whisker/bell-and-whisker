@@ -324,7 +324,8 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       ? frequencyFromColumn(cells(columns, rows, column))
       : summary.split(",").map((s) => Number(s.trim()));
     if (observed.length < 2 || observed.some((v) => !Number.isFinite(v) || v < 0)) throw new Error("Enter at least two observed counts.");
-    const result = chiSquareGof(observed);
+    const expected = expectedForGof(group, observed.length, columns, rows, column, mode);
+    const result = chiSquareGof(observed, expected);
     return {
       title,
       variable: mode === "data" ? column : "Observed counts",
@@ -337,7 +338,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       testRows: [[result.statistic, result.df, result.pValue, result.n]],
       pValue: result.pValue,
       alpha: alphaValue,
-      method: `${result.method}. ${result.warning ?? "All expected counts are at least 5."}`,
+      method: `${result.method}. ${expected ? "Expected counts follow the claimed proportions or counts." : "Expected counts use equal proportions."} ${result.warning ?? "All expected counts are at least 5."}`,
       gaise: "The goodness-of-fit test needs a random sample and expected counts that are not too small. The course default uses no continuity correction.",
       curve: { family: "chisq", statistic: result.statistic, df: result.df, alternative: "greater", pValue: result.pValue },
     };
@@ -350,9 +351,14 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
         throw new Error("Enter counts as rows separated by semicolons, for example 10, 20; 15, 25.");
       }
       const result = chiSquareIndependenceFromCounts(counts);
-      return chiCard(title, "Summary contingency table", result.statistic, result.df, result.pValue, counts.flat().reduce((s, v) => s + v, 0),
-        ["Cell", "Observed", "Expected"],
-        counts.flatMap((row, i) => row.map((obs, j) => [`R${i + 1}C${j + 1}`, obs, result.expected[i][j]])),
+      const rowNames = cells(columns, rows, column);
+      const colNames = group.includes("|") ? group.split("|") : [];
+      const labeled = rowNames.length === counts.length && colNames.length === (counts[0]?.length ?? 0);
+      return chiCard(title, labeled ? `${column} by counts` : "Summary contingency table", result.statistic, result.df, result.pValue, counts.flat().reduce((s, v) => s + v, 0),
+        labeled ? ["Row", "Column", "Observed", "Expected"] : ["Cell", "Observed", "Expected"],
+        counts.flatMap((row, i) => row.map((obs, j) => labeled
+          ? [rowNames[i], colNames[j], obs, result.expected[i][j]]
+          : [`R${i + 1}C${j + 1}`, obs, result.expected[i][j]])),
         alphaValue, result.warning);
     }
     const result = chiSquareIndependence(cells(columns, rows, column), cells(columns, rows, group));
@@ -458,6 +464,10 @@ export function InferenceDialog(props: {
   const [groupMean, setGroupMean] = useState(["10", "14", "18"]);
   const [groupSd, setGroupSd] = useState(["2", "2", "2"]);
   const [gofSummary, setGofSummary] = useState(start?.summary ?? "");
+  const startExpected = parseExpectedSpec(start?.group ?? "");
+  const [expectedKind, setExpectedKind] = useState(startExpected.kind);
+  const [expectedText, setExpectedText] = useState(startExpected.text);
+  const [expectedColumn, setExpectedColumn] = useState(startExpected.column || props.numericColumns[0] || "");
   const summary = props.proc === "one-prop"
     ? `${successes}, ${observations}, ${nullValue}`
     : props.proc === "two-prop"
@@ -472,6 +482,8 @@ export function InferenceDialog(props: {
   const title = TITLES[props.proc];
   const [whereDraft, setWhereDraft] = useState(() => draftFromWhere(decodeWhere(start?.where)));
   const usesSummary = props.proc !== "gof" && props.proc !== "independence";
+  const [countCols, setCountCols] = useState(props.numericColumns.slice());
+  const [typedCounts, setTypedCounts] = useState(start?.summary ?? "");
 
   const successChoices = useMemo(() => {
     const set = new Set(cells(props.columns, props.rows, column).map((v) => v.trim()).filter(Boolean));
@@ -503,8 +515,12 @@ export function InferenceDialog(props: {
   }
 
   function run(): InferenceCard {
+    const selectedCounts = countCols.filter((name) => name !== column);
+    const tableSummary = props.proc === "independence" && mode === "summary" && selectedCounts.length >= 2
+      ? props.rows.map((row) => selectedCounts.map((name) => row[props.columns.indexOf(name)] ?? "").join(", ")).join("; ")
+      : "";
     const recipe: InferenceRecipe = {
-      proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : summary, where: encodeWhereDraft(whereDraft),
+      proc: props.proc, mode, column, column2, group: props.proc === "gof" ? expectedSpec(expectedKind, expectedText, expectedColumn) : props.proc === "independence" && mode === "summary" ? selectedCounts.join("|") : group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : props.proc === "independence" && mode === "summary" ? (tableSummary || typedCounts) : summary, where: encodeWhereDraft(whereDraft),
     };
     const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
     const context = {
@@ -600,6 +616,33 @@ export function InferenceDialog(props: {
           </select>
         </div>
       )}
+      {mode === "summary" && props.proc === "independence" && (
+        <>
+          <div className="field">
+            <label htmlFor="inf-resp">{t("Row label column")}</label>
+            <select id="inf-resp" value={column} onChange={(e) => setColumn(e.target.value)}>
+              {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
+            </select>
+          </div>
+          <fieldset className="sample-cols">
+            <legend>{t("Count columns")}</legend>
+            {props.numericColumns.filter((c) => c !== column).map((c) => (
+              <label key={c} className="check">
+                <input
+                  type="checkbox"
+                  checked={countCols.includes(c)}
+                  onChange={(e) => setCountCols((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
+                />
+                <span lang="en">{c}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="field">
+            <label htmlFor="inf-ind-sum">{t("Or enter counts as rows separated by semicolons")}</label>
+            <input id="inf-ind-sum" value={typedCounts} onChange={(e) => { setTypedCounts(e.target.value); setCountCols([]); }} />
+          </div>
+        </>
+      )}
       {mode === "data" && (props.proc === "independence" || props.proc === "anova") && (
         <div className="dialog-split">
           <div className="field">
@@ -665,10 +708,35 @@ export function InferenceDialog(props: {
         </div>
       )}
       {props.proc === "gof" && (
-        <div className="field">
-          <label htmlFor="inf-gof-sum">{t("Or enter observed counts, separated by commas")}</label>
-          <input id="inf-gof-sum" value={gofSummary} onChange={(e) => { setGofSummary(e.target.value); setMode("summary"); }} />
-        </div>
+        <>
+          <div className="field">
+            <label htmlFor="inf-gof-sum">{t("Or enter observed counts, separated by commas")}</label>
+            <input id="inf-gof-sum" value={gofSummary} onChange={(e) => { setGofSummary(e.target.value); setMode("summary"); }} />
+          </div>
+          <div className="field">
+            <label htmlFor="inf-expected-kind">{t("Expected")}</label>
+            <select id="inf-expected-kind" value={expectedKind} onChange={(e) => setExpectedKind(e.target.value)}>
+              <option value="equal">{t("All categories in equal proportion")}</option>
+              <option value="proportions">{t("Claimed proportions")}</option>
+              <option value="counts">{t("Expected counts")}</option>
+              <option value="column">{t("Column of expected proportions")}</option>
+            </select>
+          </div>
+          {(expectedKind === "proportions" || expectedKind === "counts") && (
+            <div className="field">
+              <label htmlFor="inf-expected-text">{t(expectedKind === "counts" ? "Expected counts, separated by commas" : "Claimed proportions, separated by commas")}</label>
+              <input id="inf-expected-text" value={expectedText} onChange={(e) => setExpectedText(e.target.value)} />
+            </div>
+          )}
+          {expectedKind === "column" && (
+            <div className="field">
+              <label htmlFor="inf-expected-col">{t("Column of expected proportions")}</label>
+              <select id="inf-expected-col" value={expectedColumn} onChange={(e) => setExpectedColumn(e.target.value)}>
+                {props.numericColumns.map((c) => <option key={c} lang="en">{c}</option>)}
+              </select>
+            </div>
+          )}
+        </>
       )}
       {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (mode === "summary" || props.proc === "paired") && (
         <div className="field">
@@ -863,6 +931,56 @@ function frequencyFromColumn(values: string[]): number[] {
     counts.set(t, (counts.get(t) ?? 0) + 1);
   }
   return [...counts.values()];
+}
+
+function parseExpectedSpec(spec: string): { kind: string; text: string; column: string } {
+  if (spec.startsWith("proportions:")) return { kind: "proportions", text: spec.slice("proportions:".length), column: "" };
+  if (spec.startsWith("counts:")) return { kind: "counts", text: spec.slice("counts:".length), column: "" };
+  if (spec.startsWith("column:")) return { kind: "column", text: "", column: spec.slice("column:".length) };
+  return { kind: "equal", text: "", column: "" };
+}
+
+function expectedSpec(kind: string, text: string, column: string): string {
+  if (kind === "proportions") return `proportions:${text}`;
+  if (kind === "counts") return `counts:${text}`;
+  if (kind === "column") return `column:${column}`;
+  return "";
+}
+
+function expectedForGof(
+  spec: string,
+  categories: number,
+  columns: string[],
+  rows: string[][],
+  column: string,
+  mode: "data" | "summary",
+): number[] | undefined {
+  const parsed = parseExpectedSpec(spec);
+  if (parsed.kind === "equal") return undefined;
+  if (parsed.kind === "proportions" || parsed.kind === "counts") {
+    const values = parsed.text.split(",").map((part) => Number(part.trim()));
+    if (values.length !== categories || values.some((v) => !Number.isFinite(v) || v < 0)) {
+      throw new Error(parsed.kind === "counts"
+        ? "Enter one expected count for each category."
+        : "Enter one claimed proportion for each category.");
+    }
+    return values;
+  }
+  if (mode !== "data") throw new Error("A column of expected proportions needs a category column.");
+  const categoryIndex = columns.indexOf(column);
+  const expectedIndex = columns.indexOf(parsed.column);
+  if (categoryIndex < 0 || expectedIndex < 0) throw new Error("Choose a column of expected proportions.");
+  const found = new Map<string, number>();
+  for (const row of rows) {
+    const category = (row[categoryIndex] ?? "").trim();
+    const value = Number((row[expectedIndex] ?? "").trim());
+    if (!category || found.has(category)) continue;
+    if (!Number.isFinite(value) || value < 0) throw new Error("Each category needs a numeric expected proportion.");
+    found.set(category, value);
+  }
+  const values = [...found.values()];
+  if (values.length !== categories) throw new Error("Each category needs a numeric expected proportion.");
+  return values;
 }
 
 function hypothesisSymbol(proc: InferenceProc): string {

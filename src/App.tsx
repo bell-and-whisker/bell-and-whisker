@@ -15,6 +15,7 @@ import {
   boxplotStats,
   collectNumeric,
   collectPairs,
+  contingencyFromSummary,
   contingencyTable,
   formatDisplay,
   formatNumber,
@@ -100,11 +101,13 @@ interface ResultState {
   group?: string;
   percent?: "count" | "row" | "col" | "total";
   stacked?: boolean;
+  countColumns?: string[];
   otherRule?: "none" | "below" | "top";
   otherValue?: number;
   histScale?: "frequency" | "relative" | "density";
   markMean?: boolean;
   markMedian?: boolean;
+  columns?: string[];
   where?: import("./stats/where").WhereSpec;
 }
 
@@ -1866,12 +1869,44 @@ function ProcedureDialog(props: {
   const [group, setGroup] = useState("");
   const [stacked, setStacked] = useState(false);
   const [whereDraft, setWhereDraft] = useState<WhereDraft>(emptyWhere);
+  const [summaryTable, setSummaryTable] = useState(false);
+  const [countColumns, setCountColumns] = useState(props.numericColumns.slice(0, 2));
+  const [summaryColumns, setSummaryColumns] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   return (
     <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
       <h2 id="proc-h">{t(props.item.label)}</h2>
-      {needsTwo ? (
+      {proc === "contingency" && (
+        <fieldset className="survey-q">
+          <legend>{t("Input")}</legend>
+          <label className="check"><input type="radio" name="cont-mode" checked={!summaryTable} onChange={() => setSummaryTable(false)} /> {t("With data")}</label>
+          <label className="check"><input type="radio" name="cont-mode" checked={summaryTable} onChange={() => setSummaryTable(true)} /> {t("With summary")}</label>
+        </fieldset>
+      )}
+      {proc === "contingency" && summaryTable ? (
+        <>
+          <div className="field">
+            <label htmlFor="x-col">{t("Row label column")}</label>
+            <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
+              {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
+            </select>
+          </div>
+          <fieldset className="sample-cols">
+            <legend>{t("Count columns")}</legend>
+            {props.numericColumns.map((c) => (
+              <label key={c} className="check">
+                <input
+                  type="checkbox"
+                  checked={countColumns.includes(c)}
+                  onChange={(e) => setCountColumns((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
+                />
+                <span lang="en">{c}</span>
+              </label>
+            ))}
+          </fieldset>
+        </>
+      ) : needsTwo ? (
         <>
           <div className="field">
             <label htmlFor="x-col">{t(proc === "contingency" || proc === "bar" ? "Row variable" : "X variable")}</label>
@@ -1887,12 +1922,28 @@ function ProcedureDialog(props: {
           </div>
         </>
       ) : (
+
         <div className="field">
           <label htmlFor="one-col">{t("Column")}</label>
           <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
             {choices.map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
+      )}
+      {proc === "summary" && props.numericColumns.length > 1 && (
+        <fieldset className="sample-cols">
+          <legend>{t("Additional columns")}</legend>
+          {props.numericColumns.filter((c) => c !== column).map((c) => (
+            <label key={c} className="check">
+              <input
+                type="checkbox"
+                checked={summaryColumns.includes(c)}
+                onChange={(e) => setSummaryColumns((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
+              />
+              <span lang="en">{c}</span>
+            </label>
+          ))}
+        </fieldset>
       )}
       {(proc === "summary" || proc === "boxplot" || proc === "scatter" || proc === "regression") && (
         <div className="field">
@@ -1922,8 +1973,36 @@ function ProcedureDialog(props: {
         <button
           type="button"
           onClick={() => {
+            if (proc === "contingency" && summaryTable) {
+              if (!x || countColumns.length < 2) {
+                setError(t("Choose a row-label column and at least two count columns."));
+                return;
+              }
+              props.onCompute({
+                kind: "contingency",
+                title: props.item.label,
+                x,
+                countColumns,
+              });
+              return;
+            }
             if (needsTwo && (!x || !y)) {
               setError(t("Choose both variables."));
+              return;
+            }
+            if (proc === "summary") {
+              if (!column) {
+                setError(t("Choose a column."));
+                return;
+              }
+              const chosen = [column, ...summaryColumns.filter((name) => name !== column)];
+              props.onCompute({
+                kind: "summary",
+                title: props.item.label,
+                column,
+                columns: group ? undefined : chosen,
+                group: group || undefined,
+              });
               return;
             }
             if (!needsTwo && !column) {
@@ -1978,6 +2057,21 @@ function ResultView(props: {
     );
   }
 
+  if (result.kind === "summary" && result.columns && result.columns.length > 1) {
+    const headers = ["Column", "n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
+    const body = result.columns.map((name) => {
+      const s = summaryMeasures(collectNumeric(cells(name)));
+      return [name, s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv];
+    });
+    return (
+      <>
+        <DisplayDigits digits={digits} onDigits={props.onDigits} />
+        <p className="meta-line"><Phrase text="Method: sample SD uses n − 1. Quartiles use the textbook locator method, L = (k/100)n. CV is the SD divided by the absolute mean, times 100." /></p>
+        <OutputTable caption="Summary measures for selected columns" columns={headers} rows={body.map((row) => row.map((v) => typeof v === "number" ? show(v) : v))} />
+      </>
+    );
+  }
+
   if (result.kind === "summary" && result.column) {
     const sample = collectNumeric(cells(result.column));
     const s = summaryMeasures(sample);
@@ -1993,13 +2087,13 @@ function ResultView(props: {
             <caption>{t(`Summary measures for ${result.column}`)}</caption>
             <thead>
               <tr>
-                {["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"].map((h) => <th key={h} scope="col">{h}</th>)}
+                {["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"].map((h) => <th key={h} scope="col">{t(h)}</th>)}
               </tr>
             </thead>
             <tbody>
               <tr>
-                {[s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v, i) => (
-                  <td key={i}>{typeof v === "number" ? show(v) : v}</td>
+                {[s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v, i) => (
+                  <td key={i}>{typeof v === "number" ? show(v) : t(String(v))}</td>
                 ))}
               </tr>
             </tbody>
@@ -2010,8 +2104,8 @@ function ResultView(props: {
             type="button"
             className="secondary"
             onClick={() => {
-              const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"];
-              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)));
+              const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)));
               void navigator.clipboard.writeText([headers.join(","), cells.join(",")].join("\n"));
             }}
           >
@@ -2021,7 +2115,7 @@ function ResultView(props: {
             type="button"
             className="secondary"
             onClick={() => {
-              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
               void navigator.clipboard.writeText(cells.join("\t"));
             }}
           >
@@ -2252,8 +2346,10 @@ function ResultView(props: {
       </>
     );
   }
-  if (result.kind === "contingency" && result.x && result.y) {
-    const table = contingencyTable(cells(result.x), cells(result.y));
+  if (result.kind === "contingency" && result.x && (result.y || (result.countColumns && result.countColumns.length >= 2))) {
+    const table = result.countColumns && result.countColumns.length >= 2
+      ? contingencyFromSummary(cells(result.x), result.countColumns, result.countColumns.map((name) => cells(name)))
+      : contingencyTable(cells(result.x), cells(result.y));
     const mode = result.percent ?? "count";
     const cell = (i: number, j: number) => {
       const count = table.counts[i][j];
@@ -2274,7 +2370,7 @@ function ResultView(props: {
           </select>
         </div>
         <OutputTable
-          caption={`Contingency table: ${result.x} by ${result.y}`}
+          caption={result.countColumns ? `Contingency table: ${result.x} by counts` : `Contingency table: ${result.x} by ${result.y}`}
           columns={[result.x, ...table.colLabels, "Total"]}
           rows={[
             ...table.rowLabels.map((lab, i) => [lab, ...table.colLabels.map((_, j) => cell(i, j)), mode === "count" ? table.rowTotals[i] : ""]),
@@ -2396,6 +2492,11 @@ function MarkerChecks(props: { result: ResultState; onChange: (result: ResultSta
       </label>
     </div>
   );
+}
+
+function modeText(mode: number[] | "none" | "multiple"): string {
+  if (mode === "none" || mode === "multiple") return mode;
+  return mode.map(String).join(", ");
 }
 
 function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string }) {

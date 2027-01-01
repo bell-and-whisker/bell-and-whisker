@@ -10,6 +10,9 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Label fingerprint: `466982711ca0dd28`
 - Transform & Generate can write binomial counts and discrete uniform integers to a new column. Menu labels did not change.
 - Draw random sample now writes `Sample(column)` values beside the original rows. Several samples can store a mean, median, or sum for each sample. A Where condition limits the rows that can be drawn, and a new seed can be chosen for each run. Menu labels did not change.
+- Contingency Table and Chi-Square Independence can use a table of summary counts. Menu labels did not change.
+- Chi-Square Goodness-of-Fit can use claimed proportions, expected counts, or a column of expected proportions. Menu labels did not change.
+- Summary Measures shows variance, range, sum, mode, and coefficient of variation, and can summarize several columns in one run. Menu labels did not change.
 - Procedures can use a Where condition without changing the table. Filter can be undone. Menu labels did not change.
 - Tab from the last grid cell leaves the grid even when the next cell focus was still pending. Menu labels did not change.
 
