@@ -30,6 +30,8 @@ test("recode, residual plot, frequency percents, and graph export pass axe", asy
   await expect(page.getByRole("group", { name: /Residual plot/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Export SVG" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Export PNG 2x" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export PNG 2x" }).first()).toHaveText("PNG 2x");
+  await expect(page.getByRole("button", { name: "Export PNG 3x" }).first()).toHaveText("PNG 3x");
   await expectNoAxeViolations(page, "regression residual plot");
 });
 

@@ -222,8 +222,8 @@ export function ChartFrame(props: {
           {showTable ? t("Hide data table") : t("View data table")}
         </button>
         <button type="button" className="secondary" onClick={exportSvg}>{t("Export SVG")}</button>
-        <button type="button" className="secondary" onClick={() => exportPng(2)}>{t("Export PNG 2x")}</button>
-        <button type="button" className="secondary" onClick={() => exportPng(3)}>{t("Export PNG 3x")}</button>
+        <button type="button" className="secondary" aria-label={t("Export PNG 2x")} onClick={() => exportPng(2)}>{t("PNG 2x")}</button>
+        <button type="button" className="secondary" aria-label={t("Export PNG 3x")} onClick={() => exportPng(3)}>{t("PNG 3x")}</button>
       </div>
       {showTable && (
         <div className="tablewrap" tabIndex={0} role="region" aria-label={t(props.table.caption)}>
