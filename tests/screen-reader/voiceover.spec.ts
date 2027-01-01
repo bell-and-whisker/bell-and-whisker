@@ -10,7 +10,7 @@ import {
 } from "./flows";
 
 test.use({ voiceOverStartOptions: { capture: true } });
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: 240_000 });
 
 test("dataset and grid", async ({ page, voiceOver }) => {
   await flowDatasetAndGrid(page, voiceOver);

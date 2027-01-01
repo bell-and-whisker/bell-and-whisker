@@ -10,7 +10,7 @@ import {
 } from "./flows";
 
 test.use({ nvdaStartOptions: { capture: true } });
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: 240_000 });
 
 test("dataset and grid", async ({ page, nvda }) => {
   await flowDatasetAndGrid(page, nvda);

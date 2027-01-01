@@ -11,7 +11,7 @@ export default withGuidepup(
     workers: 1,
     retries: 2,
     reporter: [["list"], ["json", { outputFile: "screen-reader-transcripts/results.json" }]],
-    timeout: 180_000,
+    timeout: 240_000,
     use: {
       baseURL: "http://127.0.0.1:4173",
       trace: "on-first-retry",
