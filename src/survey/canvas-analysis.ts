@@ -38,6 +38,7 @@ export interface CanvasImportResult {
   droppedBlank: number;
   unparsedNumbers: number;
   source: "classic" | "new-quizzes" | "unknown";
+  identityWarnings: string[];
 }
 
 function norm(header: string): string {
@@ -68,17 +69,75 @@ export function shortColumnName(header: string): string | null {
   return name || null;
 }
 
+function identifierKey(header: string): string {
+  return header.replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/** Canvas identity columns, matched without regard to case, spaces, or punctuation. */
+export function isIdentifyingHeader(header: string): boolean {
+  const key = identifierKey(header);
+  if (!key) return false;
+  const known = new Set([
+    "name", "studentname", "username", "sortablename", "sortable",
+    "id", "userid", "canvasuserid", "canvasid", "studentid",
+    "sisid", "sisuserid", "sislogin", "sisloginid", "login", "loginid",
+    "email", "emailaddress", "studentemail", "useremail",
+    "section", "sections", "sectionid", "sectionname", "sectionsisid", "sectionids",
+  ]);
+  if (known.has(key)) return true;
+  const words = norm(header).split(" ").filter(Boolean);
+  if (words.length > 4) return false;
+  if (key.startsWith("sis")) return true;
+  if (key.includes("loginid") || key === "login" || key.endsWith("login")) return true;
+  if (key.includes("email")) return true;
+  if (key.includes("section")) return true;
+  if (key.includes("sortable")) return true;
+  if (key.endsWith("userid")) return true;
+  return false;
+}
+
+function isNameHeader(header: string): boolean {
+  const key = identifierKey(header);
+  return key === "name" || key === "studentname" || key === "username" || key === "sortablename" || key.includes("sortablename");
+}
+
 function isDropHeader(header: string): boolean {
   const key = norm(header);
   if (!key) return true;
+  if (isIdentifyingHeader(header)) return true;
   if (DROP.has(key) || DROP.has(key.replace(/ /g, "_"))) return true;
   return /^\d+(\.\d+)?$/.test(header.trim());
+}
+
+const EMAIL_LIKE = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+
+export function identityWarnings(columns: CanvasColumn[], rows: string[][], strippedNames: string[]): string[] {
+  const warnings: string[] = [];
+  const names = strippedNames.map((name) => name.trim().toLowerCase()).filter((name) => name.length >= 3);
+  columns.forEach((column, index) => {
+    for (const row of rows) {
+      const value = (row[index] ?? "").trim();
+      if (!value) continue;
+      if (EMAIL_LIKE.test(value)) {
+        warnings.push(`${column.name} contains an email-like value.`);
+        break;
+      }
+    }
+    for (const row of rows) {
+      const value = (row[index] ?? "").trim().toLowerCase();
+      if (value && names.some((name) => value === name || value.includes(name))) {
+        warnings.push(`${column.name} contains a name that was removed from the Canvas file.`);
+        break;
+      }
+    }
+  });
+  return warnings;
 }
 
 function looksLikeCanvas(headers: string[]): boolean {
   const keys = headers.map(norm);
   const classic = headers.some((header) => /^\d+\s*:/.test(header.trim()));
-  const bookkeeping = keys.some((key) => ["name", "id", "sis_id", "sisid", "attempt", "submitted", "score"].includes(key));
+  const bookkeeping = headers.some((header) => isIdentifyingHeader(header)) || keys.some((key) => ["attempt", "submitted", "score"].includes(key));
   const items = keys.some((key) => key === "itemid" || key === "item id" || key === "student response" || key === "earnedpoints");
   const questions = headers.filter((header) => !isDropHeader(header)).length;
   return classic || items || (bookkeeping && questions > 0);
@@ -136,8 +195,8 @@ export function applyCanvasColumns(columns: CanvasColumn[], rawRows: string[][])
   return { rows, unparsedNumbers };
 }
 
-export function canvasPrivacyFlags(columns: CanvasColumn[], rows: string[][]): string[] {
-  return kAnonymityFlags(columns.map((column) => column.name), rows, columns.map((column) => column.type === "choice"));
+export function canvasPrivacyFlags(columns: CanvasColumn[], rows: string[][], includePairs = false): string[] {
+  return kAnonymityFlags(columns.map((column) => column.name), rows, columns.map((column) => column.type === "choice"), includePairs);
 }
 
 export function isCanvasSurveyCsv(text: string): boolean {
@@ -158,7 +217,9 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
   const newQuizzes = headers.map(norm).some((header) => header === "itemid" || header === "item id" || header === "student response" || header === "earnedpoints");
 
   const keep: Array<{ index: number; header: string }> = [];
+  const nameIndexes: number[] = [];
   for (const [index, header] of headers.entries()) {
+    if (isNameHeader(header)) nameIndexes.push(index);
     if (isDropHeader(header)) continue;
     if (!shortColumnName(header)) continue;
     keep.push({ index, header });
@@ -202,6 +263,7 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
     }
   });
   const applied = applyCanvasColumns(columns, folded);
+  const strippedNames = table.slice(1).flatMap((raw) => nameIndexes.map((index) => raw[index] ?? ""));
   return {
     columns,
     rawRows: folded,
@@ -210,6 +272,7 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
     droppedBlank,
     unparsedNumbers: applied.unparsedNumbers,
     source: classic ? "classic" : newQuizzes ? "new-quizzes" : "unknown",
+    identityWarnings: identityWarnings(columns, applied.rows, strippedNames),
   };
 }
 

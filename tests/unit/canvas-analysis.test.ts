@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { canvasImportSummary, canvasPrivacyFlags, parseCanvasSurveyCsv, parseSurveyNumber, shortColumnName } from "../../src/survey/canvas-analysis";
+import { canvasImportSummary, canvasPrivacyFlags, isIdentifyingHeader, parseCanvasSurveyCsv, parseSurveyNumber, shortColumnName } from "../../src/survey/canvas-analysis";
 import { mergeSmallCategories, suppressSmallCategories } from "../../src/survey/k-anonymity";
 
 describe("Canvas survey import", () => {
@@ -65,6 +65,10 @@ describe("Canvas survey import", () => {
     const result = parseCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-anonymous-classic.csv", "utf8"));
     const flags = canvasPrivacyFlags(result.columns, result.rows);
     expect(flags.some((flag) => flag.includes("Cafeteria"))).toBe(true);
+    expect(flags.some((flag) => flag.includes(" and "))).toBe(false);
+    const paired = parseCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-pair-check.csv", "utf8"));
+    expect(canvasPrivacyFlags(paired.columns, paired.rows).some((flag) => flag.includes(" and "))).toBe(false);
+    expect(canvasPrivacyFlags(paired.columns, paired.rows, true).some((flag) => flag.includes(" and "))).toBe(true);
     const names = result.columns.map((column) => column.name);
     const categorical = result.columns.map((column) => column.type === "choice");
     const merged = mergeSmallCategories(names, result.rows, categorical);
@@ -73,5 +77,24 @@ describe("Canvas survey import", () => {
     const suppressed = suppressSmallCategories(names, result.rows, categorical);
     expect(suppressed.some((row) => row[1] === "Cafeteria")).toBe(false);
     expect(canvasPrivacyFlags(result.columns, merged).some((flag) => flag.includes("favorite_study_place_on_campus = Other"))).toBe(true);
+  });
+
+  it("strips New Quizzes identity columns by name and pattern, and warns about leftover identifiers", () => {
+    for (const header of ["Name", "SORTABLE NAME", "id", "User ID", "SIS ID", "SIS Login ID", "Login ID", "Email", "Section", "Section ID", "Section SIS ID", "sis_user_id"]) {
+      expect(isIdentifyingHeader(header)).toBe(true);
+    }
+    expect(isIdentifyingHeader("How many hours did you sleep last night?")).toBe(false);
+    const result = parseCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-new-quizzes-named.csv", "utf8"));
+    expect(result.source).toBe("new-quizzes");
+    expect(result.columns.map((column) => column.sourceHeader)).toEqual([
+      "How many hours did you sleep last night?",
+      "Favorite study place",
+      "Anything else you want to add?",
+    ]);
+    expect(result.columns.map((column) => column.sourceHeader).join(" ")).not.toMatch(/name|email|section|sis|login|\bid\b/i);
+    expect(result.rows.flat().join(" ")).not.toMatch(/\b9001\b|SYN-A|SEC-1|STAT C1000/);
+    expect(result.identityWarnings.some((warning) => warning.includes("email-like"))).toBe(true);
+    expect(result.identityWarnings.some((warning) => warning.includes("name that was removed"))).toBe(true);
+    expect(result.identityWarnings.join(" ")).not.toMatch(/Synthetic Student|example\.edu/);
   });
 });

@@ -32,7 +32,7 @@ import {
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
 import { canvasImportSummary, canvasPrivacyFlags, isCanvasSurveyCsv, parseCanvasSurveyCsv, type CanvasImportResult } from "./survey/canvas-analysis";
-import { kAnonymityFlags } from "./survey/k-anonymity";
+import { kAnonymityFlags, mergeSmallCategories, suppressSmallCategories } from "./survey/k-anonymity";
 import { CanvasImportReview } from "./ui/CanvasImportReview";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
@@ -128,6 +128,10 @@ export function App() {
   const canvasFileRef = useRef<HTMLInputElement>(null);
   const [cleanedCsv, setCleanedCsv] = useState<string | null>(null);
   const [canvasReview, setCanvasReview] = useState<CanvasImportResult | null>(null);
+  const [canvasSurveyActive, setCanvasSurveyActive] = useState(false);
+  const [canvasStricter, setCanvasStricter] = useState(false);
+  const [canvasShareOk, setCanvasShareOk] = useState(false);
+  const [canvasSharePrompt, setCanvasSharePrompt] = useState(false);
   const projectRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -445,12 +449,12 @@ export function App() {
       return;
     }
     if (item.proc === "export-csv") {
-      void saveExport("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv", "Exported CSV.", "CSV export was cancelled.");
+      requestCanvasShare(() => { void saveExport("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv", "Exported CSV.", "CSV export was cancelled."); });
       return;
     }
     if (item.proc === "save-project") {
       const project = JSON.stringify({ format: "bw-project", schemaVersion: 1, datasetName, datasetSlug, columns, rows }, null, 2);
-      void saveExport("bell-and-whisker.bwproj.json", project, "application/json", "Saved the project file.", "Project save was cancelled.");
+      requestCanvasShare(() => { void saveExport("bell-and-whisker.bwproj.json", project, "application/json", "Saved the project file.", "Project save was cancelled."); });
       return;
     }
     if (item.proc === "open-project") {
@@ -462,10 +466,12 @@ export function App() {
       return;
     }
     if (item.proc === "copy-data") {
-      void navigator.clipboard.writeText(tableToTsv(columns, rows)).then(
-        () => announce("Copied the data table."),
-        () => announce("Copy failed. Select the grid and use the browser copy command."),
-      );
+      requestCanvasShare(() => {
+        void navigator.clipboard.writeText(tableToTsv(columns, rows)).then(
+          () => announce("Copied the data table."),
+          () => announce("Copy failed. Select the grid and use the browser copy command."),
+        );
+      });
       return;
     }
     if (item.proc === "paste-data") {
@@ -489,12 +495,14 @@ export function App() {
         announce("This table has more than 300 rows. Save a project file instead of a share link.");
         return;
       }
-      void encodeShareState(columns, rows).then((token) => {
-        const url = `${window.location.origin}${window.location.pathname}#state=${token}`;
-        return navigator.clipboard.writeText(url).then(
-          () => announce("Copied a shareable link. Do not include personal information."),
-          () => announce(url),
-        );
+      requestCanvasShare(() => {
+        void encodeShareState(columns, rows).then((token) => {
+          const url = `${window.location.origin}${window.location.pathname}#state=${token}`;
+          return navigator.clipboard.writeText(url).then(
+            () => announce("Copied a shareable link. Do not include personal information."),
+            () => announce(url),
+          );
+        });
       });
       return;
     }
@@ -523,6 +531,25 @@ export function App() {
     }
   }
 
+  function canvasShareFlags(): string[] {
+    if (!canvasSurveyActive) return [];
+    const categorical = columns.map((_, index) => rows.some((row) => {
+      const cell = row[index] ?? "";
+      return cell !== "" && !Number.isFinite(Number(cell));
+    }));
+    return kAnonymityFlags(columns, rows, categorical, canvasStricter);
+  }
+
+  function requestCanvasShare(action: () => void) {
+    const flags = canvasShareFlags();
+    if (flags.length === 0 || canvasShareOk) {
+      action();
+      return;
+    }
+    setCanvasSharePrompt(true);
+    announce(`Privacy check: ${flags.length} categories have fewer than 5 responses. Merge them into Other, suppress them, or choose I understand, save anyway.`);
+  }
+
   async function onCanvasSurvey(file: File) {
     try {
       const text = await file.text();
@@ -531,7 +558,8 @@ export function App() {
       setSurveyOpen(false);
       setCanvasReview(imported);
       const flags = canvasPrivacyFlags(imported.columns, imported.rows);
-      announce(`${canvasImportSummary(imported)} Review the columns before opening. ${flags.length === 0 ? "Privacy check: every category and pair has at least 5 responses." : `Privacy check: ${flags.length} categories or combinations have fewer than 5 responses.`}`);
+      const identity = imported.identityWarnings.length === 0 ? "" : ` Identity check: ${imported.identityWarnings.join(" ")}`;
+      announce(`${canvasImportSummary(imported)} Review the columns before opening. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses. You can open the table now.`}${identity}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "The Canvas survey file could not be imported.";
       setLoadError(msg);
@@ -552,6 +580,8 @@ export function App() {
       setDatasetName(file.name);
       setDatasetSlug(undefined);
       setLoadError(null);
+      setCanvasSurveyActive(false);
+      setCleanedCsv(null);
       announce(`Imported ${file.name}: ${tableSizeLabel(table.rows.length, table.columns.length)}. Header ${table.headerDetected ? "detected" : "not detected"}.`);
     } catch (err) {
       const msg = err instanceof CsvError ? err.message : "The CSV could not be imported.";
@@ -688,6 +718,9 @@ export function App() {
             <h2 id="data-h">Dataset: {datasetName}</h2>
             <span className="pill">{tableSizeLabel(rows.length, columns.length)}</span>
           </div>
+          {canvasSurveyActive && canvasShareFlags().length > 0 && (
+            <p className="alert" role="alert">Privacy check: some categories have fewer than 5 responses. You can keep working here. Saving or sharing asks you to merge small categories into Other, suppress them, or confirm.</p>
+          )}
           <div className="btnrow">
             <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>Course sets</button>
             <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Import CSV</button>
@@ -697,20 +730,40 @@ export function App() {
                 type="button"
                 className="secondary"
                 onClick={() => {
-                  const categorical = columns.map((_, index) => rows.some((row) => {
-                    const cell = row[index] ?? "";
-                    return cell !== "" && !Number.isFinite(Number(cell));
-                  }));
-                  const flags = kAnonymityFlags(columns, rows, categorical);
-                  if (flags.length > 0) {
-                    announce(`Privacy check: ${flags.length} categories or combinations have fewer than 5 responses. Merge or suppress them before saving.`);
-                    return;
-                  }
-                  void saveExport("canvas-survey-cleaned.csv", cleanedCsv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
+                  requestCanvasShare(() => {
+                    void saveExport("canvas-survey-cleaned.csv", tableToCsv(columns, rows), "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
+                  });
                 }}
               >
                 Save cleaned CSV
               </button>
+            )}
+            {canvasSurveyActive && canvasShareFlags().length > 0 && (
+              <>
+                <button type="button" className="secondary" onClick={() => {
+                  const categorical = columns.map((_, index) => rows.some((row) => row[index] && !Number.isFinite(Number(row[index]))));
+                  const next = mergeSmallCategories(columns, rows, categorical);
+                  setRows(next);
+                  setCleanedCsv(tableToCsv(columns, next));
+                  setCanvasShareOk(false);
+                  announce("Merged small categories into Other.");
+                }}>Merge small categories into Other</button>
+                <button type="button" className="secondary" onClick={() => {
+                  const categorical = columns.map((_, index) => rows.some((row) => row[index] && !Number.isFinite(Number(row[index]))));
+                  const next = suppressSmallCategories(columns, rows, categorical);
+                  setRows(next);
+                  setCleanedCsv(tableToCsv(columns, next));
+                  setCanvasShareOk(false);
+                  announce("Suppressed small categories.");
+                }}>Suppress small categories</button>
+              </>
+            )}
+            {canvasSharePrompt && canvasShareFlags().length > 0 && !canvasShareOk && (
+              <button type="button" className="secondary" onClick={() => {
+                setCanvasShareOk(true);
+                setCanvasSharePrompt(false);
+                announce("Confirmed. You can save or share this table. The privacy flag is still shown.");
+              }}>I understand, save anyway</button>
             )}
             <button
               type="button"
@@ -786,7 +839,7 @@ export function App() {
             columns={columns}
             rows={rows}
             caption={`${datasetName} data grid`}
-            onChange={(c, r) => { setColumns(c); setRows(r); }}
+            onChange={(c, r) => { setColumns(c); setRows(r); setCanvasShareOk(false); }}
             onAnnounce={announce}
           />
         </section>
@@ -852,15 +905,28 @@ export function App() {
             setCleanedCsv(csv);
             void saveExport("canvas-survey-cleaned.csv", csv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
           }}
-          onOpen={(nextColumns, nextRows, csv) => {
+            onOpen={(nextColumns, nextRows, csv, stricter) => {
             setColumns(nextColumns);
             setRows(nextRows);
             setDatasetName("Canvas class survey");
             setDatasetSlug(undefined);
             setCleanedCsv(csv);
+            setCanvasSurveyActive(true);
+            setCanvasStricter(stricter);
+            setCanvasShareOk(false);
+            setCanvasSharePrompt(false);
             setCanvasReview(null);
             setResult(null);
-            announce(`Opened the cleaned Canvas survey: ${tableSizeLabel(nextRows.length, nextColumns.length)}.`);
+            const openedColumns = nextColumns.map((name, index) => ({
+              name,
+              type: nextRows.some((row) => {
+                const cell = row[index] ?? "";
+                return cell !== "" && !Number.isFinite(Number(cell));
+              }) ? "choice" as const : "number" as const,
+              sourceHeader: name,
+            }));
+            const flags = canvasPrivacyFlags(openedColumns, nextRows, stricter);
+            announce(`Opened the cleaned Canvas survey: ${tableSizeLabel(nextRows.length, nextColumns.length)}. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses.`}`);
           }}
         />
       )}
