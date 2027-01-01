@@ -533,6 +533,12 @@ body.present.grid-collapsed .pane-results { display: block; }
   body.present .chart { min-height: 0; }
 }
 .dataset-list a { color: var(--navy); font-weight: 700; }
+body.embed .app-header .brand,
+body.embed .app-header .header-actions,
+body.embed footer.site { display: none; }
+body.embed .app-header { padding: 0.35rem 0.5rem; }
+body.embed .layout-a { padding: 0.4rem; }
+body.embed, body.embed .layout-a, body.embed .card { max-width: 100%; overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
