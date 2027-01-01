@@ -69,7 +69,13 @@ export async function flowMenusAndDialog(page: Page, reader: SpokenReader) {
       await remember(reader, phrases, () => page.getByRole("button", { name, exact: true }).click());
       await expect(page.getByRole("menu", { name })).toBeVisible();
       await reader.next();
-      phrases.push(...(await reader.spokenPhraseLog()).slice(-1));
+      const spoken = (await reader.spokenPhraseLog()).slice(-1).join(" ");
+      phrases.push(spoken);
+      const firstItem = page.getByRole("menu", { name }).getByRole("menuitem").first();
+      const itemName = (await firstItem.innerText()).replace(/\s+/g, " ").trim();
+      if (spoken.includes(itemName)) {
+        expect(spoken.split(itemName).length - 1, `${name} menu item should be announced once`).toBe(1);
+      }
       await page.keyboard.press("Escape");
     }
     const opened = await remember(reader, phrases, async () => {
