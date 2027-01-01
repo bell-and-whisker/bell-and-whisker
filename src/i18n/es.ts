@@ -272,8 +272,6 @@ const MORE: Record<string, string> = {
   "Choose a numeric column for the stored statistic.": "Elija una columna numérica para el estadístico guardado.",
   "Binomial counts": "Conteos binomiales",
   Where: "Donde",
-  "Where column": "Columna de la condición",
-  "No condition": "Sin condición",
   "Second condition": "Segunda condición",
   "Second Where column": "Segunda columna de la condición",
   "No second condition": "Sin segunda condición",
