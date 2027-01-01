@@ -551,7 +551,7 @@ export function InferenceDialog(props: {
           <p>H₀: {hypothesisSymbol(props.proc)} = {hypothesisNull(props.proc, nullValue)}</p>
           <p>
             Hₐ: {hypothesisSymbol(props.proc)}{" "}
-            <select aria-label={t("Alternative sign")} value={alt} onChange={(e) => setAlt(e.target.value as Alternative)}>
+            <select className="compact-input" aria-label={t("Alternative sign")} value={alt} onChange={(e) => setAlt(e.target.value as Alternative)}>
               <option value="two">≠</option>
               <option value="less">&lt;</option>
               <option value="greater">&gt;</option>
