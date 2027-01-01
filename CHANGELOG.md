@@ -4,6 +4,8 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Where and Graph labels start collapsed. Chart export rows include Copy link and Copy steps. Menu labels did not change.
+
 - Recorded the ui-v1 menu and procedure labels in `docs/menu-paths.md`.
 - Label fingerprint: `7169fef4b93ceb0a`
 - Removed `Workspace > Projector Mode`. Old `?projector=1` and `?present=1` links open the normal view.

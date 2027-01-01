@@ -741,6 +741,9 @@ export function InferenceDialog(props: {
               <label>{t(props.proc === "paired" ? "Number of pairs" : "Sample size")}<input className="compact-input" value={sampleN} onChange={(e) => setSampleN(e.target.value)} /></label>
               <label>{t(props.proc === "paired" ? "Mean difference" : "Sample mean")}<input className="compact-input" value={sampleMean} onChange={(e) => setSampleMean(e.target.value)} /></label>
               <label>{t(props.proc === "paired" ? "SD of differences" : "Sample SD")}<input className="compact-input" value={sampleSd} onChange={(e) => setSampleSd(e.target.value)} /></label>
+              {props.proc === "one-mean" && (
+                <label>{t("Null value")}<input className="compact-input" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} /></label>
+              )}
             </>
           )}
           {props.proc === "two-means" && (
@@ -793,7 +796,7 @@ export function InferenceDialog(props: {
           )}
         </>
       )}
-      {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (mode === "summary" || props.proc === "paired") && (
+      {(props.proc === "one-prop" || props.proc === "paired") && (mode === "summary" || props.proc === "paired") && (
         <div className="field">
           <label htmlFor="inf-null">{props.proc === "one-prop" ? <>{t("Null proportion")} <MathMark mark="p0" /></> : t("Null value")}</label>
           <input id="inf-null" className="compact-input" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
@@ -802,7 +805,7 @@ export function InferenceDialog(props: {
       {liveNullWarning && <p id="null-match-warn" className="note" role="status">{t(liveNullWarning)}</p>}
       <label className="check">
         <input type="checkbox" checked={affirmed} onChange={(e) => setAffirmed(e.target.checked)} />
-        {t("I confirm the sample is random or the treatments were randomly assigned")}
+        {t("I confirm the sample is random or randomly assigned")}
       </label>
       {goal === "interval" && (
         <div className="field">
