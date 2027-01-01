@@ -1873,6 +1873,9 @@ function ProcedureDialog(props: {
   const [countColumns, setCountColumns] = useState(props.numericColumns.slice(0, 2));
   const [summaryColumns, setSummaryColumns] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setCountColumns((current) => current.length >= 2 ? current : props.numericColumns.slice(0, 2));
+  }, [props.numericColumns]);
 
   return (
     <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
