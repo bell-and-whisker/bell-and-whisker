@@ -47,6 +47,7 @@ import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace
 import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
+import { interpret } from "./stats/interpret";
 import { statusSpeech, tableSizeLabel } from "./ui/a11y-text";
 
 interface ManifestEntry {
@@ -1479,6 +1480,7 @@ function ResultView(props: {
   onChange: (r: ResultState) => void;
 }) {
   const { result, columns, rows } = props;
+  const [regressionAlpha, setRegressionAlpha] = useState("0.05");
   const cells = (name?: string) => {
     const i = columns.indexOf(name ?? "");
     return i < 0 ? [] : rows.map((r) => r[i] ?? "");
@@ -1705,6 +1707,34 @@ function ResultView(props: {
                       ]}
                     />
                   )}
+                  <div className="field">
+                    <label htmlFor="reg-alpha">Significance level α</label>
+                    <input id="reg-alpha" value={regressionAlpha} onChange={(e) => setRegressionAlpha(e.target.value)} />
+                  </div>
+                  <div className="note">
+                    <h3>Interpretation</h3>
+                    {interpret({
+                      kind: "slope",
+                      variable: result.x!,
+                      variable2: result.y!,
+                      level: 0.95,
+                      alpha: Number(regressionAlpha) > 0 && Number(regressionAlpha) < 1 ? Number(regressionAlpha) : 0.05,
+                      pValue: fit.slopeP,
+                      lower: slopeInterval(fit).lower,
+                      upper: slopeInterval(fit).upper,
+                      alternative: "two",
+                      digits: 4,
+                    }).map((line) => <p key={line}>{line}</p>)}
+                    {interpret({
+                      kind: "correlation",
+                      variable: result.x!,
+                      variable2: result.y!,
+                      level: 0.95,
+                      alpha: 0.05,
+                      r: fit.r,
+                      digits: 4,
+                    }).map((line) => <p key={line}>{line}</p>)}
+                  </div>
                   <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
                 </>
               )}

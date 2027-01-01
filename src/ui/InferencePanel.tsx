@@ -38,6 +38,7 @@ import {
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
+import { explainCard } from "../stats/explain-card";
 import { ModalDialog } from "./ModalDialog";
 import { DisplayDigits } from "./DisplayDigits";
 import { headerLabel, StatPhrase } from "./stat-text";
@@ -634,6 +635,10 @@ export function InferenceResult({ card, digits, onDigits }: { card: InferenceCar
         <ResultTable caption={card.intervalCaption} columns={card.intervalColumns} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
       )}
       <StatPhrase text={decision} />
+      <div className="note">
+        <h3>Interpretation</h3>
+        {explainCard(card, digits).map((line) => <p key={line}>{line}</p>)}
+      </div>
       <p className="meta-line">{card.method}</p>
       <div className="gaise-box"><strong>Conditions &amp; Scope (GAISE):</strong> {card.gaise}</div>
       <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>Copy table</button>
