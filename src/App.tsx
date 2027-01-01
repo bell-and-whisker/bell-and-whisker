@@ -235,6 +235,19 @@ export function App() {
   }, [manifest.length]);
 
   useEffect(() => {
+    const untitled = datasetName === "Untitled workspace";
+    const place = untitled ? "" : datasetName;
+    let lead = "";
+    if (inferenceCard) lead = `${inferenceCard.title} results`;
+    else if (probProc && result?.title) lead = `${result.title} results`;
+    else if (result && result.kind !== "notice") lead = `${result.title} results`;
+    else if (surveyOpen) lead = "Survey";
+    else if (hubOpen) lead = "Simulations Hub";
+    else if (result?.kind === "notice" && result.title) lead = result.title;
+    document.title = [lead, place, "Bell and Whisker"].filter(Boolean).join(" – ");
+  }, [datasetName, result, inferenceCard, probProc, surveyOpen, hubOpen]);
+
+  useEffect(() => {
     const handle = window.setTimeout(() => {
       void saveWorkspace({
         columns,
