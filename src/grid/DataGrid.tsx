@@ -158,7 +158,11 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
         const next = focusable.find((el) => grid.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
         if (next) {
           e.preventDefault();
+          // A pending animation frame from the previous move must not pull focus back into the grid.
+          focusTicket.current += 1;
           next.focus();
+        } else {
+          focusTicket.current += 1;
         }
       } else if (e.shiftKey && !firstCol) {
         e.preventDefault();
@@ -166,8 +170,10 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
       } else if (e.shiftKey && firstCol && at.r > 0) {
         e.preventDefault();
         move(at.r - 1, colCount - 1);
+      } else {
+        // Tab is leaving the grid. Cancel a pending cell focus so it cannot pull focus back.
+        focusTicket.current += 1;
       }
-      // Otherwise allow Tab to leave the grid.
     }
   };
 
