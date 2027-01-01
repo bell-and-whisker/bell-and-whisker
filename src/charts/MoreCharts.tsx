@@ -1,6 +1,11 @@
 import { boxplotStats } from "../stats/descriptive";
 import type { QQPoint } from "../stats/describe-extra";
-import { ChartFrame, ticksInside } from "./Charts";
+import { ChartFrame, ticksInside, type GraphLabels } from "./Charts";
+
+function chosen(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : fallback;
+}
 import { PLOT, PLOT_H, PLOT_W } from "./clip";
 import { formatTick } from "./format";
 import { chart, SERIES } from "./paint";
@@ -11,7 +16,7 @@ function scale(min: number, max: number, a: number, b: number) {
   return (v: number) => a + ((v - min) / span) * (b - a);
 }
 
-export function GroupedBoxplotChart(props: { column: string; groups: Array<{ group: string; values: number[] }> }) {
+export function GroupedBoxplotChart(props: { column: string; groups: Array<{ group: string; values: number[] }>; labels?: GraphLabels }) {
   const stats = props.groups.map((g) => ({ group: g.group, stats: boxplotStats({ values: g.values, n: g.values.length, missing: 0 }) }));
   const lows = stats.map((s) => s.stats.min);
   const highs = stats.map((s) => s.stats.max);
@@ -22,7 +27,7 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
   const slot = PLOT_W / Math.max(1, stats.length);
   return (
     <ChartFrame
-      title={`Side-by-side boxplots of ${props.column}`}
+      title={chosen(props.labels?.title, `Side-by-side boxplots of ${props.column}`)}
       desc={`Boxplots of ${props.column} for ${stats.length} groups. Whiskers use the 1.5 IQR rule.`}
       alt={`Side-by-side boxplots of ${props.column} by group.`}
       table={{
@@ -55,7 +60,7 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
           </g>
         );
       })}
-      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{props.column}</text>
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{chosen(props.labels?.x, props.column)}</text>
     </ChartFrame>
   );
 }
@@ -67,6 +72,7 @@ export function GroupedBarChart(props: {
   colLabels: string[];
   counts: number[][];
   stacked: boolean;
+  labels?: GraphLabels;
 }) {
   const totals = props.stacked
     ? props.rowLabels.map((_, i) => props.counts[i].reduce((s, v) => s + v, 0))
@@ -77,7 +83,7 @@ export function GroupedBarChart(props: {
   const slot = PLOT_W / Math.max(1, props.rowLabels.length);
   return (
     <ChartFrame
-      title={`${props.stacked ? "Stacked" : "Grouped"} bar chart of ${props.rowName} by ${props.colName}`}
+      title={chosen(props.labels?.title, `${props.stacked ? "Stacked" : "Grouped"} bar chart of ${props.rowName} by ${props.colName}`)}
       desc={`${props.stacked ? "Stacked" : "Side-by-side"} bars. Each group is labeled on the horizontal axis.`}
       alt={`${props.stacked ? "Stacked" : "Grouped"} bar chart of ${props.rowName} and ${props.colName}.`}
       table={{
@@ -123,12 +129,12 @@ export function GroupedBarChart(props: {
           </g>
         );
       })}
-      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{props.rowName}</text>
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{chosen(props.labels?.x, props.rowName)}</text>
     </ChartFrame>
   );
 }
 
-export function QQChart(props: { column: string; points: QQPoint[] }) {
+export function QQChart(props: { column: string; points: QQPoint[]; labels?: GraphLabels }) {
   const xs = props.points.map((p) => p.theoretical);
   const ys = props.points.map((p) => p.sample);
   const xmin = Math.min(...xs);
@@ -139,7 +145,7 @@ export function QQChart(props: { column: string; points: QQPoint[] }) {
   const yMap = scale(ymin, ymax, PLOT.bottom, PLOT.top);
   return (
     <ChartFrame
-      title={`Normal probability plot of ${props.column}`}
+      title={chosen(props.labels?.title, `Normal probability plot of ${props.column}`)}
       desc={`Each point pairs a sorted ${props.column} value with a standard normal quantile at plotting position (i − 0.5) / n. A straight pattern supports a normal model.`}
       alt={`Normal probability plot of ${props.column}.`}
       table={{
@@ -160,12 +166,12 @@ export function QQChart(props: { column: string; points: QQPoint[] }) {
       {props.points.map((p) => (
         <circle key={p.order} data-plot-mark="point" data-tip={`Order ${p.order}: sample ${p.sample}, theoretical quantile ${p.theoretical.toFixed(3)}.`} cx={xMap(p.theoretical)} cy={yMap(p.sample)} r={3.5} fill={chart.series2} stroke={chart.series1} />
       ))}
-      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>Theoretical normal quantile</text>
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{chosen(props.labels?.x, "Theoretical normal quantile")}</text>
     </ChartFrame>
   );
 }
 
-export function TimeSeriesChart(props: { column: string; values: number[]; xLabel: string; xs: number[] }) {
+export function TimeSeriesChart(props: { column: string; values: number[]; xLabel: string; xs: number[]; labels?: GraphLabels }) {
   const ymin = Math.min(...props.values);
   const ymax = Math.max(...props.values);
   const xmin = Math.min(...props.xs);
@@ -175,7 +181,7 @@ export function TimeSeriesChart(props: { column: string; values: number[]; xLabe
   const path = props.values.map((v, i) => `${i === 0 ? "M" : "L"}${xMap(props.xs[i]).toFixed(2)},${yMap(v).toFixed(2)}`).join(" ");
   return (
     <ChartFrame
-      title={`Time plot of ${props.column}`}
+      title={chosen(props.labels?.title, `Time plot of ${props.column}`)}
       desc={`Line plot of ${props.column} against ${props.xLabel}.`}
       alt={`Time plot of ${props.column} against ${props.xLabel}.`}
       table={{
@@ -200,7 +206,7 @@ export function TimeSeriesChart(props: { column: string; values: number[]; xLabe
       {props.values.map((v, i) => (
         <circle key={i} data-plot-mark="point" data-tip={`${props.xLabel} ${props.xs[i]}, ${props.column} ${v}, row ${i + 1}.`} cx={xMap(props.xs[i])} cy={yMap(v)} r={3} fill={chart.series2} stroke={chart.series1} />
       ))}
-      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{props.xLabel}</text>
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{chosen(props.labels?.x, props.xLabel)}</text>
     </ChartFrame>
   );
 }

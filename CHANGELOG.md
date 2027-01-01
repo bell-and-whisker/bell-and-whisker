@@ -19,6 +19,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Custom Discrete Distribution shows the mean and standard deviation of the entered distribution. Menu labels did not change.
 - Added `Workspace > New Table` and `Simulate > Sampling Distribution`. Frequency Table can bin numeric values. Bar and pie charts can use summary counts and Pareto order. Random data can simulate a normal or exponential distribution and store sample means. Two tables can stay open.
 - Label fingerprint: `3dda3b9834573f2a`
+- Correlation and Linear Fit can predict Y at a chosen X, with the mean-response and prediction intervals. Graphs can use an edited title and axis labels. Menu labels did not change.
 
 Current labels:
 

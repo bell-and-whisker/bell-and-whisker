@@ -31,10 +31,12 @@ import {
   niceHistogramDefaults,
   linearFit,
   meanResponseInterval,
+  predict,
   predictionInterval,
   residuals,
   slopeInterval,
   summaryMeasures,
+  type LinearFit,
 } from "./stats";
 import type { SurveyDefinition } from "./survey/survey";
 import type { CanvasImportResult } from "./survey/canvas-analysis";
@@ -119,6 +121,10 @@ interface ResultState {
   simN?: string;
   simRuns?: string;
   simSeed?: string;
+  graphTitle?: string;
+  graphX?: string;
+  graphY?: string;
+  predictX?: string;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -583,6 +589,10 @@ export function App() {
           markMean: recipe.options.markMean === true,
           markMedian: recipe.options.markMedian === true,
           where: decodeWhere(stringOption(recipe.options.where)) ?? undefined,
+          graphTitle: stringOption(recipe.options.graphTitle),
+          graphX: stringOption(recipe.options.graphX),
+          graphY: stringOption(recipe.options.graphY),
+          predictX: stringOption(recipe.options.predictX),
         });
       }
       setRecipes([recipe]);
@@ -1038,6 +1048,10 @@ export function App() {
               binWidth: numberOption(recipe.options.binWidth),
               histScale: recipe.options.histScale === "relative" || recipe.options.histScale === "density" ? recipe.options.histScale : undefined,
               markMean: recipe.options.markMean === true,
+              graphTitle: stringOption(recipe.options.graphTitle),
+              graphX: stringOption(recipe.options.graphX),
+              graphY: stringOption(recipe.options.graphY),
+              predictX: stringOption(recipe.options.predictX),
               markMedian: recipe.options.markMedian === true,
             };
             lastCard = null;
@@ -1845,6 +1859,10 @@ function recipeOptions(result: ResultState): AnalysisRecipe["options"] {
     otherRule: result.otherRule ?? null,
     otherValue: result.otherValue ?? null,
     where: encodeWhere(result.where) || null,
+    graphTitle: result.graphTitle ?? null,
+    graphX: result.graphX ?? null,
+    graphY: result.graphY ?? null,
+    predictX: result.predictX ?? null,
   };
 }
 
@@ -2164,6 +2182,24 @@ function ResultView(props: {
   const { result, columns, rows, digits } = props;
   const show = (value: number) => formatDisplay(value, digits);
   const [regressionAlpha, setRegressionAlpha] = useState("0.05");
+  const graphLabels = { title: result.graphTitle, x: result.graphX, y: result.graphY };
+  const labelEditor = (
+    <fieldset className="survey-q">
+      <legend>{t("Graph labels")}</legend>
+      <div className="field">
+        <label htmlFor="graph-title">{t("Graph title")}</label>
+        <input id="graph-title" value={result.graphTitle ?? ""} onChange={(e) => props.onChange({ ...result, graphTitle: e.target.value })} />
+      </div>
+      <div className="field">
+        <label htmlFor="graph-x">{t("Horizontal axis label")}</label>
+        <input id="graph-x" value={result.graphX ?? ""} onChange={(e) => props.onChange({ ...result, graphX: e.target.value })} />
+      </div>
+      <div className="field">
+        <label htmlFor="graph-y">{t("Vertical axis label")}</label>
+        <input id="graph-y" value={result.graphY ?? ""} onChange={(e) => props.onChange({ ...result, graphY: e.target.value })} />
+      </div>
+    </fieldset>
+  );
   const cells = (name?: string) => {
     const i = columns.indexOf(name ?? "");
     return i < 0 ? [] : rows.map((r) => r[i] ?? "");
@@ -2316,25 +2352,29 @@ function ResultView(props: {
   if (result.kind === "histogram" && result.column) {
     const sample = collectNumeric(cells(result.column));
     return (
-      <HistogramPanel
-        column={result.column}
-        values={sample.values}
-        start={result.binStart}
-        width={result.binWidth}
-        scale={result.histScale}
-        onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
-        onScale={(histScale) => props.onChange({ ...result, histScale })}
-        markMean={result.markMean}
-        markMedian={result.markMedian}
-        onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
-      />
+      <>
+        {labelEditor}
+        <HistogramPanel
+          column={result.column}
+          values={sample.values}
+          start={result.binStart}
+          width={result.binWidth}
+          scale={result.histScale}
+          labels={graphLabels}
+          onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
+          onScale={(histScale) => props.onChange({ ...result, histScale })}
+          markMean={result.markMean}
+          markMedian={result.markMedian}
+          onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
+        />
+      </>
     );
   }
   if (result.kind === "boxplot" && result.column && result.group) {
-    return <GroupedBoxplotChart column={result.column} groups={groupedValues(cells(result.column), cells(result.group))} />;
+    return <>{labelEditor}<GroupedBoxplotChart column={result.column} groups={groupedValues(cells(result.column), cells(result.group))} labels={graphLabels} /></>;
   }
   if (result.kind === "boxplot" && result.column) {
-    return <BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} />;
+    return <>{labelEditor}<BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} labels={graphLabels} /></>;
   }
   if (result.kind === "stem" && result.column) {
     const stem = stemAndLeaf(collectNumeric(cells(result.column)).values);
@@ -2347,7 +2387,7 @@ function ResultView(props: {
     );
   }
   if (result.kind === "qq" && result.column) {
-    return <QQChart column={result.column} points={normalQQ(collectNumeric(cells(result.column)).values)} />;
+    return <>{labelEditor}<QQChart column={result.column} points={normalQQ(collectNumeric(cells(result.column)).values)} labels={graphLabels} /></>;
   }
   if (result.kind === "timeseries" && result.column) {
     const sample = collectNumeric(cells(result.column));
@@ -2355,7 +2395,7 @@ function ResultView(props: {
       ? collectNumeric(cells(result.group)).values
       : sample.values.map((_, i) => i + 1);
     const n = Math.min(sample.values.length, xs.length);
-    return <TimeSeriesChart column={result.column} values={sample.values.slice(0, n)} xs={xs.slice(0, n)} xLabel={result.group ?? "Index"} />;
+    return <>{labelEditor}<TimeSeriesChart column={result.column} values={sample.values.slice(0, n)} xs={xs.slice(0, n)} xLabel={result.group ?? "Index"} labels={graphLabels} /></>;
   }
   if (result.kind === "dotplot" && result.column) {
     const sample = collectNumeric(cells(result.column));
@@ -2363,13 +2403,14 @@ function ResultView(props: {
     return (
       <>
         <MarkerChecks result={result} onChange={props.onChange} />
-        <DotplotChart column={result.column} values={sample.values} stats={{ mean: stats.mean, median: stats.median, sd: stats.sd }} markMean={result.markMean} markMedian={result.markMedian} />
+        {labelEditor}
+        <DotplotChart column={result.column} values={sample.values} stats={{ mean: stats.mean, median: stats.median, sd: stats.sd }} markMean={result.markMean} markMedian={result.markMedian} labels={graphLabels} />
       </>
     );
   }
   if (result.kind === "bar" && result.x && result.y) {
     const table = twoWayCounts(cells(result.x), cells(result.y));
-    return <GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} />;
+    return <>{labelEditor}<GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} labels={graphLabels} /></>;
   }
   if ((result.kind === "bar" || result.kind === "pie") && result.column) {
     const summary = result.countColumn
@@ -2384,8 +2425,8 @@ function ResultView(props: {
       counts = order.map((item) => item.count);
     }
     return result.kind === "bar"
-      ? <BarChart column={result.column} labels={labels} counts={counts} />
-      : <PieChart column={result.column} labels={labels} counts={counts} />;
+      ? <>{labelEditor}<BarChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} /></>
+      : <>{labelEditor}<PieChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} /></>;
   }
   if ((result.kind === "scatter" || result.kind === "regression") && result.x && result.y) {
     const groupName = result.group;
@@ -2393,6 +2434,7 @@ function ResultView(props: {
     const labels = groupCells ? [...new Set(groupCells.map((v) => v.trim()).filter(Boolean))] : [""];
     return (
       <>
+        {labelEditor}
         {labels.map((label) => {
           const keep = (i: number) => !groupCells || groupCells[i]?.trim() === label;
           const pairs = collectPairs(cells(result.x!).filter((_, i) => keep(i)), cells(result.y!).filter((_, i) => keep(i)));
@@ -2401,7 +2443,7 @@ function ResultView(props: {
           return (
             <section key={label || "all"}>
               {label && <h3>{result.y} versus {result.x}{suffix}</h3>}
-              <ScatterChart xName={result.x!} yName={result.y!} x={pairs.x} y={pairs.y} fit={fit} />
+              <ScatterChart xName={result.x!} yName={result.y!} x={pairs.x} y={pairs.y} fit={fit} labels={graphLabels} />
               {fit && Number.isFinite(fit.slope) && (
                 <ScatterChart
                   xName={result.x!}
@@ -2433,6 +2475,9 @@ function ResultView(props: {
                     ]}
                     note={`Method: least-squares linear fit. ŷ = ${show(fit.intercept)} + ${show(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
                   />
+                  {result.kind === "regression" && Number.isFinite(fit.se) && (
+                    <PredictionBox fit={fit} value={result.predictX ?? ""} digits={digits} onChange={(predictX) => props.onChange({ ...result, predictX })} />
+                  )}
                   {Number.isFinite(fit.se) && (
                     <OutputTable
                       caption={`Regression intervals at the mean of X${suffix}`}
@@ -2548,6 +2593,32 @@ function PercentileBox(props: { column: string; values: number[] }) {
   );
 }
 
+function PredictionBox(props: { fit: LinearFit; value: string; digits: number; onChange: (value: string) => void }) {
+  const x = Number(props.value);
+  const ready = props.value.trim() !== "" && Number.isFinite(x);
+  const show = (value: number) => formatDisplay(value, props.digits);
+  const mean = ready ? meanResponseInterval(props.fit, x) : null;
+  const pred = ready ? predictionInterval(props.fit, x) : null;
+  return (
+    <div className="field">
+      <label htmlFor="predict-x">{t("Predict Y at X")}</label>
+      <input id="predict-x" className="compact-input" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
+      {ready && mean && pred && (
+        <OutputTable
+          caption={`Prediction at X = ${props.value}`}
+          columns={["Quantity", "Estimate", "Lower", "Upper"]}
+          rows={[
+            ["Predicted Y", show(predict(props.fit, x)), "—", "—"],
+            ["95% CI for mean response", show(mean.fit), show(mean.lower), show(mean.upper)],
+            ["95% prediction interval", show(pred.fit), show(pred.lower), show(pred.upper)],
+          ]}
+        />
+      )}
+      {props.value.trim() !== "" && !Number.isFinite(x) && <p className="alert" role="alert">{t("Enter a numeric X value.")}</p>}
+    </div>
+  );
+}
+
 function SamplingDistPanel(props: { result: ResultState; digits: number; onChange: (result: ResultState) => void }) {
   const [p, setP] = useState(props.result.simP ?? "0.5");
   const [n, setN] = useState(props.result.simN ?? "30");
@@ -2618,6 +2689,7 @@ function HistogramPanel(props: {
   markMean?: boolean;
   markMedian?: boolean;
   onMarks: (markMean: boolean, markMedian: boolean) => void;
+  labels?: { title?: string; x?: string; y?: string };
 }) {
   const defaults = niceHistogramDefaults(props.values);
   const start = props.start ?? defaults.start;
@@ -2670,6 +2742,7 @@ function HistogramPanel(props: {
         })()}
         markMean={props.markMean}
         markMedian={props.markMedian}
+        labels={props.labels}
       />
     </>
   );

@@ -351,7 +351,18 @@ function CenterMarkers(props: {
   );
 }
 
-export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number; scale?: HistogramScale; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean }) {
+export interface GraphLabels {
+  title?: string;
+  x?: string;
+  y?: string;
+}
+
+function chosen(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : fallback;
+}
+
+export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number; scale?: HistogramScale; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean; labels?: GraphLabels }) {
   const scale = props.scale ?? "frequency";
   const heights = props.bins.map((b) => histogramBarValue(b, scale));
   const maxCount = Math.max(scale === "frequency" ? 1 : 0, ...heights, scale === "frequency" ? 1 : 0.0001);
@@ -362,12 +373,12 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const xMap = (v: number) => PLOT.left + ((v - xMin) / (xMax - xMin || 1)) * PLOT_W;
   const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
   const clipId = `clip-hist-${props.column.replace(/\W/g, "")}`;
-  const title = `Histogram of ${axisTitle(props.column)}`;
+  const title = chosen(props.labels?.title, `Histogram of ${axisTitle(props.column)}`);
   const tallest = Math.max(0, ...heights);
   const scaleWord = scale === "relative" ? "relative frequency" : scale === "density" ? "density" : "frequency";
   const tallestText = scale === "frequency" ? String(tallest) : tallest.toFixed(3);
   const desc = `${props.n} values in ${props.bins.length} bins. Bars show ${scaleWord}. Tallest bar is ${tallestText}.${markerDescription(props.stats ?? { mean: 0, median: 0, sd: 0 }, !!props.markMean, !!props.markMedian)}`;
-  const yLabel = scale === "relative" ? "Relative frequency" : scale === "density" ? "Density" : "Frequency";
+  const yLabel = chosen(props.labels?.y, scale === "relative" ? "Relative frequency" : scale === "density" ? "Density" : "Frequency");
   return (
     <ChartFrame
       title={title}
@@ -382,7 +393,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
       <Axes
         xTicks={ticksInside(xMin, xMax, 6)}
         yTicks={yTicks}
-        xLabel={axisTitle(props.column)}
+        xLabel={chosen(props.labels?.x, axisTitle(props.column))}
         yLabel={yLabel}
         xMap={xMap}
         yMap={yMap}
@@ -414,14 +425,14 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   );
 }
 
-export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
+export function BoxplotChart(props: { column: string; stats: BoxplotStats; labels?: GraphLabels }) {
   const s = props.stats;
   const vals = [s.whiskerLow, s.whiskerHigh, ...s.outliers, s.min, s.max];
   const d = domain(vals, 0.08);
   const xMap = (v: number) => PLOT.left + ((v - d.min) / (d.max - d.min || 1)) * PLOT_W;
   const y = (PLOT.top + PLOT.bottom) / 2;
   const clipId = `clip-box-${props.column.replace(/\W/g, "")}`;
-  const title = `Boxplot of ${axisTitle(props.column)}`;
+  const title = chosen(props.labels?.title, `Boxplot of ${axisTitle(props.column)}`);
   const desc = `Boxplot of ${axisTitle(props.column)}: n = ${s.n}, minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}. Whiskers run from ${formatTick(s.whiskerLow)} to ${formatTick(s.whiskerHigh)}. ${s.outliers.length} outlier${s.outliers.length === 1 ? "" : "s"} marked with open circles.`;
   return (
     <ChartFrame
@@ -448,8 +459,8 @@ export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
       <Axes
         xTicks={ticksInside(d.min, d.max, 6)}
         yTicks={[]}
-        xLabel={axisTitle(props.column)}
-        yLabel=""
+        xLabel={chosen(props.labels?.x, axisTitle(props.column))}
+        yLabel={props.labels?.y?.trim() ?? ""}
         xMap={xMap}
         yMap={() => y}
         clipId={clipId}
@@ -470,7 +481,7 @@ export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
   );
 }
 
-export function DotplotChart(props: { column: string; values: number[]; rows?: number[]; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean }) {
+export function DotplotChart(props: { column: string; values: number[]; rows?: number[]; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean; labels?: GraphLabels }) {
   const values = props.values;
   const d = domain(values, 0.06);
   const xMap = (v: number) => PLOT.left + ((v - d.min) / (d.max - d.min || 1)) * PLOT_W;
@@ -482,7 +493,7 @@ export function DotplotChart(props: { column: string; values: number[]; rows?: n
   });
   const maxStack = Math.max(1, ...stacks.values());
   const clipId = `clip-dot-${props.column.replace(/\W/g, "")}`;
-  const title = `Dotplot of ${axisTitle(props.column)}`;
+  const title = chosen(props.labels?.title, `Dotplot of ${axisTitle(props.column)}`);
   const desc = `Dotplot of ${values.length} values of ${axisTitle(props.column)}, ranging from ${formatTick(Math.min(...values))} to ${formatTick(Math.max(...values))}. Each dot is one observation; stacked dots share the same value.${markerDescription(props.stats ?? { mean: 0, median: 0, sd: 0 }, !!props.markMean, !!props.markMedian)}`;
   return (
     <ChartFrame
@@ -498,8 +509,8 @@ export function DotplotChart(props: { column: string; values: number[]; rows?: n
       <Axes
         xTicks={ticksInside(d.min, d.max, 6)}
         yTicks={[]}
-        xLabel={axisTitle(props.column)}
-        yLabel=""
+        xLabel={chosen(props.labels?.x, axisTitle(props.column))}
+        yLabel={props.labels?.y?.trim() ?? ""}
         xMap={xMap}
         yMap={() => PLOT.bottom}
         clipId={clipId}
@@ -523,14 +534,14 @@ export function DotplotChart(props: { column: string; values: number[]; rows?: n
   );
 }
 
-export function BarChart(props: { column: string; labels: string[]; counts: number[] }) {
+export function BarChart(props: { column: string; labels: string[]; counts: number[]; graphLabels?: GraphLabels }) {
   const max = Math.max(1, ...props.counts);
   const yTicks = ticksInside(0, max * 1.08, 5).filter((t) => t >= 0);
   const yMax = Math.max(max, yTicks[yTicks.length - 1] ?? max);
   const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
   const slot = PLOT_W / Math.max(1, props.labels.length);
   const clipId = `clip-bar-${props.column.replace(/\W/g, "")}`;
-  const title = `Bar chart of ${axisTitle(props.column)}`;
+  const title = chosen(props.graphLabels?.title, `Bar chart of ${axisTitle(props.column)}`);
   const desc = `Bar chart of ${axisTitle(props.column)} with ${props.labels.length} categories. Bar height is the count. Each bar is labeled with its category.`;
   return (
     <ChartFrame
@@ -546,8 +557,8 @@ export function BarChart(props: { column: string; labels: string[]; counts: numb
       <Axes
         xTicks={[]}
         yTicks={yTicks}
-        xLabel={axisTitle(props.column)}
-        yLabel="Count"
+        xLabel={chosen(props.graphLabels?.x, axisTitle(props.column))}
+        yLabel={chosen(props.graphLabels?.y, "Count")}
         xMap={() => PLOT.left}
         yMap={yMap}
         clipId={clipId}
@@ -630,7 +641,7 @@ function piePattern(kind: (typeof PIE_PATTERNS)[number], id: string) {
   );
 }
 
-export function PieChart(props: { column: string; labels: string[]; counts: number[] }) {
+export function PieChart(props: { column: string; labels: string[]; counts: number[]; graphLabels?: GraphLabels }) {
   const uid = useId().replace(/:/g, "");
   const total = props.counts.reduce((s, v) => s + v, 0) || 1;
   const cx = 230;
@@ -649,7 +660,7 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
     const y2 = cy + r * Math.sin(end);
     return { lab, i, frac, path: `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z` };
   });
-  const title = `Pie chart of ${axisTitle(props.column)}`;
+  const title = chosen(props.graphLabels?.title, `Pie chart of ${axisTitle(props.column)}`);
   const desc = `Pie chart of ${axisTitle(props.column)}. Slice size is the share of ${total} observations. Each slice is named in the legend, and patterns distinguish slices in addition to color.`;
   return (
     <ChartFrame
@@ -702,6 +713,7 @@ export function ScatterChart(props: {
   baseline?: number;
   titleOverride?: string;
   rows?: number[];
+  labels?: GraphLabels;
 }) {
   const xd = domain(props.x, 0.08);
   const yd = domain(props.y, 0.08);
@@ -710,7 +722,7 @@ export function ScatterChart(props: {
   const fit = props.fit;
   const equation = fit && Number.isFinite(fit.slope) ? regressionEquation(fit.intercept, fit.slope, fit.r) : "";
   const title = props.titleOverride
-    ?? (fit
+    ?? chosen(props.labels?.title, fit
       ? `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)} with fitted line`
       : `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`);
   const desc = props.titleOverride
@@ -745,8 +757,8 @@ export function ScatterChart(props: {
       <Axes
         xTicks={ticksInside(xd.min, xd.max, 6)}
         yTicks={ticksInside(yd.min, yd.max, 5)}
-        xLabel={axisTitle(props.xName)}
-        yLabel={axisTitle(props.yName)}
+        xLabel={chosen(props.labels?.x, axisTitle(props.xName))}
+        yLabel={chosen(props.labels?.y, axisTitle(props.yName))}
         xMap={xMap}
         yMap={yMap}
         clipId={clipId}

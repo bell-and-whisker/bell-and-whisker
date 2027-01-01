@@ -117,6 +117,10 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Order by count descending
 - Distribution
 - Store sample means
+- Graph title
+- Horizontal axis label
+- Vertical axis label
+- Predict Y at X
 
 ## URL scheme
 
