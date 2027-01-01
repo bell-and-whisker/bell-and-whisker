@@ -41,7 +41,7 @@ jobs:
 
   voiceover-chrome:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'sr-check')
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -54,6 +54,7 @@ jobs:
           record: true
       - run: npm ci
       - run: npx playwright install chromium
+      - run: npx @guidepup/setup setup --ci
       - run: npx @guidepup/setup install voiceover
       - name: Run VoiceOver with Chrome
         run: npx playwright test --config playwright.screen-reader.config.ts
@@ -70,8 +71,9 @@ jobs:
           retention-days: 14
 
   voiceover-safari:
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'sr-check')
-    runs-on: macos-15-intel
+    needs: voiceover-chrome
+    if: ${{ always() && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'sr-check')) }}
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -84,6 +86,7 @@ jobs:
           record: true
       - run: npm ci
       - run: npx playwright install webkit
+      - run: npx @guidepup/setup setup --ci
       - run: npx @guidepup/setup install voiceover
       - name: Run VoiceOver with Safari
         run: npx playwright test --config playwright.screen-reader.config.ts
