@@ -1,4 +1,4 @@
-const CACHE = "bell-and-whisker-v0.2.2";
+const CACHE = "bell-and-whisker-v0.2.3";
 
 function scoped(path) {
   return new URL(path, self.registration.scope).href;
@@ -11,6 +11,14 @@ self.addEventListener("install", (event) => {
       scoped("./index.html"),
       scoped("./manifest.webmanifest"),
       scoped("./icon.svg"),
+      scoped("./favicon.svg"),
+      scoped("./favicon-32.png"),
+      scoped("./favicon.ico"),
+      scoped("./apple-touch-icon.png"),
+      scoped("./icon-192.png"),
+      scoped("./icon-512.png"),
+      scoped("./icon-192-maskable.png"),
+      scoped("./icon-512-maskable.png"),
     ])),
   );
   self.skipWaiting();

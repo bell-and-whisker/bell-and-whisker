@@ -523,7 +523,7 @@ export function App() {
       <a className="skip" href="#main">Skip to main content</a>
       <header className="app-header">
         <div className="brand">
-          <div className="brand-mark" aria-hidden="true">BW</div>
+          <img className="brand-mark" src={assetUrl("icon.svg")} alt="" aria-hidden="true" width={36} height={36} />
           <div>
             <h1>Bell and Whisker <span className="badge" aria-hidden="true">ui-v1</span></h1>
             <p className="eyebrow">Introduction to Statistics · STAT C1000</p>
