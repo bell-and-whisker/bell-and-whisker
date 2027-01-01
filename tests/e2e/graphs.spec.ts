@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers";
 
 async function tickBoxes(page: Page) {
-  return page.locator("svg[role='img']").first().locator("text[data-tick]").evaluateAll((nodes) =>
+  return page.locator("svg.chart").first().locator("text[data-tick]").evaluateAll((nodes) =>
     nodes.map((n) => {
       const r = (n as SVGGraphicsElement).getBoundingClientRect();
       return { text: n.textContent ?? "", x: r.x, y: r.y, w: r.width, h: r.height };
@@ -25,7 +25,7 @@ async function expectTicksDoNotOverlap(page: Page) {
 }
 
 async function expectMarksInsidePlot(page: Page) {
-  const result = await page.locator("svg[role='img']").first().evaluate((svg) => {
+  const result = await page.locator("svg.chart").first().evaluate((svg) => {
     const plot = svg.querySelector("[data-plot-area]") as SVGGraphicsElement | null;
     if (!plot) return { ok: false, reason: "missing plot area" };
     const area = plot.getBoundingClientRect();
@@ -47,7 +47,7 @@ async function expectMarksInsidePlot(page: Page) {
 
 test("regression line stays inside the plot and tick labels do not overlap", async ({ page }) => {
   await page.goto("/?dataset=state-education-and-income&proc=regression&x=Bachelors&y=Income");
-  const scatter = page.getByRole("img", { name: /Scatterplot of/ });
+  const scatter = page.getByRole("group", { name: /Scatterplot of/ });
   await expect(scatter).toBeVisible();
   await expect(page.locator("[data-fit-line]")).toHaveCount(1);
   await expect(scatter).toContainText("ŷ = 25,242 + 1,546x, r = 0.820");
@@ -61,11 +61,11 @@ test("regression line stays inside the plot and tick labels do not overlap", asy
 
 test("histogram uses nice bins, solid bars, and adjustable width", async ({ page }) => {
   await page.goto("/?dataset=nhts-trips&proc=histogram&x=DurationMin");
-  await expect(page.locator("svg[role='img']")).toBeVisible();
+  await expect(page.locator("svg.chart")).toBeVisible();
   await expect(page.getByLabel("Bin start")).toHaveValue("0");
   await expect(page.getByLabel("Bin width")).toHaveValue("20");
   await expect(page.locator("table")).toContainText("[0 to 20)");
-  await expect(page.locator("svg[role='img'] pattern")).toHaveCount(0);
+  await expect(page.locator("svg.chart pattern")).toHaveCount(0);
   await expectTicksDoNotOverlap(page);
   await expectMarksInsidePlot(page);
   await page.getByLabel("Bin width").fill("10");
@@ -83,7 +83,7 @@ test("boxplot, dotplot, bar, and pie keep labels apart and marks inside the plot
   ] as const;
   for (const [url, checkPlot] of cases) {
     await page.goto(url);
-    await expect(page.locator("svg[role='img']")).toBeVisible();
+    await expect(page.locator("svg.chart")).toBeVisible();
     if (checkPlot) {
       await expectTicksDoNotOverlap(page);
       await expectMarksInsidePlot(page);
