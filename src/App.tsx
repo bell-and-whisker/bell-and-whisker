@@ -639,7 +639,9 @@ export function App() {
             simColumns.current = simCols;
           } else if (recipe.options.proc) {
             const inference = await loadFeature("inference", () => import("./ui/InferencePanel"));
-            lastCard = inference.computeInference(inferenceRecipeFromOptions(recipe.options), parsed.columns, parsed.rows, numeric);
+            const restoredRecipe = inferenceRecipeFromOptions(recipe.options);
+            lastCard = inference.computeInference(restoredRecipe, parsed.columns, parsed.rows, numeric);
+            lastCard = { ...lastCard, recipe: restoredRecipe, conditions: inference.conditionsForRecipe(restoredRecipe, parsed.columns, parsed.rows, lastCard.method) };
             lastResult = null;
           } else {
             lastResult = {
