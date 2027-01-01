@@ -1,6 +1,6 @@
 # Spec and course parity matrix
 
-This matrix maps `01-spec.md` and the StatCrunch paths used by the course (`statcrunch-url-map.csv`, `links.csv`, `lab-links.csv`, `statcrunch-verified.md`, `LIVE-RESULTS.md`) to Bell and Whisker.
+This matrix maps `01-spec.md` and the course procedure list to Bell and Whisker.
 
 Status is **done**, **partial**, or **missing**. Out-of-scope items are listed at the end and are not counted as missing course work.
 
@@ -85,7 +85,7 @@ None. The percentile box, frequency Other bucket, and histogram scales are in th
 
 ## Skipped, out of intro-stats scope
 
-- StatCrunch accounts, upload, and share links.
+- Accounts, upload, and hosted share links.
 - Two-way ANOVA, repeated-measures ANOVA, Levene and Brown-Forsythe tests.
 - Multiple regression and logistic regression.
 - Nonparametric tests.
