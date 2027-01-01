@@ -97,3 +97,18 @@ test("a named New Quizzes export warns before opening when an answer still ident
   await expect(page.locator(".header-row .colhead", { hasText: /^name$/ })).toHaveCount(0);
   await expect(page.locator(".header-row .colhead", { hasText: /^email$/ })).toHaveCount(0);
 });
+
+test("a 31-question New Quizzes export becomes one column per question", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Import Canvas survey results" }).click();
+  await page.getByLabel("Import Canvas survey results file").setInputFiles("tests/fixtures/canvas-new-quizzes-31.csv");
+  const dialog = page.getByRole("dialog", { name: "Import Canvas survey results" });
+  await expect(page.getByRole("status")).toContainText("Imported 30 responses");
+  await expect(page.getByRole("status")).toContainText("Kept the latest attempt");
+  await expect(dialog.getByLabel("Drop essay columns")).toBeChecked();
+  await expect(dialog.getByLabel("Column name for Question 1", { exact: true })).toHaveValue("question_1");
+  await expect(dialog.getByLabel("Type for Question 16", { exact: true })).toHaveValue("text");
+  await expect(dialog).not.toContainText("Fake Student");
+  await expectNoAxeViolations(page, "31 question canvas review");
+});
