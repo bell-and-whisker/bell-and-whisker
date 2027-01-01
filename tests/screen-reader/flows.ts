@@ -129,13 +129,15 @@ export async function flowProbability(page: Page, reader: SpokenReader) {
       await page.getByRole("button", { name: "Probability", exact: true }).click();
       await page.getByRole("menuitem", { name: "Binomial Distribution" }).click();
     });
-    const before = await remember(reader, phrases, () => page.getByLabel("Area", { exact: true }).selectOption("left-strict"));
-    expect(before).not.toMatch(/0\.3770|P\(X < 5\)|P of X less than 5/);
+    await remember(reader, phrases, async () => {
+      await page.getByLabel("x", { exact: true }).fill("4");
+      await expect(page.getByRole("status").filter({ hasText: "P(X ≤ 4) = 0.3770" })).toBeVisible();
+    });
     const after = await remember(reader, phrases, () => page.locator("#main").getByRole("button", { name: "Compute" }).click());
-    await expect(page.getByRole("status").filter({ hasText: "P(X < 5) = 0.3770" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "P(X ≤ 4) = 0.3770" })).toBeVisible();
     await expect(page.locator("#results-h")).toBeFocused();
-    expect(after || joined(phrases)).toMatch(/P of X less than 5 equals 0\.3770/i);
-    expect(joined(phrases)).not.toMatch(/P\(X less 5\)/i);
+    expect(after || joined(phrases)).toMatch(/P of X less than or equal to 4 equals 0\.3770/i);
+    expect(joined(phrases)).not.toMatch(/P\(X less 4\)/i);
   } finally {
     writeTranscript("probability-calculator", phrases);
   }

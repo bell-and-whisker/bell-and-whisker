@@ -75,10 +75,11 @@ test("Spanish probability calculator", async ({ page, nvda }) => {
     await nvda.navigateToWebContent();
     await page.getByRole("button", { name: "Probabilidad", exact: true }).click();
     await page.getByRole("menuitem", { name: "Distribución binomial" }).click();
-    await page.getByLabel("Área", { exact: true }).selectOption("left-strict");
+    await page.getByLabel("x", { exact: true }).fill("4");
+    await expect(page.getByRole("status").filter({ hasText: "P(X ≤ 4) = 0.3770" })).toBeVisible();
     const after = await nvda.capture(() => page.locator("#main").getByRole("button", { name: "Calcular" }).click(), { capture: true });
     phrases.push(after.spokenPhrase);
-    await expect(page.getByRole("status").filter({ hasText: "P(X < 5) = 0.3770" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "P(X ≤ 4) = 0.3770" })).toBeVisible();
     expect(after.spokenPhrase.length).toBeGreaterThan(0);
   } finally {
     writeTranscript("es-probability-calculator", phrases);
