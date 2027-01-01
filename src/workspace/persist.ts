@@ -1,11 +1,20 @@
 const DB = "bell-and-whisker";
 const STORE = "workspace";
 
+export interface SavedTable {
+  columns: string[];
+  rows: string[][];
+  datasetName: string;
+  datasetSlug?: string;
+}
+
 export interface SavedWorkspace {
   columns: string[];
   rows: string[][];
   datasetName: string;
   savedAt: string;
+  tables?: SavedTable[];
+  activeTable?: number;
 }
 
 function openDb(): Promise<IDBDatabase> {

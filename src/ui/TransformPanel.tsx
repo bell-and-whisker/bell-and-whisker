@@ -3,7 +3,9 @@ import {
   binColumn,
   computeColumn,
   filterRows,
+  randomExponentialColumn,
   randomNormalColumn,
+  sampleMeanColumn,
   recodeColumn,
   sequenceColumn,
   sortRows,
@@ -38,6 +40,9 @@ export function TransformPanel(props: {
   const [valueCol, setValueCol] = useState(props.columns[1] ?? props.columns[0] ?? "");
   const [sampleCols, setSampleCols] = useState<string[]>(props.columns.slice());
   const [samples, setSamples] = useState("1");
+  const [distribution, setDistribution] = useState<"normal" | "exponential">("normal");
+  const [storeMeans, setStoreMeans] = useState(false);
+  const [sampleSize, setSampleSize] = useState("30");
   const [dynamicSeed, setDynamicSeed] = useState(false);
   const [whereCol, setWhereCol] = useState("");
   const [statistic, setStatistic] = useState<SampleStatistic>("mean");
@@ -81,10 +86,21 @@ export function TransformPanel(props: {
         while (rows.length < values.length) rows.push(props.columns.map(() => ""));
         props.onApply([...props.columns, name], rows.map((r, i) => [...r, values[i] ?? ""]), `Added sequence ${name}.`);
       } else if (tool === "random") {
-        const values = randomNormalColumn(Number(count), Number(start), Number(width), Number(seed));
+        let drawSeed = Number(seed);
+        const drawSample = (size: number) => distribution === "exponential"
+          ? randomExponentialColumn(size, Number(start), drawSeed)
+          : randomNormalColumn(size, Number(start), Number(width), drawSeed);
+        const values = storeMeans
+          ? sampleMeanColumn(Number(count), Number(sampleSize), () => {
+            const sample = drawSample(1);
+            drawSeed += 1;
+            return Number(sample[0]);
+          })
+          : drawSample(Number(count));
         const rows = props.rows.slice();
         while (rows.length < values.length) rows.push(props.columns.map(() => ""));
-        props.onApply([...props.columns, name], rows.map((r, i) => [...r, values[i] ?? ""]), `Added random normal column ${name} with seed ${seed}.`);
+        const kind = storeMeans ? "sample means" : distribution === "exponential" ? "random exponential" : "random normal";
+        props.onApply([...props.columns, name], rows.map((r, i) => [...r, values[i] ?? ""]), `Added ${kind} column ${name} with seed ${seed}.`);
       } else if (tool === "binomial" || tool === "uniform") {
         const values = tool === "binomial"
           ? binomialColumn(Number(count), Number(trials), Number(prob), Number(seed))
@@ -155,16 +171,36 @@ export function TransformPanel(props: {
           <input id="xf-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
       )}
+      {tool === "random" && (
+        <>
+          <div className="field">
+            <label htmlFor="xf-dist">{t("Distribution")}</label>
+            <select id="xf-dist" value={distribution} onChange={(e) => setDistribution(e.target.value as "normal" | "exponential")}>
+              <option value="normal">{t("Normal")}</option>
+              <option value="exponential">{t("Exponential")}</option>
+            </select>
+          </div>
+          <label className="check"><input type="checkbox" checked={storeMeans} onChange={(e) => setStoreMeans(e.target.checked)} /> {t("Store sample means")}</label>
+          {storeMeans && (
+            <div className="field">
+              <label htmlFor="xf-sample-size">{t("Sample size")}</label>
+              <input id="xf-sample-size" value={sampleSize} onChange={(e) => setSampleSize(e.target.value)} />
+            </div>
+          )}
+        </>
+      )}
       {(tool === "bin" || tool === "sequence" || tool === "random" || tool === "uniform") && (
         <>
           <div className="field">
             <label htmlFor="xf-start">{t(tool === "random" ? "Mean" : tool === "uniform" ? "Minimum" : "Start")}</label>
             <input id="xf-start" value={start} onChange={(e) => setStart(e.target.value)} />
           </div>
-          <div className="field">
-            <label htmlFor="xf-width">{t(tool === "bin" ? "Bin width" : tool === "random" ? "Standard deviation" : tool === "uniform" ? "Maximum" : "Step")}</label>
-            <input id="xf-width" value={width} onChange={(e) => setWidth(e.target.value)} />
-          </div>
+          {(tool !== "random" || distribution === "normal") && (
+            <div className="field">
+              <label htmlFor="xf-width">{t(tool === "bin" ? "Bin width" : tool === "random" ? "Standard deviation" : tool === "uniform" ? "Maximum" : "Step")}</label>
+              <input id="xf-width" value={width} onChange={(e) => setWidth(e.target.value)} />
+            </div>
+          )}
         </>
       )}
       {tool === "binomial" && (

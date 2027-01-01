@@ -42,7 +42,7 @@ import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
 import { t } from "../i18n/runtime";
 import { Data, Phrase } from "../i18n/Phrase";
-import { assessConditions, sampleStatisticForNullCheck, type ConditionItem } from "../stats/conditions";
+import { assessConditions, sampleStatisticForNullCheck, splitStacked, type ConditionItem } from "../stats/conditions";
 import { hypothesizedMatchesSample, nullMatchWarning } from "../stats/null-match";
 import { ModalDialog } from "./ModalDialog";
 import { decodeWhere, rowsMatching } from "../stats/where";
@@ -128,13 +128,19 @@ sigma2: string;
 tukey: boolean;
 alpha: string;
 summary: string;
+layout?: "columns" | "stacked";
+group1?: string;
+group2?: string;
 where?: string;
 }
 
 export function computeInference(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
-const { proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary } = recipe;
-const title = TITLES[proc];
+const { proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary, layout, group1, group2 } = recipe;
 rows = rowsMatching(columns, rows, decodeWhere(recipe.where));
+const stacked = layout === "stacked" && mode === "data" && (proc === "two-means" || proc === "two-prop")
+  ? splitStacked(columns, rows, column, group, group1, group2)
+  : null;
+const title = TITLES[proc];
 const numeric = numericColumns;
 const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.trim()).filter(Boolean))].slice(0, 30);
 
@@ -169,8 +175,8 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
     if (mode === "summary") {
       [x1, n1, x2, n2] = summary.split(",").map((s) => Number(s.trim()));
     } else {
-      const a = successCount(cells(columns, rows, column), success || successChoices[0] || "");
-      const b = successCount(cells(columns, rows, column2), success || successChoices[0] || "");
+      const a = successCount(stacked ? stacked.sample1 : cells(columns, rows, column), success || successChoices[0] || "");
+      const b = successCount(stacked ? stacked.sample2 : cells(columns, rows, column2), success || successChoices[0] || "");
       x1 = a.x; n1 = a.n; x2 = b.x; n2 = b.n;
     }
     if (!(n1 > 0 && n2 > 0)) throw new Error("Enter both sample counts.");
@@ -178,7 +184,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
     const ci = twoProportionInterval(x1, n1, x2, n2, conf);
     return {
       title,
-      variable: mode === "summary" ? "Two sample proportions" : `${column} and ${column2}`,
+      variable: mode === "summary" ? "Two sample proportions" : stacked ? `${column} by ${group}` : `${column} and ${column2}`,
       hypotheses: hypotheses("p₁ − p₂", 0, alt),
       sampleCaption: "Sample statistics",
       sampleColumns: ["Sample", "n", "x", "p̂"],
@@ -252,8 +258,8 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
         ci = twoMeanIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf, pooled);
       }
     } else {
-      const a = cells(columns, rows, column);
-      const b = cells(columns, rows, column2);
+      const a = stacked ? stacked.sample1 : cells(columns, rows, column);
+      const b = stacked ? stacked.sample2 : cells(columns, rows, column2);
       const sampleA = collectNumeric(a);
       const sampleB = collectNumeric(b);
       const statsA = meanAndVariance(sampleA.values);
@@ -274,7 +280,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
     }
     return {
       title,
-      variable: mode === "summary" ? "Two sample means" : `${column} − ${column2}`,
+      variable: mode === "summary" ? "Two sample means" : stacked ? `${column} by ${group}` : `${column} − ${column2}`,
       hypotheses: hypotheses("μ₁ − μ₂", 0, alt),
       sampleCaption: "Sample statistics",
       sampleColumns: ["Sample", "n", "x̄", "s", "SE"],
@@ -438,6 +444,20 @@ export function InferenceDialog(props: {
   const [column, setColumn] = useState(start?.column || numeric[0] || props.columns[0] || "");
   const [column2, setColumn2] = useState(start?.column2 || numeric[1] || numeric[0] || "");
   const [group, setGroup] = useState(start?.group || props.columns.find((c) => !numeric.includes(c)) || props.columns[0] || "");
+  const [layout, setLayout] = useState<"columns" | "stacked">(start?.layout === "stacked" ? "stacked" : "columns");
+  const [group1, setGroup1] = useState(start?.group1 ?? "");
+  const [group2, setGroup2] = useState(start?.group2 ?? "");
+  const stackedProc = props.proc === "two-means" || props.proc === "two-prop";
+  const groupChoices = useMemo(() => {
+    const index = props.columns.indexOf(group);
+    if (index < 0) return [];
+    const labels: string[] = [];
+    for (const row of props.rows) {
+      const label = (row[index] ?? "").trim();
+      if (label && !labels.includes(label)) labels.push(label);
+    }
+    return labels;
+  }, [group, props.columns, props.rows]);
   const [success, setSuccess] = useState(start?.success ?? "");
   const [alt, setAlt] = useState<Alternative>(start?.alt ?? "two");
   const [level, setLevel] = useState(start?.level ?? "0.95");
@@ -521,6 +541,9 @@ export function InferenceDialog(props: {
       : "";
     const recipe: InferenceRecipe = {
       proc: props.proc, mode, column, column2, group: props.proc === "gof" ? expectedSpec(expectedKind, expectedText, expectedColumn) : props.proc === "independence" && mode === "summary" ? selectedCounts.join("|") : group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : props.proc === "independence" && mode === "summary" ? (tableSummary || typedCounts) : summary, where: encodeWhereDraft(whereDraft),
+      layout: stackedProc && mode === "data" ? layout : "columns",
+      group1: group1 || groupChoices[0] || "",
+      group2: group2 || groupChoices.find((label) => label !== (group1 || groupChoices[0])) || "",
     };
     const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
     const context = {
@@ -529,6 +552,9 @@ export function InferenceDialog(props: {
       column,
       column2,
       group,
+      layout: stackedProc && mode === "data" ? layout : "columns",
+      group1: group1 || groupChoices[0] || "",
+      group2: group2 || groupChoices.find((label) => label !== (group1 || groupChoices[0])) || "",
       success: success || successChoices[0] || "",
       nullValue,
       summary,
@@ -584,21 +610,50 @@ export function InferenceDialog(props: {
           </p>
         </div>
       )}
+      {mode === "data" && stackedProc && (
+        <fieldset className="survey-q">
+          <legend>{t("Data layout")}</legend>
+          <label className="check"><input type="radio" name="inf-layout" checked={layout === "columns"} onChange={() => setLayout("columns")} /> {t("Two columns")}</label>
+          <label className="check"><input type="radio" name="inf-layout" checked={layout === "stacked"} onChange={() => setLayout("stacked")} /> {t("One column and a group column")}</label>
+        </fieldset>
+      )}
       {mode === "data" && props.proc !== "anova" && props.proc !== "independence" && props.proc !== "gof" && (
         <div className="dialog-split">
           <div className="field">
-            <label htmlFor="inf-col">{t(props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop" ? "First column" : "Column")}</label>
+            <label htmlFor="inf-col">{t(stackedProc && layout === "stacked" ? (props.proc === "two-prop" ? "Column" : "Response column") : props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop" ? "First column" : "Column")}</label>
             <select id="inf-col" value={column} onChange={(e) => setColumn(e.target.value)}>
               {(props.proc.includes("prop") ? props.columns : numeric).map((c) => <option key={c} lang="en">{c}</option>)}
             </select>
           </div>
-          {(props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop") && (
+          {(props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop") && !(stackedProc && layout === "stacked") && (
             <div className="field">
               <label htmlFor="inf-col2">{t("Second column")}</label>
               <select id="inf-col2" value={column2} onChange={(e) => setColumn2(e.target.value)}>
                 {(props.proc === "two-prop" ? props.columns : numeric).map((c) => <option key={c}>{c}</option>)}
               </select>
             </div>
+          )}
+          {stackedProc && layout === "stacked" && (
+            <>
+              <div className="field">
+                <label htmlFor="inf-stack-group">{t("Group column")}</label>
+                <select id="inf-stack-group" value={group} onChange={(e) => { setGroup(e.target.value); setGroup1(""); setGroup2(""); }}>
+                  {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="inf-group1">{t("Group 1")}</label>
+                <select id="inf-group1" value={group1 || groupChoices[0] || ""} onChange={(e) => setGroup1(e.target.value)}>
+                  {groupChoices.map((label) => <option key={label} lang="en">{label}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="inf-group2">{t("Group 2")}</label>
+                <select id="inf-group2" value={group2 || groupChoices.find((label) => label !== (group1 || groupChoices[0])) || ""} onChange={(e) => setGroup2(e.target.value)}>
+                  {groupChoices.map((label) => <option key={label} lang="en">{label}</option>)}
+                </select>
+              </div>
+            </>
           )}
           {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && props.proc !== "paired" && (
             <div className="field">
@@ -821,6 +876,9 @@ export function conditionsForRecipe(recipe: InferenceRecipe, columns: string[], 
     column: recipe.column,
     column2: recipe.column2,
     group: recipe.group,
+    layout: recipe.layout,
+    group1: recipe.group1,
+    group2: recipe.group2,
     success: recipe.success,
     nullValue: recipe.nullValue,
     summary: recipe.summary,

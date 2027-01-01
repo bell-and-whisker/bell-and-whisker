@@ -18,6 +18,40 @@ export interface ConditionContext {
   summary: string;
   columns: string[];
   rows: string[][];
+  layout?: "columns" | "stacked";
+  group1?: string;
+  group2?: string;
+}
+
+export function splitStacked(
+  columns: string[],
+  rows: string[][],
+  valueColumn: string,
+  groupColumn: string,
+  group1?: string,
+  group2?: string,
+): { group1: string; group2: string; sample1: string[]; sample2: string[] } {
+  const valueIndex = columns.indexOf(valueColumn);
+  const groupIndex = columns.indexOf(groupColumn);
+  if (valueIndex < 0 || groupIndex < 0) throw new Error("Choose a value column and a group column.");
+  const labels: string[] = [];
+  for (const row of rows) {
+    const label = (row[groupIndex] ?? "").trim();
+    if (label && !labels.includes(label)) labels.push(label);
+  }
+  const first = (group1 ?? "").trim() || labels[0] || "";
+  const second = (group2 ?? "").trim() || labels.find((label) => label !== first) || "";
+  if (!first || !second || first === second) throw new Error("Choose two different groups.");
+  const sample1: string[] = [];
+  const sample2: string[] = [];
+  for (const row of rows) {
+    const label = (row[groupIndex] ?? "").trim();
+    const value = row[valueIndex] ?? "";
+    if (label === first) sample1.push(value);
+    else if (label === second) sample2.push(value);
+  }
+  if (sample1.length === 0 || sample2.length === 0) throw new Error("Each group needs at least one row.");
+  return { group1: first, group2: second, sample1, sample2 };
 }
 
 function cells(columns: string[], rows: string[][], name: string): string[] {
@@ -114,8 +148,11 @@ export function assessConditions(ctx: ConditionContext, method = ""): ConditionI
     const pairs = ctx.mode === "summary"
       ? ctx.summary.split(",").map((part) => Number(part.trim()))
       : null;
-    const a = pairs ? { x: pairs[0], n: pairs[1] } : successes(cells(ctx.columns, ctx.rows, ctx.column), ctx.success);
-    const b = pairs ? { x: pairs[2], n: pairs[3] } : successes(cells(ctx.columns, ctx.rows, ctx.column2), ctx.success);
+    const stacked = ctx.layout === "stacked" && ctx.mode === "data"
+      ? splitStacked(ctx.columns, ctx.rows, ctx.column, ctx.group, ctx.group1, ctx.group2)
+      : null;
+    const a = pairs ? { x: pairs[0], n: pairs[1] } : successes(stacked ? stacked.sample1 : cells(ctx.columns, ctx.rows, ctx.column), ctx.success);
+    const b = pairs ? { x: pairs[2], n: pairs[3] } : successes(stacked ? stacked.sample2 : cells(ctx.columns, ctx.rows, ctx.column2), ctx.success);
     if (a.n > 0) items.push(countNote("Sample 1", a.x, a.n - a.x));
     if (b.n > 0) items.push(countNote("Sample 2", b.x, b.n - b.x));
   }
@@ -152,8 +189,14 @@ export function assessConditions(ctx: ConditionContext, method = ""): ConditionI
   }
 
   if (ctx.proc === "two-means" && ctx.mode === "data") {
-    for (const [label, name] of [["Sample 1", ctx.column], ["Sample 2", ctx.column2]] as const) {
-      const sample = collectNumeric(cells(ctx.columns, ctx.rows, name));
+    const stacked = ctx.layout === "stacked"
+      ? splitStacked(ctx.columns, ctx.rows, ctx.column, ctx.group, ctx.group1, ctx.group2)
+      : null;
+    const samples = stacked
+      ? [["Sample 1", stacked.sample1], ["Sample 2", stacked.sample2]] as const
+      : [["Sample 1", cells(ctx.columns, ctx.rows, ctx.column)], ["Sample 2", cells(ctx.columns, ctx.rows, ctx.column2)]] as const;
+    for (const [label, values] of samples) {
+      const sample = collectNumeric(values);
       if (sample.n > 0) items.push(...normalNote(label, sample.values, sample.n));
     }
   }

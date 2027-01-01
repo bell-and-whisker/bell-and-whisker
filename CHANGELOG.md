@@ -14,14 +14,18 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Chi-Square Goodness-of-Fit can use claimed proportions, expected counts, or a column of expected proportions. Menu labels did not change.
 - Summary Measures shows variance, range, sum, mode, and coefficient of variation, and can summarize several columns in one run. Menu labels did not change.
 - Procedures can use a Where condition without changing the table. Filter can be undone. Menu labels did not change.
+- Two Means and Two Proportions can use one value column and a group column. Menu labels did not change.
 - Tab from the last grid cell leaves the grid even when the next cell focus was still pending. Menu labels did not change.
 - Custom Discrete Distribution shows the mean and standard deviation of the entered distribution. Menu labels did not change.
+- Added `Workspace > New Table` and `Simulate > Sampling Distribution`. Frequency Table can bin numeric values. Bar and pie charts can use summary counts and Pareto order. Random data can simulate a normal or exponential distribution and store sample means. Two tables can stay open.
+- Label fingerprint: `3dda3b9834573f2a`
 - Correlation and Linear Fit can predict Y at a chosen X, with the mean-response and prediction intervals. Graphs can use an edited title and axis labels. Menu labels did not change.
 
 Current labels:
 
 - Workspace
 - Workspace > Open Course Dataset
+- Workspace > New Table
 - Workspace > Import CSV
 - Workspace > Import Canvas survey results
 - Workspace > Export CSV
@@ -77,4 +81,5 @@ Current labels:
 - Simulate > Dice Rolls
 - Simulate > Card Draws
 - Simulate > Outlier Demo
+- Simulate > Sampling Distribution
 - Simulate > Simulations Hub
