@@ -1,6 +1,6 @@
 # Data URL format
 
-Version 1. Bell and Whisker reads these links in the browser. MyOpenMath can generate them per seed. This note does not publish a host address. Put the query on the app URL.
+Version 1. Bell and Whisker reads these links in the browser. MyOpenMath can generate them per seed. This note does not publish a host address. Put the query on `APP_URL`, the current app address.
 
 ## Permanent course IDs
 
