@@ -6,6 +6,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 - Added `Inference > Sample Size and Margin of Error`.
 - Label fingerprint: `dd5f20e463b5c4ed`
+- Where and Graph labels start collapsed. Chart export rows include Copy link and Copy steps. Menu labels did not change.
 
 - Recorded the ui-v1 menu and procedure labels in `docs/menu-paths.md`.
 - Label fingerprint: `7169fef4b93ceb0a`

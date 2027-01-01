@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+
+export const ChartActionsContext = createContext<ReactNode>(null);
 import type { BoxplotStats, HistogramBin, HistogramScale } from "../stats/descriptive";
 import { formatEdge, histogramBarValue } from "../stats/descriptive";
 import type { LinearFit } from "../stats/regression";
@@ -206,6 +208,7 @@ export function ChartFrame(props: {
       )}
       <div className="sr-only" aria-live="polite">{tip?.text ?? ""}</div>
       <div className="btnrow">
+        {useContext(ChartActionsContext)}
         <button
           type="button"
           className="secondary"
@@ -328,7 +331,7 @@ function CenterMarkers(props: {
   if (!props.stats || (!props.markMean && !props.markMedian)) return null;
   const meanX = props.xMap(props.stats.mean);
   const medianX = props.xMap(props.stats.median);
-  const close = props.markMean && props.markMedian && Math.abs(meanX - medianX) < 96;
+  const close = props.markMean && props.markMedian && Math.abs(meanX - medianX) < 140;
   return (
     <g>
       {props.markMean && (
@@ -344,7 +347,7 @@ function CenterMarkers(props: {
           <line x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.bg} strokeWidth={6} strokeDasharray="6 4" />
           <line data-plot-mark="median" x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.median} strokeWidth={2.5} strokeDasharray="6 4" />
           <circle data-plot-mark="median-cap" cx={medianX} cy={PLOT.top} r={5.5} fill={chart.bg} stroke={chart.median} strokeWidth={2.5} />
-          <text x={close ? medianX + 8 : medianX} y={close ? PLOT.top + 16 : PLOT.top - 10} textAnchor={close ? "start" : "middle"} fontSize={13} fill={chart.median}>Median {formatTick(props.stats.median)}</text>
+          <text x={close ? medianX + 8 : medianX} y={close ? PLOT.top + 28 : PLOT.top - 10} textAnchor={close ? "start" : "middle"} fontSize={13} fill={chart.median}>Median {formatTick(props.stats.median)}</text>
         </g>
       )}
     </g>

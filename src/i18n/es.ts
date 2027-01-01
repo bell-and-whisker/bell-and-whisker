@@ -196,7 +196,7 @@ const MORE: Record<string, string> = {
   "Known population SD σ₂": "Desviación estándar poblacional conocida σ₂",
   "Use pooled variance": "Usar varianza combinada",
   "Tukey HSD": "HSD de Tukey",
-  "I confirm the sample is random or the treatments were randomly assigned": "Confirmo que la muestra es aleatoria o que los tratamientos se asignaron al azar",
+  "I confirm the sample is random or randomly assigned": "Confirmo que la muestra es aleatoria o se asignó al azar",
   "X variable": "Variable X",
   "Y variable": "Variable Y",
   "Group by (optional)": "Agrupar por (opcional)",
