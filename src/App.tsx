@@ -8,6 +8,7 @@ import {
   ScatterChart,
 } from "./charts/Charts";
 import { tableFromText, tableToCsv, tableToTsv, CsvError } from "./data/csv";
+import { isDatasetId, parseVersionedData } from "./data/data-url";
 import { parseInlineData, readUrlState } from "./data/url";
 import { DataGrid } from "./grid/DataGrid";
 import {
@@ -110,6 +111,7 @@ export function App() {
   const [rows, setRows] = useState<string[][]>(EMPTY_ROWS);
   const [datasetName, setDatasetName] = useState("Untitled workspace");
   const [datasetSlug, setDatasetSlug] = useState<string | undefined>();
+  const [catalogOpen, setCatalogOpen] = useState(() => readUrlState().catalog === true);
   const [manifest, setManifest] = useState<ManifestEntry[]>([]);
   const [status, setStatus] = useState("Ready. Open a course dataset or import a CSV.");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -392,6 +394,26 @@ export function App() {
       return;
     }
     const state = readUrlState();
+    if (state.catalog) {
+      setCatalogOpen(true);
+      announce("Dataset catalog.");
+      return;
+    }
+    if (state.data?.startsWith("v1.")) {
+      void parseVersionedData(state.data).then((table) => {
+        if (!table) return;
+        setColumns(table.columns);
+        setRows(table.rows);
+        setDatasetName("Inline data");
+        announce(`Loaded inline data: ${tableSizeLabel(table.rows.length, table.columns.length)}.`);
+        if (state.proc) openProc(state.proc, table.columns, state.x, state.y);
+      }).catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : "The data link could not be read.";
+        setLoadError(message);
+        announce(message);
+      });
+      return;
+    }
     const inline = parseInlineData(state);
     if (inline) {
       setColumns(inline.columns);
@@ -401,8 +423,9 @@ export function App() {
       if (state.proc) openProc(state.proc, inline.columns, state.x, state.y);
       return;
     }
-    if (state.dataset) {
-      void loadDataset(state.dataset, state.proc, state.x, state.y);
+    const dataId = state.data && isDatasetId(state.data) ? state.data : state.dataset;
+    if (dataId) {
+      void loadDataset(dataId, state.proc, state.x, state.y);
       return;
     }
     if (!surveySlug && !restored.current) {
@@ -1091,6 +1114,33 @@ export function App() {
           <button type="button" className="secondary" onClick={() => setBannerHidden(true)}>Cerrar aviso</button>
         </div>
       )}
+      {catalogOpen && (
+        <section className="card catalog-card" aria-labelledby="catalog-h">
+          <h2 id="catalog-h">{tx("Dataset catalog")}</h2>
+          <p>{tx("Each permanent ID opens with ?data= and keeps the same name and columns.")}</p>
+          <div className="tablewrap">
+            <table>
+              <caption>{tx("Course datasets")}</caption>
+              <thead>
+                <tr>
+                  <th>{tx("Permanent ID")}</th>
+                  <th>{tx("Name")}</th>
+                  <th>{tx("Columns")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {manifest.filter((entry) => !entry.benchmark && !entry.replacedBy).map((entry) => (
+                  <tr key={entry.slug}>
+                    <td><a href={`?data=${encodeURIComponent(entry.slug)}`}>{entry.slug}</a></td>
+                    <td><Data>{entry.name}</Data></td>
+                    <td>{entry.columns.join(", ")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <header className="app-header">
         <div className="brand">
           <img className="brand-mark" src={assetUrl("icon.svg")} alt="" aria-hidden="true" width={36} height={36} />
@@ -1548,6 +1598,7 @@ export function App() {
       {pickerOpen && (
         <ModalDialog labelledBy="picker-h" returnFocus={dialogReturnFocus.current} onClose={() => { setPickerOpen(false); restoreFocus(); }}>
           <h2 id="picker-h">{tx("Open Course Dataset")}</h2>
+          <p><a href="?catalog=1">{tx("Dataset catalog")}</a></p>
           <ul className="dataset-list">
             {manifest.filter((d) => !d.benchmark && !d.replacedBy).map((d) => (
               <li key={d.slug}>
