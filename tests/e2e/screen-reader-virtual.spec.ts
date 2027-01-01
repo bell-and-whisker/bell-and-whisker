@@ -194,6 +194,17 @@ test("simulation pause and resume are spoken", async ({ page }) => {
   expect(spokenText(log)).not.toMatch(/Status:\s*\./);
 });
 
+test("opening a version 1 project is spoken", async ({ page }) => {
+  await page.goto("/");
+  await startVirtualScreenReader(page);
+  await clearSpokenLog(page);
+  await page.getByLabel("Open project file").setInputFiles("tests/fixtures/project-v1.bwproj.json");
+  await expect(page.getByRole("status")).toContainText("Opened project");
+  await page.waitForTimeout(200);
+  const log = await spokenLog(page);
+  expectPhrase(log, /Opened project/, "project open announcement");
+});
+
 test("coin flips announce the observed and theoretical percent", async ({ page }) => {
   await page.goto("/");
   await startVirtualScreenReader(page);

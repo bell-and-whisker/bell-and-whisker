@@ -36,7 +36,7 @@ import { kAnonymityFlags, mergeSmallCategories, suppressSmallCategories } from "
 import { CanvasImportReview } from "./ui/CanvasImportReview";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
-import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
+import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceProc } from "./ui/InferencePanel";
 import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
 import { SimulateHub } from "./ui/SimulateHub";
 import { SimulatorDialog, type SimulatorRequest } from "./ui/SimulatorDialog";
@@ -55,6 +55,8 @@ import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "
 import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace, storageAvailable } from "./workspace/persist";
+import { computeInference, type InferenceCard } from "./ui/InferencePanel";
+import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
 import { statusSpeech, tableSizeLabel } from "./ui/a11y-text";
@@ -127,6 +129,7 @@ export function App() {
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
   const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
   const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
+  const [recipes, setRecipes] = useState<AnalysisRecipe[]>([]);
   const [probProc, setProbProc] = useState<ProbProc | null>(null);
   const [hubOpen, setHubOpen] = useState(false);
   const [simKind, setSimKind] = useState<SimKind | null>(null);
@@ -474,7 +477,7 @@ export function App() {
       return;
     }
     if (item.proc === "save-project") {
-      const project = JSON.stringify({ format: "bw-project", schemaVersion: 1, datasetName, datasetSlug, columns, rows }, null, 2);
+      const project = JSON.stringify({ format: "bw-project", schemaVersion: 2, datasetName, datasetSlug, columns, rows, recipes }, null, 2);
       requestCanvasShare(() => { void saveExport("bell-and-whisker.bwproj.json", project, "application/json", "Saved the project file.", "Project save was cancelled."); });
       return;
     }
@@ -579,6 +582,7 @@ export function App() {
     setColumns(nextColumns);
     setRows(nextRows);
     setLastSim(request);
+    setRecipes((current) => [...current, { id: request.kind, options: simulatorRecipeOptions(request, seed) }]);
     setSurveyOpen(false);
     setHubOpen(false);
     const summary = simulationSummary(request, simColumns.current, nextColumns, nextRows, seed, table.rows.length);
@@ -590,16 +594,80 @@ export function App() {
 
   async function onProject(file: File) {
     try {
-      const parsed = JSON.parse(await file.text()) as { format?: string; columns?: string[]; rows?: string[][]; datasetName?: string; datasetSlug?: string };
-      if (parsed.format !== "bw-project" || !Array.isArray(parsed.columns) || !Array.isArray(parsed.rows)) {
-        throw new Error("This file is not a Bell and Whisker project.");
-      }
+      const parsed = parseProject(await file.text());
       setColumns(parsed.columns);
       setRows(parsed.rows);
       setDatasetName(parsed.datasetName || file.name);
       setDatasetSlug(parsed.datasetSlug);
       setLoadError(null);
-      announce(`Opened project ${file.name}: ${parsed.rows.length} rows.`);
+      setSurveyOpen(false);
+      setProbProc(null);
+      setHubOpen(false);
+      if (parsed.schemaVersion !== 2 || parsed.recipes.length === 0) {
+        setRecipes([]);
+        setResult(null);
+        setInferenceCard(null);
+        announce(`Opened project ${file.name}: ${parsed.rows.length} rows.`);
+        return;
+      }
+      const numeric = parsed.columns.filter((name) => parsed.rows.some((row) => Number.isFinite(Number(row[parsed.columns.indexOf(name)] ?? ""))));
+      const restored: AnalysisRecipe[] = [];
+      const skipped: string[] = [];
+      let lastResult: ResultState | null = null;
+      let lastCard: InferenceCard | null = null;
+      for (const recipe of parsed.recipes) {
+        const missing = missingRecipeColumn(recipe, parsed.columns);
+        if (missing) {
+          skipped.push(`${recipe.id} skipped because column ${missing} is missing.`);
+          continue;
+        }
+        try {
+          if (recipe.id === "coins" || recipe.id === "dice" || recipe.id === "cards") {
+            const request = simulatorRequestFromRecipe(recipe);
+            const needed = recipe.id === "coins" ? "heads" : recipe.id === "dice" ? "sum" : "card_1_suit";
+            const simCols = parsed.columns.filter((name) => name === needed || name === `${needed}_sim` || name.startsWith(recipe.id === "coins" ? "coin_" : recipe.id === "dice" ? "die_" : "card_"));
+            if (!parsed.columns.some((name) => name === needed || name === `${needed}_sim`)) {
+              throw new Error(`column ${needed} is missing`);
+            }
+            const seed = typeof recipe.options.seed === "number" ? recipe.options.seed : 1;
+            const summary = simulationSummary(request, simCols, parsed.columns, parsed.rows, seed, parsed.rows.length);
+            lastResult = { kind: "notice", title: recipe.id === "coins" ? "Coin Flips" : recipe.id === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text };
+            lastCard = null;
+            setLastSim(request);
+            simSeed.current = seed;
+            simColumns.current = simCols;
+          } else if (recipe.options.proc) {
+            lastCard = computeInference(inferenceRecipeFromOptions(recipe.options), parsed.columns, parsed.rows, numeric);
+            lastResult = null;
+          } else {
+            lastResult = {
+              kind: recipe.id as ResultState["kind"],
+              title: procTitle(recipe.id),
+              column: stringOption(recipe.options.column),
+              x: stringOption(recipe.options.x),
+              y: stringOption(recipe.options.y),
+              group: stringOption(recipe.options.group),
+              stacked: recipe.options.stacked === true,
+              binStart: numberOption(recipe.options.binStart),
+              binWidth: numberOption(recipe.options.binWidth),
+              histScale: recipe.options.histScale === "relative" || recipe.options.histScale === "density" ? recipe.options.histScale : undefined,
+              markMean: recipe.options.markMean === true,
+              markMedian: recipe.options.markMedian === true,
+            };
+            lastCard = null;
+          }
+          restored.push(recipe);
+        } catch (err) {
+          skipped.push(`${recipe.id} skipped because ${err instanceof Error ? err.message : "it could not be recomputed"}.`);
+        }
+      }
+      setRecipes(restored);
+      setInferenceCard(lastCard);
+      setResult(lastCard ? { kind: "notice", title: lastCard.title, message: lastCard.title } : lastResult);
+      setMobileTab("results");
+      const skipText = skipped.length ? ` ${skipped.join(" ")}` : "";
+      announce(`Project opened: ${restored.length} ${restored.length === 1 ? "analysis" : "analyses"} restored.${skipText}`);
+      focusResults();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "The project could not be opened.";
       setLoadError(msg);
@@ -953,7 +1021,15 @@ export function App() {
               columns={columns}
               rows={rows}
               numericColumns={numericColumns}
-              onChange={setResult}
+              onChange={(next) => {
+                setResult(next);
+                setRecipes((current) => {
+                  if (current.length === 0) return current;
+                  const last = current[current.length - 1];
+                  if (last.id !== next.kind) return current;
+                  return [...current.slice(0, -1), { id: next.kind, options: recipeOptions(next) }];
+                });
+              }}
             />
           )}
         </section>
@@ -1095,6 +1171,9 @@ export function App() {
             setInferenceProc(null);
             setSurveyOpen(false);
             setInferenceCard(card);
+            if (card.recipe) {
+              setRecipes((current) => [...current, { id: card.recipe!.proc, options: { ...card.recipe } }]);
+            }
             setResult({ kind: "notice", title: card.title, message: card.title });
             setMobileTab("results");
             announceAfterDialog(`${card.title} computed. ${spokenMath(inferenceDecision(card, displayDigits))}`);
@@ -1133,6 +1212,7 @@ export function App() {
             setSurveyOpen(false);
             setInferenceCard(null);
             setResult(next);
+            setRecipes((current) => [...current, { id: next.kind, options: recipeOptions(next) }]);
             setMobileTab("results");
             announceAfterDialog(`${next.title} computed.`);
             focusResults();
@@ -1141,6 +1221,86 @@ export function App() {
       )}
     </>
   );
+}
+
+function simulatorRecipeOptions(request: SimulatorRequest, seed: number): AnalysisRecipe["options"] {
+  return {
+    seed,
+    seedText: request.seedText,
+    coins: request.coins?.coins ?? null,
+    trials: request.coins?.trials ?? request.dice?.trials ?? request.cards?.trials ?? null,
+    pHeads: request.coins?.pHeads ?? null,
+    includeProportion: request.coins?.includeProportion ?? false,
+    dice: request.dice?.dice ?? null,
+    sides: request.dice?.sides ?? null,
+    includeExtremes: request.dice?.includeExtremes ?? false,
+    cards: request.cards?.cards ?? null,
+    replace: request.cards?.replace ?? false,
+  };
+}
+
+function simulatorRequestFromRecipe(recipe: AnalysisRecipe): SimulatorRequest {
+  const trials = typeof recipe.options.trials === "number" ? recipe.options.trials : 1;
+  const seedText = typeof recipe.options.seedText === "string" ? recipe.options.seedText : String(recipe.options.seed ?? "");
+  if (recipe.id === "coins") {
+    return {
+      kind: "coins",
+      seedText,
+      coins: {
+        coins: typeof recipe.options.coins === "number" ? recipe.options.coins : 1,
+        trials,
+        pHeads: typeof recipe.options.pHeads === "number" ? recipe.options.pHeads : 0.5,
+        includeProportion: recipe.options.includeProportion === true,
+      },
+    };
+  }
+  if (recipe.id === "dice") {
+    return {
+      kind: "dice",
+      seedText,
+      dice: {
+        dice: typeof recipe.options.dice === "number" ? recipe.options.dice : 1,
+        sides: typeof recipe.options.sides === "number" ? recipe.options.sides : 6,
+        trials,
+        includeExtremes: recipe.options.includeExtremes === true,
+      },
+    };
+  }
+  return {
+    kind: "cards",
+    seedText,
+    cards: {
+      cards: typeof recipe.options.cards === "number" ? recipe.options.cards : 1,
+      trials,
+      replace: recipe.options.replace === true,
+    },
+  };
+}
+
+function recipeOptions(result: ResultState): AnalysisRecipe["options"] {
+  return {
+    column: result.column ?? null,
+    x: result.x ?? null,
+    y: result.y ?? null,
+    group: result.group ?? null,
+    stacked: result.stacked ?? false,
+    binStart: result.binStart ?? null,
+    binWidth: result.binWidth ?? null,
+    histScale: result.histScale ?? null,
+    markMean: result.markMean ?? false,
+    markMedian: result.markMedian ?? false,
+    percent: result.percent ?? null,
+    otherRule: result.otherRule ?? null,
+    otherValue: result.otherValue ?? null,
+  };
+}
+
+function stringOption(value: string | number | boolean | null | undefined): string | undefined {
+  return typeof value === "string" && value ? value : undefined;
+}
+
+function numberOption(value: string | number | boolean | null | undefined): number | undefined {
+  return typeof value === "number" ? value : undefined;
 }
 
 function simulationSummary(
