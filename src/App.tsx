@@ -185,6 +185,7 @@ export function App() {
   const [transformOpen, setTransformOpen] = useState(false);
   const [present, setPresent] = useState(() => readUrlState().present === true);
   const [projector, setProjector] = useState(() => readUrlState().projector === true);
+  const embed = readUrlState().embed === true;
   const [language, setLanguage] = useState<Language>(() => readLanguage());
   const [theme, setTheme] = useState<ThemeName>(() => readTheme());
   const [rowDensity, setRowDensity] = useState<"comfortable" | "compact">("compact");
@@ -449,15 +450,24 @@ export function App() {
   useEffect(() => {
     document.body.classList.toggle("present", present);
     document.body.classList.toggle("projector", projector);
+    document.body.classList.toggle("embed", embed);
     document.body.classList.toggle("results-hidden", projector && resultsHidden);
     document.body.classList.toggle("grid-collapsed", present && gridCollapsed);
     return () => {
       document.body.classList.remove("present");
       document.body.classList.remove("projector");
+      document.body.classList.remove("embed");
       document.body.classList.remove("results-hidden");
       document.body.classList.remove("grid-collapsed");
     };
-  }, [present, gridCollapsed, projector, resultsHidden]);
+  }, [present, gridCollapsed, projector, resultsHidden, embed]);
+
+  useEffect(() => {
+    if (!embed) return;
+    document.title = datasetName && datasetName !== "Untitled workspace"
+      ? `${datasetName} – Bell and Whisker`
+      : "Bell and Whisker";
+  }, [embed, datasetName]);
 
   useEffect(() => {
     applyTheme(theme);

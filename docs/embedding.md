@@ -6,7 +6,7 @@ Replace `APP_URL` with the address of the hosted app, including the trailing pat
 
 ## Canvas
 
-Canvas can place the app in a page with an iframe. Use a height that leaves the menus and the data grid usable, and give students a link that opens the same app in a new tab.
+Canvas can place the app in a page with an iframe. Add `embed=1` so the frame title stays visible, the brand header is hidden, and the page does not overflow at 320 px. Use a height that leaves the menus and the data grid usable, and give students a link that opens the same app in a new tab.
 
 ```html
 <p>
@@ -16,7 +16,7 @@ Canvas can place the app in a page with an iframe. Use a height that leaves the 
 </p>
 <iframe
   title="Bell and Whisker"
-  src="APP_URL?dataset=weekday-sleep-hours"
+  src="APP_URL?dataset=weekday-sleep-hours&embed=1"
   width="100%"
   height="800"
   allow="clipboard-write"
