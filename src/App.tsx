@@ -117,25 +117,30 @@ export function App() {
     const place = () => {
       const menu = document.getElementById(`menu-${openMenu}`);
       if (!menu) return;
+      menu.style.position = "absolute";
       menu.style.left = "0px";
       menu.style.right = "auto";
       menu.style.top = "calc(100% + 4px)";
       menu.style.bottom = "auto";
       menu.style.maxHeight = "";
-      const rect = menu.getBoundingClientRect();
+      menu.style.maxWidth = "";
       const view = window.visualViewport;
       const leftEdge = view?.offsetLeft ?? 0;
       const topEdge = view?.offsetTop ?? 0;
       const rightEdge = leftEdge + (view?.width ?? window.innerWidth);
       const bottomEdge = topEdge + (view?.height ?? window.innerHeight);
+      menu.style.maxWidth = `${Math.max(160, rightEdge - leftEdge - 16)}px`;
+      const rect = menu.getBoundingClientRect();
       if (rect.right > rightEdge - 8) {
         menu.style.left = "auto";
         menu.style.right = "0px";
       }
       const placed = menu.getBoundingClientRect();
-      if (placed.left < leftEdge + 8) {
-        menu.style.left = "0px";
+      if (placed.left < leftEdge + 8 || placed.right > rightEdge - 8) {
+        menu.style.position = "fixed";
         menu.style.right = "auto";
+        menu.style.left = `${Math.max(leftEdge + 8, Math.min(placed.left, rightEdge - placed.width - 8))}px`;
+        menu.style.top = `${Math.min(placed.top, bottomEdge - Math.min(placed.height, bottomEdge - topEdge - 16) - 8)}px`;
       }
       const again = menu.getBoundingClientRect();
       if (again.bottom > bottomEdge - 8 && again.top > (bottomEdge - topEdge) / 2) {
