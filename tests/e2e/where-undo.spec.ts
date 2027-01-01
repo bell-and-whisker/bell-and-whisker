@@ -16,6 +16,7 @@ test("Where limits a summary without changing the table", async ({ page }) => {
   await page.getByRole("button", { name: "Describe", exact: true }).click();
   await page.getByRole("menuitem", { name: "Summary Measures" }).click();
   await expectNoAxeViolations(page, "where dialog");
+  await page.getByText("Where: none").click();
   await page.getByLabel("Where column").selectOption("Sleep");
   await page.getByLabel("Comparison", { exact: true }).selectOption("ge");
   await page.getByLabel("Value", { exact: true }).fill("10");
@@ -47,6 +48,7 @@ test("Where fields are operable from the keyboard", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.getByRole("menuitem", { name: "Summary Measures" }).focus();
   await page.keyboard.press("Enter");
+  await page.getByText("Where: none").click();
   await page.getByLabel("Where column").focus();
   await page.getByLabel("Where column").selectOption("Sleep");
   await page.getByLabel("Value", { exact: true }).focus();
@@ -61,6 +63,7 @@ test("Spanish Where labels are translated", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
   await page.getByRole("button", { name: "Describir", exact: true }).click();
   await page.getByRole("menuitem", { name: "Medidas de resumen" }).click();
+  await page.locator("details.fold summary").click();
   await expect(page.getByLabel("Columna de la condición")).toBeVisible();
   await expectNoAxeViolations(page, "spanish where dialog");
 });
@@ -70,6 +73,7 @@ test("screen reader hears the Where column", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
   await page.getByRole("button", { name: "Describe", exact: true }).click();
   await page.getByRole("menuitem", { name: "Summary Measures" }).click();
+  await page.getByText("Where: none").click();
   await startVirtualScreenReader(page);
   await clearSpokenLog(page);
   await page.getByLabel("Where column").focus();

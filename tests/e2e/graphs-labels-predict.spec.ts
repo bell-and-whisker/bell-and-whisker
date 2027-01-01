@@ -23,6 +23,7 @@ test("regression predicts Y at a chosen X", async ({ page }) => {
 
 test("histogram title and axis labels can be edited", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
+  await page.getByText("Graph labels").click();
   await page.getByLabel("Graph title").fill("Weekday sleep");
   await page.getByLabel("Horizontal axis label").fill("Hours");
   await page.getByLabel("Vertical axis label").fill("Students");
@@ -34,6 +35,7 @@ test("histogram title and axis labels can be edited", async ({ page }) => {
 
 test("graph label fields are operable from the keyboard", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
+  await page.getByText("Graph labels").click();
   await page.getByLabel("Graph title").focus();
   await page.keyboard.type("Sleep hours");
   await expect(page.locator("svg.chart title")).toHaveText("Sleep hours");
@@ -42,6 +44,7 @@ test("graph label fields are operable from the keyboard", async ({ page }) => {
 test("Spanish graph label fields are translated", async ({ page }) => {
   await useLocale(page, "es");
   await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
+  await page.locator("details.fold summary").click();
   await expect(page.getByLabel("Título del gráfico")).toBeVisible();
   await expectNoAxeViolations(page, "spanish graph labels");
 });
@@ -49,6 +52,7 @@ test("Spanish graph label fields are translated", async ({ page }) => {
 test("screen reader hears the graph title field", async ({ page }) => {
   await installVirtualScreenReader(page);
   await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
+  await page.getByText("Graph labels").click();
   await startVirtualScreenReader(page);
   await clearSpokenLog(page);
   await page.getByLabel("Graph title").focus();

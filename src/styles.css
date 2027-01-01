@@ -244,8 +244,12 @@ body {
   border-color: var(--navy);
   box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.5), 0 0 24px rgba(0, 229, 255, 0.40), 0 10px 30px rgba(0, 0, 0, 0.65);
 }
-[data-theme="club"] button:not(.secondary):not(:disabled):not(.menu-list button) {
+[data-theme="club"] button:not(.secondary):not(:disabled):not(.menu-list button):not([aria-expanded="true"]):not(.current) {
   box-shadow: 0 0 12px 1px rgba(0, 229, 255, 0.60);
+}
+[data-theme="club"] .menu-bar button[aria-expanded="true"],
+[data-theme="club"] .menu-bar button.current {
+  box-shadow: 0 0 0 1px var(--teal), 0 0 14px 3px rgba(255, 79, 216, 0.75), 0 0 28px 6px rgba(0, 229, 255, 0.30);
 }
 [data-theme="club"] .menu-bar .menu-wrap button:not([aria-expanded="true"]):not(.current) {
   box-shadow: none;
@@ -276,6 +280,9 @@ body {
 [data-theme="club"] svg.chart rect[data-plot-mark="box"] {
   filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.6));
 }
+[data-theme="club"] svg.chart circle[data-plot-mark="median-cap"] {
+  filter: drop-shadow(0 0 3px rgba(255, 184, 0, 0.85));
+}
 [data-theme="club"] .chart-tooltip {
   border-color: var(--navy);
   box-shadow: 0 0 14px rgba(0, 229, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.6);
@@ -284,12 +291,14 @@ body {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.75), 0 0 22px rgba(0, 229, 255, 0.35);
 }
 [data-theme="club"] .card h2,
 [data-theme="club"] .modal h2 {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.55);
 }
 [data-theme="club"] .live {
   box-shadow: 0 0 16px rgba(255, 79, 216, 0.25);
@@ -533,11 +542,23 @@ sub { font-size: 0.75em; }
   [data-theme="office"],
   [data-theme="club"] { --control-h: 36px; }
 }
+.theme-toggle .theme-icon { display: none; }
 @media (max-width: 480px) {
   .eyebrow { display: none; }
+  .app-header { flex-wrap: wrap; gap: 0.25rem 0.35rem; padding: 0.3rem 0.45rem; }
+  .brand { flex: 1 1 auto; min-width: 0; }
+  .header-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+  .menu-bar { flex: 1 0 100%; }
+  .theme-toggle { min-width: 36px; padding: 0.2rem 0.4rem; }
+  .theme-toggle .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .theme-toggle .theme-icon { display: inline; }
   .menu-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-  .menu-bar button { min-height: 36px; }
+  .menu-bar button { min-height: 32px; font-size: 0.68rem; padding: 0.15rem 0.15rem; overflow-wrap: normal; word-break: normal; }
 }
+details.fold { margin: 0.35rem 0; }
+details.fold > summary { cursor: pointer; font-weight: 700; }
+.graph-label-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: end; }
+.graph-label-row .field { margin: 0; }
 .bin-controls .field, .hist-strip .field { margin: 0; min-width: 0; flex: 0 1 auto; }
 .hist-strip { align-items: end; }
 .marker-checks { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: center; }
@@ -546,6 +567,8 @@ sub { font-size: 0.75em; }
 .alpha-row { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: end; }
 .alpha-row .meta-line { margin: 0; }
 .dialog-actions { justify-content: flex-end; }
+.modal .field { margin-bottom: 0.28rem; }
+.modal .dialog-split { gap: 0.35rem; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -570,7 +593,7 @@ sub { font-size: 0.75em; }
   color: var(--text);
   border: 1px solid var(--navy);
   border-radius: var(--radius-lg);
-  padding: 0.5rem 0.7rem;
+  padding: 0.35rem 0.65rem;
   max-width: min(34rem, calc(100vw - 1.5rem));
   max-height: calc(100vh - 1.5rem);
   overflow: auto;
@@ -617,7 +640,7 @@ footer.site {
 }
 @media (max-width: 320px) {
   .app-header, .layout-a, .card { padding-left: 0.4rem; padding-right: 0.4rem; }
-  .menu-bar button { padding: 0.25rem 0.2rem; font-size: 0.75rem; }
+  .menu-bar button { padding: 0.15rem 0.1rem; font-size: 0.64rem; }
 }
 .dataset-list a { color: var(--navy); font-weight: 700; }
 body.embed .app-header .brand,
@@ -686,4 +709,5 @@ body.embed, body.embed .layout-a, body.embed .card { max-width: 100%; overflow-x
   [data-theme="club"] svg.chart circle[data-plot-mark],
   [data-theme="club"] svg.chart path[data-plot-mark="curve"],
   [data-theme="club"] svg.chart rect[data-plot-mark="box"] { filter: none; }
+  [data-theme="club"] svg.chart rect[data-plot-mark="bar"] { stroke: CanvasText; }
 }
