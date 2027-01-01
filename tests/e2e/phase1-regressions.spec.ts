@@ -7,8 +7,8 @@ test("procedure dialog is modal, traps focus, closes on Escape, and returns focu
   await page.getByRole("menuitem", { name: "Summary Measures" }).click();
   const dialog = page.getByRole("dialog", { name: "Summary Measures" });
   await expect(dialog).toBeVisible();
-  const modal = await dialog.evaluate((el) => (el as HTMLDialogElement).matches(":modal"));
-  expect(modal).toBe(true);
+  await expect(dialog).toHaveAttribute("aria-modal", "true");
+  await expect(page.locator("#root")).toHaveAttribute("inert", "");
   const inside = await page.evaluate(() => !!document.activeElement?.closest("dialog"));
   expect(inside).toBe(true);
 
