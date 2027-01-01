@@ -54,7 +54,7 @@ test("low-end Chromebook proxy stays within the Slow 4G budget", async ({ page, 
   for (const [url, name] of graphs) {
     const t0 = Date.now();
     await page.goto(url);
-    await expect(page.locator('svg[role="img"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('svg.chart').first()).toBeVisible({ timeout: 15_000 });
     graphMs[name] = Date.now() - t0;
   }
 

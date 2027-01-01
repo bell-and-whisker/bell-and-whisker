@@ -90,7 +90,7 @@ test("Spanish mode marks any remaining English UI with lang=en", async ({ page }
   await page.getByRole("button", { name: "Describir", exact: true }).click();
   await page.getByRole("menuitem", { name: "Histograma" }).click();
   await page.getByRole("button", { name: "Calcular" }).click();
-  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.locator('svg.chart')).toBeVisible();
   await expect(page.getByText("Texto alternativo sugerido")).toBeVisible();
   expect(await unmarkedEnglish(page)).toEqual([]);
   await expectNoAxeViolations(page, "Spanish histogram");

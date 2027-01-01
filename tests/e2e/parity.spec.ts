@@ -27,7 +27,7 @@ test("recode, residual plot, frequency percents, and graph export pass axe", asy
   await page.getByRole("button", { name: "Relationships", exact: true }).click();
   await page.getByRole("menuitem", { name: "Correlation & Linear Fit" }).click();
   await page.getByRole("button", { name: "Compute" }).click();
-  await expect(page.getByRole("img", { name: /Residual plot/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Residual plot/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Export SVG" }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Export PNG 2x" }).first()).toBeVisible();
   await expectNoAxeViolations(page, "regression residual plot");
@@ -49,8 +49,8 @@ test("percentile box, frequency Other bucket, and histogram scales pass axe", as
 
   await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
   await page.getByLabel("Histogram scale").selectOption("relative");
-  await expect(page.getByRole("img", { name: /Bars show relative frequency/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Bars show relative frequency/ })).toBeVisible();
   await page.getByLabel("Histogram scale").selectOption("density");
-  await expect(page.getByRole("img", { name: /Bars show density/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Bars show density/ })).toBeVisible();
   await expectNoAxeViolations(page, "histogram scales");
 });

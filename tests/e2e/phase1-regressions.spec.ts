@@ -54,7 +54,7 @@ test("pie slices and legend swatches use distinct patterns", async ({ page }) =>
   const swatches = page.locator("[data-legend-swatch]");
   const legend = await swatches.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-legend-swatch")));
   expect(legend).toEqual(patterns);
-  const patterned = await page.locator('svg[role="img"] path[fill^="url(#"]').count();
+  const patterned = await page.locator('svg.chart path[fill^="url(#"]').count();
   expect(patterned).toBeGreaterThanOrEqual(patterns.length);
 });
 
