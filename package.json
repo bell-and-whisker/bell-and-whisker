@@ -17,7 +17,8 @@
     "test:a11y": "playwright test tests/e2e/a11y.spec.ts tests/e2e/keyboard.spec.ts tests/e2e/reflow.spec.ts tests/e2e/a11y-deep.spec.ts",
     "refs:generate": "Rscript scripts/generate-references.R && Rscript scripts/generate-correctness.R",
     "bench": "playwright test tests/e2e/benchmark.spec.ts",
-    "budget": "node scripts/bundle-budget.mjs"
+    "budget": "node scripts/bundle-budget.mjs",
+    "contrast": "node scripts/verify-contrast.mjs"
   },
   "dependencies": {
     "@stdlib/math-base-special-betainc": "^0.2.3",

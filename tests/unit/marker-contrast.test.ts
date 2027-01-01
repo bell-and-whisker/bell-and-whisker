@@ -15,9 +15,11 @@ function contrast(a: string, b: string): number {
 
 describe("marker contrast", () => {
   it("keeps the mean and median marks at least 3:1 against the page and uses a halo on bars", () => {
-    expect(contrast("#9B1B1B", "#ffffff")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#111111", "#ffffff")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#ffffff", "#1F4E79")).toBeGreaterThanOrEqual(3);
-    expect(contrast("#ffffff", "#00695C")).toBeGreaterThanOrEqual(3);
+    expect(contrast("#C42B2B", "#ffffff")).toBeGreaterThanOrEqual(3);
+    expect(contrast("#1B2A38", "#ffffff")).toBeGreaterThanOrEqual(3);
+    expect(contrast("#ffffff", "#1D4B7A")).toBeGreaterThanOrEqual(3);
+    expect(contrast("#ffffff", "#006B5E")).toBeGreaterThanOrEqual(3);
+    expect(contrast("#FF4FD8", "#111622")).toBeGreaterThanOrEqual(3);
+    expect(contrast("#FFB800", "#111622")).toBeGreaterThanOrEqual(3);
   });
 });
