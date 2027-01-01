@@ -702,7 +702,7 @@ export function InferenceResult({ card, digits, onDigits }: { card: InferenceCar
       <StatPhrase text={decision} />
       <div className="note">
         <h3>Interpretation</h3>
-        {explainCard(card, digits).map((line) => <p key={line}>{line}</p>)}
+        {explainCard(card, digits, document.documentElement.lang === "es" ? "es" : "en").map((line) => <p key={line}>{line}</p>)}
       </div>
       <p className="meta-line">{card.method}</p>
       {card.conditions && card.conditions.length > 0 && (

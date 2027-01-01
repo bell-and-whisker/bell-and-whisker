@@ -47,6 +47,7 @@ import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace
 import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
+import { applyDocumentLanguage, readLanguage, saveLanguage, TRANSLATION_REVIEWED, type Language } from "./i18n/language";
 import { interpret } from "./stats/interpret";
 import { analysisSteps, decodeAnalysisLink, encodeAnalysisLink } from "./workspace/share-recipe";
 import { statusSpeech, tableSizeLabel } from "./ui/a11y-text";
@@ -131,6 +132,9 @@ export function App() {
   const [transformOpen, setTransformOpen] = useState(false);
   const [present, setPresent] = useState(() => readUrlState().present === true);
   const [projector, setProjector] = useState(() => readUrlState().projector === true);
+  const [language, setLanguage] = useState<Language>(() => readLanguage());
+  const [spanish, setSpanish] = useState<typeof import("./i18n/es") | null>(null);
+  const [bannerHidden, setBannerHidden] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
   const [displayDigits, setDisplayDigits] = useState(4);
   const [gridCollapsed, setGridCollapsed] = useState(false);
@@ -304,6 +308,24 @@ export function App() {
       document.body.classList.remove("grid-collapsed");
     };
   }, [present, gridCollapsed, projector, resultsHidden]);
+
+  useEffect(() => {
+    applyDocumentLanguage(language);
+    saveLanguage(language);
+    if (language !== "es") {
+      setSpanish(null);
+      return;
+    }
+    let cancelled = false;
+    void import("./i18n/es").then((mod) => {
+      if (!cancelled) setSpanish(mod);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [language]);
+
+  const tx = (text: string) => (language === "es" && spanish ? spanish.ES[text] ?? text : text);
 
   useEffect(() => {
     if (!projector) {
@@ -634,6 +656,10 @@ export function App() {
       setMobileTab("data");
       return;
     }
+    if (item.proc === "language") {
+      setLanguage((current) => (current === "es" ? "en" : "es"));
+      return;
+    }
     if (item.proc === "projector") {
       setProjector((on) => {
         const next = !on;
@@ -880,6 +906,15 @@ export function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
+      {language === "es" && spanish && !TRANSLATION_REVIEWED && !bannerHidden && (
+        <div className="note" role="status">
+          <p>
+            <span title={spanish.REVIEW_BANNER_EN} aria-describedby="spanish-review-en">{spanish.REVIEW_BANNER}</span>
+          </p>
+          <p id="spanish-review-en" className="sr-only">{spanish.REVIEW_BANNER_EN}</p>
+          <button type="button" className="secondary" onClick={() => setBannerHidden(true)}>Cerrar aviso</button>
+        </div>
+      )}
       <header className="app-header">
         <div className="brand">
           <img className="brand-mark" src={assetUrl("icon.svg")} alt="" aria-hidden="true" width={36} height={36} />
@@ -920,14 +955,14 @@ export function App() {
                   }
                 }}
               >
-                {menu.label}
+                {tx(menu.label)}
               </button>
               {openMenu === menu.id && (
                 <ul
                   id={`menu-${menu.id}`}
                   className="menu-list"
                   role="menu"
-                  aria-label={menu.label}
+                  aria-label={tx(menu.label)}
                   onKeyDown={(e) => {
                     const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
                     const index = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -957,7 +992,7 @@ export function App() {
                         role="menuitem"
                         onClick={() => onMenuItem(item)}
                       >
-                        {item.label}
+                        {tx(item.id === "language" && language === "es" ? "English mode" : item.label)}
                         {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
                       </button>
                     </li>
@@ -1155,8 +1190,8 @@ export function App() {
           )}
           {(inferenceCard || (result && result.kind !== "notice")) && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
             <div className="btnrow">
-              <button type="button" className="secondary" onClick={copyAnalysisLink}>Copy link to this analysis</button>
-              <button type="button" className="secondary" onClick={copyAnalysisSteps}>Copy steps</button>
+              <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
+              <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
             </div>
           )}
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result && result.kind !== "notice" && (

@@ -37,6 +37,13 @@ describe("plain-language interpretations", () => {
     }
   });
 
+  it("writes the one-mean sentences in Spanish", () => {
+    const lines = interpret({ kind: "one-mean", variable: "Sleep", level: 0.95, alpha: 0.05, lower: 6.1, upper: 8.2, pValue: 0.2, nullValue: 8, alternative: "two", digits: 1, language: "es" });
+    expect(lines[0]).toContain("media de Sleep");
+    expect(lines[1]).toContain("No rechazamos H₀");
+    expect(lines.join(" ").toLowerCase()).not.toContain("aceptar");
+  });
+
   it("states the sample correlation", () => {
     expect(interpret({ kind: "correlation", variable: "Hours", variable2: "Score", level: 0.95, alpha: 0.05, r: 0.62, digits: 2 })[0])
       .toBe("The sample correlation between Hours (hours) and Score is r = 0.62.");
