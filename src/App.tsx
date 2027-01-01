@@ -112,6 +112,49 @@ export function App() {
   const [manifest, setManifest] = useState<ManifestEntry[]>([]);
   const [status, setStatus] = useState("Ready. Open a course dataset or import a CSV.");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    if (!openMenu) return;
+    const place = () => {
+      const menu = document.getElementById(`menu-${openMenu}`);
+      if (!menu) return;
+      menu.style.left = "0px";
+      menu.style.right = "auto";
+      menu.style.top = "calc(100% + 4px)";
+      menu.style.bottom = "auto";
+      menu.style.maxHeight = "";
+      const rect = menu.getBoundingClientRect();
+      const view = window.visualViewport;
+      const leftEdge = view?.offsetLeft ?? 0;
+      const topEdge = view?.offsetTop ?? 0;
+      const rightEdge = leftEdge + (view?.width ?? window.innerWidth);
+      const bottomEdge = topEdge + (view?.height ?? window.innerHeight);
+      if (rect.right > rightEdge - 8) {
+        menu.style.left = "auto";
+        menu.style.right = "0px";
+      }
+      const placed = menu.getBoundingClientRect();
+      if (placed.left < leftEdge + 8) {
+        menu.style.left = "0px";
+        menu.style.right = "auto";
+      }
+      const again = menu.getBoundingClientRect();
+      if (again.bottom > bottomEdge - 8 && again.top > (bottomEdge - topEdge) / 2) {
+        menu.style.top = "auto";
+        menu.style.bottom = "calc(100% + 4px)";
+      }
+      const finalRect = menu.getBoundingClientRect();
+      const room = Math.max(120, bottomEdge - finalRect.top - 8);
+      if (finalRect.height > room) menu.style.maxHeight = `${room}px`;
+      menu.style.overflowY = "auto";
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+    };
+  }, [openMenu]);
   const [dialog, setDialog] = useState<MenuItem | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [result, setResult] = useState<ResultState | null>(null);
@@ -656,9 +699,16 @@ export function App() {
     }
     if (item.proc === "add-column") {
       const name = `Column ${columns.length + 1}`;
+      const nextIndex = columns.length;
       setColumns([...columns, name]);
-      setRows(rows.map((r) => [...r, ""]));
+      setRows(rows.length ? rows.map((r) => [...r, ""]) : [[""]]);
       announce(`Added column ${name}.`);
+      setMobileTab("data");
+      requestAnimationFrame(() => {
+        const cell = document.querySelector<HTMLElement>(`[data-r="0"][data-c="${nextIndex}"]`);
+        cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        cell?.focus();
+      });
       return;
     }
     if (item.proc === "rename-column") {
