@@ -248,7 +248,6 @@ const MORE: Record<string, string> = {
   "Least-squares linear fit": "Ajuste lineal por mínimos cuadrados",
   Mean: "Media",
   Median: "Mediana",
-  Sum: "Suma",
   "Standard deviation": "Desviación estándar",
   "Degrees of freedom": "Grados de libertad",
   "Numerator df": "gl del numerador",
