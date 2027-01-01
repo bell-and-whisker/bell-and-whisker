@@ -1,6 +1,6 @@
 # Canvas class survey
 
-This is the recommended way to collect the STAT C1000 class survey. Students answer in Canvas. You download one CSV and drop it into Bell and Whisker. The old in-app survey builder is still available as a legacy option.
+This is the recommended way to collect the Introduction to Statistics class survey. Students answer in Canvas. You download one CSV and drop it into Bell and Whisker. The old in-app survey builder is still available as a legacy option.
 
 The survey package is `public/surveys/stat-c1000-class-survey-qti.zip`. Rebuild it with `python3 scripts/generate-canvas-qti.py` after editing `src/survey/class-survey.json`.
 
@@ -23,7 +23,7 @@ Anonymous or named collection is your choice. If the survey is anonymous, the CS
 4. Choose `stat-c1000-class-survey-qti.zip`.
 5. If you want New Quizzes, and the course offers it, you can check **Convert content to New Quizzes**. Leave that unchecked to import a Classic quiz.
 6. Click **Import** and wait until the import says Completed.
-7. Open **Quizzes** and open **STAT C1000 Class Survey**.
+7. Open **Quizzes** and open **Introduction to Statistics Class Survey**.
 
 The package includes Canvas metadata that asks for a graded survey worth 2 points. A QTI zip import does not always keep that quiz type. Check the imported item before you publish it.
 

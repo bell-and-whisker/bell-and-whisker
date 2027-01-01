@@ -2,7 +2,7 @@
 
 ![Bell and Whisker logo](assets/logo/bell_and_whisker_logo.png)
 
-Free, accessible, browser-only statistics for Introduction to Statistics (STAT C1000).
+Free, accessible, browser-only statistics for Introduction to Statistics.
 
 Bell and Whisker runs entirely in the browser. It does not use accounts, cookies, analytics, or third-party CDNs. Student data stays on the device.
 

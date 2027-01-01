@@ -10,7 +10,7 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 |---|---|
 | Name of product / version | Bell and Whisker, version 0.1.0; UI version ui-v1 |
 | Report date | Draft prepared December 31, 2026. [TBD: evaluation date] |
-| Product description | Free, open-source, browser-only statistics web app for Introduction to Statistics (STAT C1000) at Ventura College. Static site. No accounts, no application server, and no telemetry. |
+| Product description | Free, open-source, browser-only statistics web app for Introduction to Statistics at Ventura College. Static site. No accounts, no application server, and no telemetry. |
 | Contact information | [TBD: contact] |
 | Notes | The app includes the data grid, course procedures, graphs, inference, probability calculators, the simulations hub, saving, the in-app survey, Presentation Mode, and offline support. |
 | Evaluation methods used | See below |

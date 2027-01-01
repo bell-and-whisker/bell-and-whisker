@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Product | Bell and Whisker, a free, open-source, browser-only statistics app for Introduction to Statistics (STAT C1000), Ventura College |
+| Product | Bell and Whisker, a free, open-source, browser-only statistics app for Introduction to Statistics, Ventura College |
 | App version | 0.1.0, after the Sprint 2A merge to `main` |
 | UI version | ui-v1 |
 | Statement date | December 31, 2026 [TBD: publication date] |
@@ -12,7 +12,7 @@
 
 ## Our commitment
 
-Bell and Whisker is built so that every student in STAT C1000 can use it, including students who use a keyboard only, a screen reader, screen magnification, high-contrast settings, or a phone. Accessibility is a requirement for this app, not an optional feature. This draft describes what the current app does and which checks are still open.
+Bell and Whisker is built so that every student in Introduction to Statistics can use it, including students who use a keyboard only, a screen reader, screen magnification, high-contrast settings, or a phone. Accessibility is a requirement for this app, not an optional feature. This draft describes what the current app does and which checks are still open.
 
 ## Standards we target
 
