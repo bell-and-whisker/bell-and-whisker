@@ -187,17 +187,13 @@ export function App() {
   const simSeed = useRef<number | null>(null);
   const simColumns = useRef<string[]>([]);
   const [transformOpen, setTransformOpen] = useState(false);
-  const [present, setPresent] = useState(() => readUrlState().present === true);
-  const [projector, setProjector] = useState(() => readUrlState().projector === true);
   const embed = readUrlState().embed === true;
   const [language, setLanguage] = useState<Language>(() => readLanguage());
   const [theme, setTheme] = useState<ThemeName>(() => readTheme());
   const [rowDensity, setRowDensity] = useState<"comfortable" | "compact">("compact");
   const [spanish, setSpanish] = useState<typeof import("./i18n/es") | null>(null);
   const [bannerHidden, setBannerHidden] = useState(false);
-  const [resultsHidden, setResultsHidden] = useState(false);
   const [displayDigits, setDisplayDigits] = useState(4);
-  const [gridCollapsed, setGridCollapsed] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
   const [exportFallback, setExportFallback] = useState<{ name: string; text: string; message: string } | null>(null);
@@ -473,19 +469,11 @@ export function App() {
   }, [columns, rows, datasetName]);
 
   useEffect(() => {
-    document.body.classList.toggle("present", present);
-    document.body.classList.toggle("projector", projector);
     document.body.classList.toggle("embed", embed);
-    document.body.classList.toggle("results-hidden", projector && resultsHidden);
-    document.body.classList.toggle("grid-collapsed", present && gridCollapsed);
     return () => {
-      document.body.classList.remove("present");
-      document.body.classList.remove("projector");
       document.body.classList.remove("embed");
-      document.body.classList.remove("results-hidden");
-      document.body.classList.remove("grid-collapsed");
     };
-  }, [present, gridCollapsed, projector, resultsHidden, embed]);
+  }, [embed]);
 
   useEffect(() => {
     if (!embed) return;
@@ -524,26 +512,6 @@ export function App() {
   useEffect(() => {
     if (language === "es" && spanish) setStatus((current) => statusSpeech(spanish.translate(current)));
   }, [language, spanish]);
-
-  useEffect(() => {
-    if (!projector) {
-      setResultsHidden(false);
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "r" && event.key !== "R") return;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.closest("input, textarea, select, [contenteditable=true]"))) return;
-      event.preventDefault();
-      setResultsHidden((hidden) => {
-        const next = !hidden;
-        announce(next ? "Results hidden, press R to reveal." : "Results revealed.");
-        return next;
-      });
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [projector]);
 
   useEffect(() => {
     const onUpdate = () => setUpdateReady(true);
@@ -871,14 +839,6 @@ export function App() {
       setLanguage((current) => (current === "es" ? "en" : "es"));
       return;
     }
-    if (item.proc === "projector") {
-      setProjector((on) => {
-        const next = !on;
-        announce(next ? "Projector mode is on. Press R to hide or reveal results." : "Projector mode is off.");
-        return next;
-      });
-      return;
-    }
     if (item.proc === "share-link") {
       if (rows.length > 300) {
         announce("This table has more than 300 rows. Save a project file instead of a share link.");
@@ -1169,14 +1129,6 @@ export function App() {
           >
             {tx(theme === "club" ? "Theme: Club" : "Theme: Office")}
           </button>
-          <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
-            {tx(present ? "Exit presentation mode" : "Presentation mode")}
-          </button>
-          {present && (
-            <button type="button" className="secondary" aria-pressed={gridCollapsed} onClick={() => setGridCollapsed((v) => !v)}>
-              {tx(gridCollapsed ? "Show data grid" : "Hide data grid")}
-            </button>
-          )}
         </div>
         <nav
           className="menu-bar"
@@ -1488,7 +1440,6 @@ export function App() {
           )}
           {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
-          {projector && resultsHidden && <p className="note">{tx("Results hidden, press R to reveal.")}</p>}
           {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
           {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} onEdit={() => { setInferenceEdit(inferenceCard.recipe ?? null); setEditingInference(true); setInferenceProc(inferenceCard.recipe?.proc ?? null); }} />}
           {surveyOpen && surveyUi && (

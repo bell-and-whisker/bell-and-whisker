@@ -7,8 +7,6 @@ export interface UrlState {
   proc?: string;
   x?: string;
   y?: string;
-  present?: boolean;
-  projector?: boolean;
   embed?: boolean;
 }
 
@@ -23,8 +21,6 @@ export function readUrlState(search = window.location.search): UrlState {
     proc: q.get("proc") ?? undefined,
     x: q.get("x") ?? undefined,
     y: q.get("y") ?? undefined,
-    present: q.get("present") === "1",
-    projector: q.get("projector") === "1",
     embed: q.get("embed") === "1",
   };
 }

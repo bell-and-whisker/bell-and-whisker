@@ -23,7 +23,6 @@ export const ES: Record<string, string> = {
   "Save Project": "Guardar proyecto",
   "Open Project": "Abrir proyecto",
   "Copy Shareable Link": "Copiar enlace para compartir",
-  "Projector Mode": "Modo proyector",
   "Transform & Generate": "Transformar y generar",
   Sort: "Ordenar",
   Filter: "Filtrar",
@@ -74,12 +73,6 @@ export const ES: Record<string, string> = {
   "Show P-value curve": "Mostrar curva del valor P",
   "Theme: Office": "Tema: Office",
   "Theme: Club": "Tema: Club",
-  "Presentation mode": "Modo presentación",
-  "Exit presentation mode": "Salir del modo presentación",
-  "Results hidden, press R to reveal.": "Resultados ocultos, pulse R para mostrarlos.",
-  "Results revealed.": "Resultados visibles.",
-  "Projector mode is on. Press R to hide or reveal results.": "El modo proyector está activado. Pulse R para ocultar o mostrar los resultados.",
-  "Projector mode is off.": "El modo proyector está desactivado.",
 };
 
 const MORE: Record<string, string> = {
