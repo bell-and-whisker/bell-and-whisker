@@ -532,6 +532,7 @@ export function InferenceDialog(props: {
   return (
     <ModalDialog labelledBy="inf-h" returnFocus={props.returnFocus} onClose={props.onClose}>
       <h2 id="inf-h">{t(title)}</h2>
+      <div className="dialog-split">
       {usesSummary && (
         <fieldset className="survey-q">
           <legend>{t("Input")}</legend>
@@ -546,6 +547,7 @@ export function InferenceDialog(props: {
           <label className="check"><input type="radio" name="inf-goal" checked={goal === "interval"} onChange={() => setGoal("interval")} /> {t("Confidence interval")}</label>
         </fieldset>
       )}
+      </div>
       {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
         <div className="hypothesis-live">
           <p>H₀: {hypothesisSymbol(props.proc)} = {hypothesisNull(props.proc, nullValue)}</p>

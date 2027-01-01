@@ -2,7 +2,7 @@ import { t } from "../i18n/runtime";
 
 export function DisplayDigits({ digits, onDigits }: { digits: number; onDigits: (digits: number) => void }) {
   return (
-    <div className="field">
+    <div className="field digits-field">
       <label htmlFor="display-digits">{t("Display decimal places")}</label>
       <select id="display-digits" value={digits} onChange={(e) => onDigits(Number(e.target.value))}>
         <option value={2}>2</option>

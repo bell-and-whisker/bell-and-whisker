@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { tableSizeLabel } from "../ui/a11y-text";
 import { spokenCard } from "../stats/card-speech";
 import { t } from "../i18n/runtime";
@@ -13,9 +13,10 @@ export interface DataGridProps {
   density: "comfortable" | "compact";
   onChange: (columns: string[], rows: string[][]) => void;
   onAnnounce: (message: string) => void;
+  leading?: ReactNode;
 }
 
-export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce }: DataGridProps) {
+export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce, leading }: DataGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewH, setViewH] = useState(360);
@@ -29,7 +30,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
   const [draft, setDraft] = useState("");
   const [renameCol, setRenameCol] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
-  const rowH = density === "comfortable" ? 44 : 32;
+  const rowH = density === "comfortable" ? 44 : 28;
 
   const rowCount = Math.max(rows.length, 1);
   const colCount = Math.max(columns.length, 1);
@@ -228,6 +229,8 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
   return (
     <div className="grid-shell">
       <div className="grid-toolbar">
+        {leading}
+        {leading ? <span className="toolbar-split" aria-hidden="true" /> : null}
         <button
           type="button"
           className="secondary"
@@ -292,7 +295,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       >
         <div className="grid-row header-row" aria-hidden="true">
-          <div className="grid-cell rowhead">{t("Case")}</div>
+          <div className="grid-cell rowhead">{t("#")}</div>
           {columns.map((col, c) => (
             <div key={col + c} className="grid-cell colhead" lang={dataLang(col)}>
               {col}
