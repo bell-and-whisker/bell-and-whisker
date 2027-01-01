@@ -10,6 +10,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Label fingerprint: `466982711ca0dd28`
 - Transform & Generate can write binomial counts and discrete uniform integers to a new column. Menu labels did not change.
 - Summary Measures shows variance, range, sum, mode, and coefficient of variation, and can summarize several columns in one run. Menu labels did not change.
+- Tab from the last grid cell leaves the grid even when the next cell focus was still pending. Menu labels did not change.
 
 Current labels:
 
