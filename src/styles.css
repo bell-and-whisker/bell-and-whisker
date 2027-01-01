@@ -476,6 +476,8 @@ sub { font-size: 0.75em; }
 }
 .modal::backdrop { background: rgba(17, 35, 52, 0.45); }
 .survey-q { border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.55rem; margin: 0.3rem 0; }
+.sample-cols { border: 1px solid var(--border-subtle); border-radius: 6px; margin: 0.35rem 0; padding: 0.3rem 0.5rem; max-height: 8rem; overflow: auto; }
+.sample-cols legend { font-weight: 700; padding: 0 0.2rem; }
 .check { display: flex; align-items: center; gap: 0.35rem; font-weight: 500; min-height: 28px; }
 .check input { width: 1.5rem; height: 1.5rem; min-width: 24px; min-height: 24px; }
 .dataset-list { list-style: none; padding: 0; max-height: 50vh; overflow: auto; }
