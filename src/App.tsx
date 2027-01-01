@@ -1095,7 +1095,7 @@ export function App() {
         <div className="brand">
           <img className="brand-mark" src={assetUrl("icon.svg")} alt="" aria-hidden="true" width={36} height={36} />
           <div>
-            <h1><span lang="en">Bell and Whisker</span> <span className="badge" aria-hidden="true">ui-v1</span></h1>
+            <h1><span lang="en">Bell and Whisker</span></h1>
             <p className="eyebrow">{tx("Introduction to Statistics · STAT C1000")}</p>
           </div>
         </div>
@@ -1261,8 +1261,8 @@ export function App() {
           {canvasSurveyActive && canvasShareFlags().length > 0 && (
             <p className="alert" role="alert"><Phrase text="Privacy check: some categories have fewer than 5 responses. You can keep working here. Saving or sharing asks you to merge small categories into Other, suppress them, or confirm." /></p>
           )}
+          {(cleanedCsv || (canvasSurveyActive && canvasShareFlags().length > 0) || (canvasSharePrompt && canvasShareFlags().length > 0 && !canvasShareOk)) && (
           <div className="btnrow">
-            <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Course sets")}</button>
             {cleanedCsv && (
               <button
                 type="button"
@@ -1303,33 +1303,8 @@ export function App() {
                 announce("Confirmed. You can save or share this table. The privacy flag is still shown.");
               }}>I understand, save anyway</button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                const col = numericColumns[0];
-                if (!col) {
-                  announce("Load a numeric column before computing a summary.");
-                  return;
-                }
-                const t0 = performance.now();
-                const sample = collectNumeric(columnCells(col));
-                summaryMeasures(sample);
-                histogramBins(sample.values);
-                const ms = performance.now() - t0;
-                const perf = (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf ?? {};
-                perf.summaryHistMs = ms;
-                (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
-                setSurveyOpen(false);
-                setInferenceCard(null);
-                setResult({ kind: "summary", title: "Summary Measures", column: col });
-                setMobileTab("results");
-                announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
-                focusResults();
-              }}
-            >
-              {tx("Quick summary")}
-            </button>
           </div>
+          )}
           <input
             ref={canvasFileRef}
             className="vh"
@@ -1373,7 +1348,6 @@ export function App() {
               <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>{tx(`Open ${result.replacedBy}`)}</a>
             </p>
           )}
-          {rows.every((row) => row.every((cell) => cell === "")) && <p className="drop-hint">{tx("Drop a CSV or Canvas survey file on the grid.")}</p>}
           <DataGrid
             columns={columns}
             rows={rows}
@@ -1381,7 +1355,39 @@ export function App() {
             density={rowDensity}
             onChange={(c, r) => { setColumns(c); setRows(r); setCanvasShareOk(false); }}
             onAnnounce={announce}
+            leading={(
+              <>
+                <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Course sets")}</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const col = numericColumns[0];
+                    if (!col) {
+                      announce("Load a numeric column before computing a summary.");
+                      return;
+                    }
+                    const t0 = performance.now();
+                    const sample = collectNumeric(columnCells(col));
+                    summaryMeasures(sample);
+                    histogramBins(sample.values);
+                    const ms = performance.now() - t0;
+                    const perf = (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf ?? {};
+                    perf.summaryHistMs = ms;
+                    (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
+                    setSurveyOpen(false);
+                    setInferenceCard(null);
+                    setResult({ kind: "summary", title: "Summary Measures", column: col });
+                    setMobileTab("results");
+                    announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
+                    focusResults();
+                  }}
+                >
+                  {tx("Quick summary")}
+                </button>
+              </>
+            )}
           />
+          {rows.every((row) => row.every((cell) => cell === "")) && <p className="drop-hint">{tx("Drop a CSV or Canvas survey file on the grid.")}</p>}
         </section>
 
         <section className={`card pane-results${mobileTab !== "data" ? " show" : ""}`} aria-labelledby="results-h">
@@ -1389,8 +1395,34 @@ export function App() {
             <h2 id="results-h" tabIndex={-1}>{tx(result?.title ?? "Analysis")}</h2>
             {result && <span className="pill">{tx(result.title)}</span>}
           </div>
-          {!result && (
-            <p>{tx("Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.")}</p>
+          {!result && !probProc && !hubOpen && !outlierOpen && !surveyOpen && (
+            <div className="quick-start-card">
+              <h3>{tx("Ready to analyze")}</h3>
+              <p>{tx("Load a course dataset or paste data into the grid, then pick a procedure from the top menu.")}</p>
+              <div className="quick-start">
+                <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Open a course dataset")}</button>
+                <button type="button" className="secondary" onClick={() => {
+                  setSurveyOpen(false);
+                  setInferenceCard(null);
+                  setHubOpen(false);
+                  setOutlierOpen(false);
+                  setProbProc("normal");
+                  setResult({ kind: "notice", title: "Normal Distribution", message: "Normal Distribution" });
+                  setMobileTab("results");
+                  announce("Normal Distribution calculator is open.");
+                }}>{tx("Try Normal calculator")}</button>
+                <button type="button" className="secondary" onClick={() => {
+                  setSurveyOpen(false);
+                  setProbProc(null);
+                  setHubOpen(false);
+                  setInferenceCard(null);
+                  setOutlierOpen(true);
+                  setResult({ kind: "notice", title: "Outlier Demo", message: "Outlier demo" });
+                  setMobileTab("results");
+                  announce("Outlier demo is open. Move the marked point and watch the mean, median, or fitted line.");
+                }}>{tx("Explore Outlier demo")}</button>
+              </div>
+            </div>
           )}
           {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
