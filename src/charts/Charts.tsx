@@ -116,7 +116,7 @@ export function ChartFrame(props: {
     const host = figure.getBoundingClientRect();
     tipLocked.current = false;
     tipOpen.current = true;
-    const x = Math.min(Math.max(8, box.left - host.left), Math.max(8, host.width - 280));
+    const x = Math.max(0, Math.min(box.left - host.left, host.width - 300));
     setTip({ text: t(text), x, y: Math.max(36, box.top - host.top) });
   };
 

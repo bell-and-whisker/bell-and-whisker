@@ -223,7 +223,7 @@ caption { text-align: left; font-weight: 700; color: var(--navy); margin-bottom:
 th, td { border: 1px solid var(--line); padding: 0.28rem 0.4rem; text-align: left; }
 thead th { background: var(--navy); color: #fff; }
 .chart { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--grid); border-radius: 8px; }
-.chart-card { position: relative; }
+.chart-card { position: relative; overflow: visible; }
 .chart [data-tip]:focus { outline: 3px solid var(--amber); outline-offset: 2px; }
 .chart-tooltip {
   position: absolute;
