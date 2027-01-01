@@ -392,6 +392,8 @@ const MORE: Record<string, string> = {
   "Merge small categories into Other": "Combinar categorías pequeñas en Otro",
   "Suppress small categories": "Suprimir categorías pequeñas",
   "Save cleaned CSV": "Guardar CSV limpio",
+  "Open cleaned class dataset": "Abrir el conjunto de datos limpio de la clase",
+  "This class dataset has a crosstab cell with fewer than 5 responses. Merge or suppress small categories before showing the table.": "Este conjunto de datos de la clase tiene una celda de tabla cruzada con menos de 5 respuestas. Combine o suprima las categorías pequeñas antes de mostrar la tabla.",
   "I understand, save anyway": "Entiendo, guardar de todos modos",
   "Use compact rows": "Usar filas compactas",
   "Use comfortable rows": "Usar filas cómodas",
