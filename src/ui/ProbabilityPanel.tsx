@@ -17,7 +17,7 @@ import {
   type AreaKind,
 } from "../stats/probability-calc";
 import { formatFixed } from "../stats/format";
-import { DisplayDigits } from "./InferencePanel";
+import { DisplayDigits } from "./DisplayDigits";
 import { spokenProbability } from "./a11y-text";
 
 export type ProbProc = "normal" | "t" | "chisq" | "f" | "binomial" | "custom";

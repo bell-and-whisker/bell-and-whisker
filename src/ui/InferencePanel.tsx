@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   chiSquareGof,
   chiSquareIndependence,
@@ -37,7 +37,10 @@ import {
   twoMeanZIntervalFromSummary,
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
+import type { PValueCurveSpec } from "../stats/pvalue-curve";
+import { explainCard } from "../stats/explain-card";
 import { ModalDialog } from "./ModalDialog";
+import { DisplayDigits } from "./DisplayDigits";
 import { headerLabel, StatPhrase } from "./stat-text";
 
 export type InferenceProc =
@@ -78,6 +81,7 @@ export interface InferenceCard {
   alpha: number;
   method: string;
   gaise: string;
+  curve?: PValueCurveSpec;
   recipe?: InferenceRecipe;
 }
 
@@ -182,6 +186,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       alpha: alphaValue,
       method: `${test.method}. ${ci.method}.`,
       gaise: "Check that both samples are random or randomized, and that each group has at least about 10 successes and 10 failures before using the normal approximation.",
+      curve: { family: "z", statistic: test.statistic, alternative: alt, pValue: test.pValue },
     };
   }
 
@@ -277,6 +282,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       alpha: alphaValue,
       method: `${test.method}. ${ci.method}.`,
       gaise: "Welch’s unpooled t is the default. Use the pooled option only when equal population SDs are reasonable. Both samples should be independent.",
+      curve: { family: useZ ? "z" : "t", statistic: test.statistic, df: test.df, alternative: alt, pValue: test.pValue },
     };
   }
 
@@ -322,6 +328,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       alpha: alphaValue,
       method: `${result.method}. ${result.warning ?? "All expected counts are at least 5."}`,
       gaise: "The goodness-of-fit test needs a random sample and expected counts that are not too small. The course default uses no continuity correction.",
+      curve: { family: "chisq", statistic: result.statistic, df: result.df, alternative: "greater", pValue: result.pValue },
     };
   }
 
@@ -394,6 +401,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
     alpha: alphaValue,
     method: anova.method,
     gaise: "One-way ANOVA assumes independent groups, roughly normal responses or large samples, and similar spreads. Tukey HSD stays off unless you check the box.",
+    curve: { family: "f", statistic: anova.f, df: anova.dfBetween, df2: anova.dfWithin, alternative: "greater", pValue: anova.pValue },
   };
 }
 
@@ -586,6 +594,21 @@ export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">,
 export function InferenceResult({ card, digits, onDigits }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void }) {
   const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
   const decision = inferenceDecision(card, digits);
+  const [showCurve, setShowCurve] = useState(true);
+  const [Curve, setCurve] = useState<typeof import("../charts/PValueCurve").PValueCurve | null>(null);
+  useEffect(() => {
+    setShowCurve(true);
+  }, [card]);
+  useEffect(() => {
+    if (!showCurve || !card.curve) return;
+    let cancelled = false;
+    void import("../charts/PValueCurve").then((mod) => {
+      if (!cancelled) setCurve(() => mod.PValueCurve);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showCurve, card.curve]);
   const text = [
     card.variable,
     card.hypotheses,
@@ -599,12 +622,23 @@ export function InferenceResult({ card, digits, onDigits }: { card: InferenceCar
       <p className="stat-math"><strong>Variable:</strong> {card.variable}</p>
       <StatPhrase text={card.hypotheses} />
       <DisplayDigits digits={digits} onDigits={onDigits} />
+      {card.curve && (
+        <label className="check">
+          <input type="checkbox" checked={showCurve} onChange={(e) => setShowCurve(e.target.checked)} />
+          Show P-value curve
+        </label>
+      )}
+      {card.curve && showCurve && Curve && <Curve spec={card.curve} digits={digits} />}
       <ResultTable caption={card.sampleCaption} columns={card.sampleColumns} rows={card.sampleRows.map((r) => r.map(show))} />
       <ResultTable caption={card.testCaption} columns={card.testColumns} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
       {card.intervalCaption && card.intervalColumns && card.intervalRows && (
         <ResultTable caption={card.intervalCaption} columns={card.intervalColumns} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
       )}
       <StatPhrase text={decision} />
+      <div className="note">
+        <h3>Interpretation</h3>
+        {explainCard(card, digits).map((line) => <p key={line}>{line}</p>)}
+      </div>
       <p className="meta-line">{card.method}</p>
       <div className="gaise-box"><strong>Conditions &amp; Scope (GAISE):</strong> {card.gaise}</div>
       <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>Copy table</button>
@@ -662,20 +696,6 @@ function sampleSd(se: number, n: number): number {
   return se * Math.sqrt(n);
 }
 
-export function DisplayDigits({ digits, onDigits }: { digits: number; onDigits: (digits: number) => void }) {
-  return (
-    <div className="field">
-      <label htmlFor="display-digits">Display decimal places</label>
-      <select id="display-digits" value={digits} onChange={(e) => onDigits(Number(e.target.value))}>
-        <option value={2}>2</option>
-        <option value={3}>3</option>
-        <option value={4}>4</option>
-        <option value={6}>6</option>
-      </select>
-    </div>
-  );
-}
-
 function propCard(
   title: string,
   test: ReturnType<typeof oneProportionTest>,
@@ -704,6 +724,7 @@ function propCard(
     alpha,
     method: `${test.method}. ${ci.method}.`,
     gaise: "The test standard error uses p0. The Wald interval uses p̂. Check a random sample and at least about 10 successes and 10 failures.",
+    curve: { family: "z", statistic: test.statistic, alternative: alt, pValue: test.pValue },
   };
 }
 
@@ -737,6 +758,7 @@ function meanCard(
     alpha,
     method: `${test.method}. ${ci.method}.`,
     gaise,
+    curve: { family: test.df == null ? "z" : "t", statistic: test.statistic, df: test.df, alternative: alt, pValue: test.pValue },
   };
 }
 
@@ -766,5 +788,6 @@ function chiCard(
     alpha,
     method: warning ?? "All expected counts are at least 5.",
     gaise: "Check expected counts. A small expected count is a warning, not a silent failure. Association is not causation.",
+    curve: { family: "chisq", statistic, df, alternative: "greater", pValue },
   };
 }
