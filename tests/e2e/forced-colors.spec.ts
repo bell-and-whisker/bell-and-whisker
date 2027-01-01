@@ -42,7 +42,7 @@ test("forced colors keep graphs, focus, selection, and buttons visible", async (
 
   for (const [url, name] of graphs) {
     await page.goto(url);
-    const chart = page.locator('svg[role="img"]').first();
+    const chart = page.locator('svg.chart').first();
     await expect(chart).toBeVisible();
     const visibleMark = await chart.locator("[data-plot-mark], path, rect, circle, line").first().evaluate((el) => {
       const s = getComputedStyle(el);

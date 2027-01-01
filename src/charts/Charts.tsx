@@ -100,13 +100,114 @@ export function ChartFrame(props: {
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
   }
 
+  const figureRef = useRef<HTMLElement>(null);
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const tipLocked = useRef(false);
+  const tipOpen = useRef(false);
+  const hideTimer = useRef<number | null>(null);
+
+  const marks = () => [...(figureRef.current?.querySelectorAll<SVGElement>("[data-tip]") ?? [])];
+
+  const showTip = (mark: Element) => {
+    const text = mark.getAttribute("data-tip");
+    const figure = figureRef.current;
+    if (!text || !figure) return;
+    const box = mark.getBoundingClientRect();
+    const host = figure.getBoundingClientRect();
+    tipLocked.current = false;
+    tipOpen.current = true;
+    const x = Math.max(0, Math.min(box.left - host.left, host.width - 300));
+    setTip({ text: t(text), x, y: Math.max(36, box.top - host.top) });
+  };
+
+  const scheduleHide = () => {
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => {
+      if (!tipLocked.current) {
+        tipOpen.current = false;
+        setTip(null);
+      }
+    }, 120);
+  };
+
+  useEffect(() => {
+    const figure = figureRef.current;
+    if (!figure) return;
+    const items = marks();
+    items.forEach((mark, index) => {
+      if (!mark.hasAttribute("tabindex")) mark.setAttribute("tabindex", index === 0 ? "0" : "-1");
+      mark.setAttribute("role", "img");
+      mark.setAttribute("aria-label", t(mark.getAttribute("data-tip") ?? ""));
+    });
+    const onKey = (event: KeyboardEvent) => {
+      const current = document.activeElement;
+      const list = marks();
+      const index = current ? list.indexOf(current as SVGElement) : -1;
+      if (event.key === "Escape" && tipOpen.current) {
+        tipLocked.current = false;
+        tipOpen.current = false;
+        setTip(null);
+        return;
+      }
+      if (!current || !figure.contains(current) || index < 0) return;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        event.preventDefault();
+        const next = list[(index + 1) % list.length];
+        list.forEach((mark) => mark.setAttribute("tabindex", "-1"));
+        next?.setAttribute("tabindex", "0");
+        next?.focus();
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const next = list[(index - 1 + list.length) % list.length];
+        list.forEach((mark) => mark.setAttribute("tabindex", "-1"));
+        next?.setAttribute("tabindex", "0");
+        next?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
   return (
-    <figure className="chart-card">
-      <svg ref={svgRef} className="chart" viewBox="0 0 640 372" role="img" aria-labelledby={`${titleId} ${descId}`}>
+    <figure
+      ref={figureRef}
+      className="chart-card"
+      onPointerOver={(event) => {
+        const mark = (event.target as Element | null)?.closest?.("[data-tip]");
+        if (mark) showTip(mark);
+      }}
+      onPointerOut={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && figureRef.current?.contains(next) && ((next as Element).closest?.("[data-tip]") || (next as Element).closest?.(".chart-tooltip"))) return;
+        scheduleHide();
+      }}
+      onFocus={(event) => {
+        const mark = (event.target as Element | null)?.closest?.("[data-tip]");
+        if (mark) showTip(mark);
+      }}
+      onBlur={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && figureRef.current?.contains(next)) return;
+        scheduleHide();
+      }}
+    >
+      <svg ref={svgRef} className="chart" viewBox="0 0 640 372" role="group" aria-labelledby={`${titleId} ${descId}`}>
         <title id={titleId}>{t(props.title)}</title>
         <desc id={descId}>{t(props.desc)}</desc>
         {props.children}
       </svg>
+      {tip && (
+        <div
+          className="chart-tooltip"
+          role="tooltip"
+          style={{ left: tip.x, top: tip.y }}
+          onPointerEnter={() => { tipLocked.current = true; }}
+          onPointerLeave={() => { tipLocked.current = false; scheduleHide(); }}
+        >
+          {tip.text}
+        </div>
+      )}
+      <div className="sr-only" aria-live="polite">{tip?.text ?? ""}</div>
       <div className="btnrow">
         <button
           type="button"
@@ -235,14 +336,16 @@ function CenterMarkers(props: {
     <g>
       {props.markMean && (
         <g>
-          <line data-plot-mark="mean" x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke={NAVY} strokeWidth={2} />
-          <text x={meanX} y={PLOT.top - 8} textAnchor="middle" fontSize={12} fill={SLATE}>Mean {formatTick(props.stats.mean)}</text>
+          <line x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke="#fff" strokeWidth={6} />
+          <line data-plot-mark="mean" x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke="var(--mean-mark)" strokeWidth={3} />
+          <text x={meanX} y={PLOT.top - 8} textAnchor="middle" fontSize={12} fill="var(--mean-mark)">Mean {formatTick(props.stats.mean)}</text>
         </g>
       )}
       {props.markMedian && (
         <g>
-          <line data-plot-mark="median" x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} strokeDasharray="6 4" />
-          <text x={medianX} y={close ? PLOT.top + 14 : PLOT.top - 8} textAnchor="middle" fontSize={12} fill={SLATE}>Median {formatTick(props.stats.median)}</text>
+          <line x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke="#fff" strokeWidth={6} strokeDasharray="6 4" />
+          <line data-plot-mark="median" x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke="var(--median-mark)" strokeWidth={3} strokeDasharray="6 4" />
+          <text x={medianX} y={close ? PLOT.top + 14 : PLOT.top - 8} textAnchor="middle" fontSize={12} fill="var(--median-mark)">Median {formatTick(props.stats.median)}</text>
         </g>
       )}
     </g>
@@ -295,6 +398,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
             <rect
               key={b.label}
               data-plot-mark="bar"
+              data-tip={`Class ${formatEdge(b.start)} to ${formatEdge(b.end)}: count ${b.count}, relative frequency ${b.relative.toFixed(3)} (${(b.relative * 100).toFixed(1)}%).`}
               x={x}
               y={y}
               width={w}
@@ -356,10 +460,10 @@ export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
         <line data-plot-mark="whisker" x1={xMap(s.q3)} x2={xMap(s.whiskerHigh)} y1={y} y2={y} stroke={SLATE} strokeWidth={2} />
         <line x1={xMap(s.whiskerLow)} x2={xMap(s.whiskerLow)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
         <line x1={xMap(s.whiskerHigh)} x2={xMap(s.whiskerHigh)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
-        <rect data-plot-mark="box" x={xMap(s.q1)} y={y - 36} width={Math.max(1, xMap(s.q3) - xMap(s.q1))} height={72} fill="#E8F6F3" stroke={TEAL} strokeWidth={2} />
+        <rect data-plot-mark="box" data-tip={`Five-number summary: minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}. Outliers: ${s.outliers.length ? s.outliers.map(formatTick).join(", ") : "none"}.`} x={xMap(s.q1)} y={y - 36} width={Math.max(1, xMap(s.q3) - xMap(s.q1))} height={72} fill="#E8F6F3" stroke={TEAL} strokeWidth={2} />
         <line x1={xMap(s.median)} x2={xMap(s.median)} y1={y - 36} y2={y + 36} stroke={NAVY} strokeWidth={3} />
         {s.outliers.map((v, i) => (
-          <circle key={`${v}-${i}`} data-plot-mark="outlier" cx={xMap(v)} cy={y} r={5} fill="#fff" stroke={AMBER} strokeWidth={2} />
+          <circle key={`${v}-${i}`} data-plot-mark="outlier" data-tip={`Outlier ${formatTick(v)}. Five-number summary: minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}.`} cx={xMap(v)} cy={y} r={5} fill="#fff" stroke={AMBER} strokeWidth={2} />
         ))}
       </g>
       <text x={PLOT.left} y={28} fontSize={12} fill={SLATE}>Box = Q1 to Q3 · line = median · open circles = outliers</text>
@@ -367,7 +471,7 @@ export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
   );
 }
 
-export function DotplotChart(props: { column: string; values: number[]; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean }) {
+export function DotplotChart(props: { column: string; values: number[]; rows?: number[]; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean }) {
   const values = props.values;
   const d = domain(values, 0.06);
   const xMap = (v: number) => PLOT.left + ((v - d.min) / (d.max - d.min || 1)) * PLOT_W;
@@ -406,6 +510,7 @@ export function DotplotChart(props: { column: string; values: number[]; stats?: 
           <circle
             key={i}
             data-plot-mark="dot"
+            data-tip={`${axisTitle(props.column)} ${formatTick(dot.v)}, row ${props.rows?.[i] ?? i + 1}.`}
             cx={xMap(dot.v)}
             cy={PLOT.bottom - 12 - dot.k * Math.min(14, (PLOT_H - 24) / maxStack)}
             r={4.5}
@@ -457,7 +562,7 @@ export function BarChart(props: { column: string; labels: string[]; counts: numb
           const y = yMap(props.counts[i]);
           return (
             <g key={lab}>
-              <rect data-plot-mark="bar" x={x} y={y} width={w} height={Math.max(0, PLOT.bottom - y)} fill={TEAL} stroke={SLATE} />
+              <rect data-plot-mark="bar" data-tip={`${lab}: count ${props.counts[i]}, ${(((props.counts[i] ?? 0) / Math.max(1, props.counts.reduce((sum, n) => sum + n, 0))) * 100).toFixed(1)}%.`} x={x} y={y} width={w} height={Math.max(0, PLOT.bottom - y)} fill={TEAL} stroke={SLATE} />
               <text x={x + w / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>
                 {lab.length > 12 ? `${lab.slice(0, 11)}…` : lab}
               </text>
@@ -569,11 +674,12 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
             data-plot-mark="slice"
             data-pattern={PIE_PATTERNS[s.i % PIE_PATTERNS.length]}
             d={s.path}
+            data-tip={`${s.lab}: count ${props.counts[s.i]}, ${(s.frac * 100).toFixed(1)}%.`}
             fill={BAR_COLORS[s.i % BAR_COLORS.length]}
             stroke="#fff"
             strokeWidth={2}
           />
-          <path d={s.path} fill={`url(#${uid}-pie-${s.i})`} opacity={0.7} />
+          <path d={s.path} fill={`url(#${uid}-pie-${s.i})`} opacity={0.7} pointerEvents="none" />
         </g>
       ))}
       <g transform="translate(400 78)">
@@ -598,6 +704,7 @@ export function ScatterChart(props: {
   fit?: LinearFit | null;
   baseline?: number;
   titleOverride?: string;
+  rows?: number[];
 }) {
   const xd = domain(props.x, 0.08);
   const yd = domain(props.y, 0.08);
@@ -649,11 +756,12 @@ export function ScatterChart(props: {
       />
       <g clipPath={`url(#${clipId})`}>
         {props.x.map((xv, i) => (
-          <circle key={i} data-plot-mark="point" cx={xMap(xv)} cy={yMap(props.y[i])} r={4} fill={NAVY} stroke="#fff" />
+          <circle key={i} data-plot-mark="point" data-tip={`${axisTitle(props.xName)} ${formatTick(xv)}, ${axisTitle(props.yName)} ${formatTick(props.y[i] ?? 0)}, row ${props.rows?.[i] ?? i + 1}.`} cx={xMap(xv)} cy={yMap(props.y[i])} r={4} fill={NAVY} stroke="#fff" />
         ))}
         {line && (
           <line
             data-fit-line="true"
+            data-tip={equation}
             x1={line.x1}
             y1={line.y1}
             x2={line.x2}

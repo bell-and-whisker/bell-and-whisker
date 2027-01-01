@@ -104,7 +104,7 @@ export async function flowDescribe(page: Page, reader: SpokenReader) {
     expect(heard(phrases, /Summary Measures computed|Summary measures for Sleep/i)).toBeTruthy();
     expect(computed).toMatch(/Summary Measures, heading, level 2[\s\S]*Status: Summary Measures computed/);
     expect(computed).not.toMatch(/computed\.\./);
-    await page.getByRole("img", { name: /Histogram of/ }).scrollIntoViewIfNeeded();
+    await page.getByRole("group", { name: /Histogram of/ }).scrollIntoViewIfNeeded();
     for (let i = 0; i < 120 && !heard(phrases, /Tallest bar is/i); i++) {
       await reader.next();
       const latest = await reader.spokenPhraseLog();
