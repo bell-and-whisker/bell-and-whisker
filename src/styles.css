@@ -304,6 +304,13 @@ footer.site {
   .app-header, .layout-a, .card { padding-left: 0.4rem; padding-right: 0.4rem; }
   .menu-bar button { padding: 0.25rem 0.4rem; font-size: 0.85rem; }
 }
+body.projector { font-size: 175%; background: #fff; color: #000; }
+body.projector .app-header { background: #000; }
+body.projector .menu-bar button, body.projector button { min-height: 52px; }
+body.projector .chart { min-height: 26rem; }
+body.projector .chart path, body.projector .chart line, body.projector .chart polyline { stroke-width: 3.5px; }
+body.projector.results-hidden .pane-results > :not(.note) { display: none; }
+body.projector.results-hidden .pane-results > .card-head { display: flex; }
 body.present { font-size: 160%; background: #fff; color: #000; }
 body.present .app-header { background: #000; padding: 0.9rem 1.2rem; gap: 0.8rem 1.2rem; }
 body.present .brand-mark { width: 2.8rem; height: 2.8rem; }
@@ -352,4 +359,6 @@ body.present.grid-collapsed .pane-results { display: block; }
   .chart path[data-plot-mark="shade"] { fill: Highlight; stroke: none; }
   .chart path:not([data-plot-mark]) { fill: none; }
   .chart line { fill: none; }
+  body.projector { background: Canvas; color: CanvasText; }
+  body.projector .app-header, body.projector .eyebrow, body.projector .brand h1 { background: Canvas; color: CanvasText; }
 }

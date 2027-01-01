@@ -130,6 +130,8 @@ export function App() {
   const simColumns = useRef<string[]>([]);
   const [transformOpen, setTransformOpen] = useState(false);
   const [present, setPresent] = useState(() => readUrlState().present === true);
+  const [projector, setProjector] = useState(() => readUrlState().projector === true);
+  const [resultsHidden, setResultsHidden] = useState(false);
   const [displayDigits, setDisplayDigits] = useState(4);
   const [gridCollapsed, setGridCollapsed] = useState(false);
   const [helpTopic, setHelpTopic] = useState<HelpTopic | null>(null);
@@ -292,12 +294,36 @@ export function App() {
 
   useEffect(() => {
     document.body.classList.toggle("present", present);
+    document.body.classList.toggle("projector", projector);
+    document.body.classList.toggle("results-hidden", projector && resultsHidden);
     document.body.classList.toggle("grid-collapsed", present && gridCollapsed);
     return () => {
       document.body.classList.remove("present");
+      document.body.classList.remove("projector");
+      document.body.classList.remove("results-hidden");
       document.body.classList.remove("grid-collapsed");
     };
-  }, [present, gridCollapsed]);
+  }, [present, gridCollapsed, projector, resultsHidden]);
+
+  useEffect(() => {
+    if (!projector) {
+      setResultsHidden(false);
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "r" && event.key !== "R") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.closest("input, textarea, select, [contenteditable=true]"))) return;
+      event.preventDefault();
+      setResultsHidden((hidden) => {
+        const next = !hidden;
+        announce(next ? "Results hidden, press R to reveal." : "Results revealed.");
+        return next;
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [projector]);
 
   useEffect(() => {
     const onUpdate = () => setUpdateReady(true);
@@ -606,6 +632,14 @@ export function App() {
     if (item.proc === "rename-column") {
       announce("Use Rename column above the grid.");
       setMobileTab("data");
+      return;
+    }
+    if (item.proc === "projector") {
+      setProjector((on) => {
+        const next = !on;
+        announce(next ? "Projector mode is on. Press R to hide or reveal results." : "Projector mode is off.");
+        return next;
+      });
       return;
     }
     if (item.proc === "share-link") {
@@ -1100,6 +1134,7 @@ export function App() {
           )}
           {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
+          {projector && resultsHidden && <p className="note">Results hidden, press R to reveal.</p>}
           {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
           {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
           {surveyOpen && surveyUi && (
