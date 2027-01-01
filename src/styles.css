@@ -611,7 +611,7 @@ details.fold > summary { cursor: pointer; font-weight: 700; }
 .dataset-list { list-style: none; padding: 0; max-height: 50vh; overflow: auto; }
 .dataset-list button { width: 100%; margin-bottom: 0.3rem; text-align: left; }
 .mobile-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.5rem 0.75rem 0; max-width: 100%; }
-.mobile-tabs button { flex: 1 1 5.5rem; min-width: 0; }
+.mobile-tabs button { flex: 1 1 5.5rem; min-width: 0; overflow-wrap: normal; word-break: normal; }
 .mobile-tabs button[aria-selected="true"] { background: var(--teal); border-color: var(--teal); }
 footer.site {
   text-align: center;

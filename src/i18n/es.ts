@@ -212,6 +212,8 @@ const MORE: Record<string, string> = {
   "Export SVG": "Exportar SVG",
   "Export PNG 2x": "Exportar PNG 2x",
   "Export PNG 3x": "Exportar PNG 3x",
+  "PNG 2x": "PNG 2x",
+  "PNG 3x": "PNG 3x",
   "P-value curve": "Curva del valor P",
   "Mark mean": "Marcar la media",
   "Mark median": "Marcar la mediana",
