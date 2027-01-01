@@ -25,6 +25,8 @@
   --soft: #E8EEF4;
   --grid: #5B6B73;
   --border: #5B6B73;
+  --mean-mark: #9B1B1B;
+  --median-mark: #111111;
 }
 * { box-sizing: border-box; }
 html { font-size: 100%; }
@@ -221,6 +223,21 @@ caption { text-align: left; font-weight: 700; color: var(--navy); margin-bottom:
 th, td { border: 1px solid var(--line); padding: 0.28rem 0.4rem; text-align: left; }
 thead th { background: var(--navy); color: #fff; }
 .chart { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--grid); border-radius: 8px; }
+.chart-card { position: relative; overflow: visible; }
+.chart [data-tip]:focus { outline: 3px solid var(--amber); outline-offset: 2px; }
+.chart-tooltip {
+  position: absolute;
+  z-index: 4;
+  transform: translate(0, calc(-100% - 8px));
+  max-width: 18rem;
+  padding: 0.35rem 0.5rem;
+  border: 2px solid var(--navy);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--slate);
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
 .math-hat, .math-bar { font-style: normal; }
 sub { font-size: 0.75em; }
 .chart-card { margin: 0.5rem 0; }
@@ -379,6 +396,9 @@ body.present.grid-collapsed .pane-results { display: block; }
   .chart path[data-plot-mark="shade"] { fill: Highlight; stroke: none; }
   .chart path:not([data-plot-mark]) { fill: none; }
   .chart line { fill: none; }
+  .chart line[data-plot-mark="mean"] { stroke: CanvasText; stroke-dasharray: none; }
+  .chart line[data-plot-mark="median"] { stroke: CanvasText; stroke-dasharray: 6 4; }
+  .chart-tooltip { background: Canvas; color: CanvasText; border-color: CanvasText; }
   body.projector { background: Canvas; color: CanvasText; }
   body.projector .app-header, body.projector .eyebrow, body.projector .brand h1 { background: Canvas; color: CanvasText; }
 }

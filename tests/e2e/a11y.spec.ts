@@ -40,7 +40,7 @@ for (const locale of LOCALES) {
       await page.getByRole("button", { name: UI.describe }).click();
       await page.getByRole("menuitem", { name: UI.histogram }).click();
       await page.getByRole("button", { name: UI.compute }).click();
-      await expect(page.locator('svg[role="img"]')).toBeVisible();
+      await expect(page.locator('svg.chart')).toBeVisible();
       await assertChartA11y(page);
       await expectNoAxeViolations(page, `histogram ${locale}`);
 
@@ -51,8 +51,8 @@ for (const locale of LOCALES) {
       await expectNoAxeViolations(page, `boxplot ${locale}`);
 
       await page.goto("/?dataset=state-education-and-income&proc=regression&x=Bachelors&y=Income");
-      await expect(page.getByRole("img", { name: /Scatterplot of|Diagrama de dispersión de/ })).toBeVisible();
-      await expect(page.getByRole("img", { name: /Residual plot|Gráfico de residuales|residu/i })).toBeVisible();
+      await expect(page.getByRole("group", { name: /Scatterplot of|Diagrama de dispersión de/ })).toBeVisible();
+      await expect(page.getByRole("group", { name: /Residual plot|Gráfico de residuales|residu/i })).toBeVisible();
       await assertChartA11y(page);
       await expectNoAxeViolations(page, `scatter regression ${locale}`);
     });

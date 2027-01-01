@@ -18,7 +18,7 @@ export async function expectNoPageOverflow(page: Page) {
 }
 
 export async function assertChartA11y(page: Page) {
-  const charts = page.locator('svg[role="img"]');
+  const charts = page.locator("svg.chart");
   const n = await charts.count();
   expect(n).toBeGreaterThan(0);
   for (let i = 0; i < n; i++) {
@@ -31,8 +31,11 @@ export async function assertChartA11y(page: Page) {
     expect((await desc.textContent())?.trim().length).toBeGreaterThan(0);
     const labelled = await svg.getAttribute("aria-labelledby");
     expect(labelled).toBeTruthy();
-    const focusable = await svg.locator("a, button, input, select, textarea, [tabindex]").count();
-    expect(focusable).toBe(0);
+    const marks = svg.locator("[data-tip]");
+    const markCount = await marks.count();
+    if (markCount > 0) {
+      await expect(marks.first()).toHaveAttribute("aria-label", /.+/);
+    }
   }
   await expect(page.locator("table caption").first()).toBeVisible();
 }
