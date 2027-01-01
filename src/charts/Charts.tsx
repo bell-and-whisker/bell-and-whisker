@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { BoxplotStats, HistogramBin } from "../stats/descriptive";
 import { formatEdge } from "../stats/descriptive";
 import type { LinearFit } from "../stats/regression";
@@ -50,12 +50,56 @@ export function ChartFrame(props: {
   const uid = useId();
   const titleId = `${uid}-title`;
   const descId = `${uid}-desc`;
+  const svgRef = useRef<SVGSVGElement>(null);
   const [showTable, setShowTable] = useState(props.tableOpen ?? true);
   const [alt, setAlt] = useState(props.alt);
   useEffect(() => { setAlt(props.alt); }, [props.alt]);
+
+  function download(name: string, blob: Blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportSvg() {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    const desc = clone.querySelector("desc");
+    if (desc) desc.textContent = alt;
+    download(`${props.title.replace(/[^\w]+/g, "-").toLowerCase()}.svg`, new Blob([clone.outerHTML], { type: "image/svg+xml" }));
+  }
+
+  function exportPng(scale: number) {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    const desc = clone.querySelector("desc");
+    if (desc) desc.textContent = alt;
+    const xml = new XMLSerializer().serializeToString(clone);
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 640 * scale;
+      canvas.height = 372 * scale;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (blob) download(`${props.title.replace(/[^\w]+/g, "-").toLowerCase()}-${scale}x.png`, blob);
+      }, "image/png");
+    };
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
+  }
+
   return (
     <figure className="chart-card">
-      <svg className="chart" viewBox="0 0 640 372" role="img" aria-labelledby={`${titleId} ${descId}`}>
+      <svg ref={svgRef} className="chart" viewBox="0 0 640 372" role="img" aria-labelledby={`${titleId} ${descId}`}>
         <title id={titleId}>{props.title}</title>
         <desc id={descId}>{props.desc}</desc>
         {props.children}
@@ -68,6 +112,9 @@ export function ChartFrame(props: {
         <button type="button" className="secondary" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)}>
           {showTable ? "Hide data table" : "View data table"}
         </button>
+        <button type="button" className="secondary" onClick={exportSvg}>Export SVG</button>
+        <button type="button" className="secondary" onClick={() => exportPng(2)}>Export PNG 2x</button>
+        <button type="button" className="secondary" onClick={() => exportPng(3)}>Export PNG 3x</button>
       </div>
       {showTable && (
         <div className="tablewrap" tabIndex={0} role="region" aria-label={props.table.caption}>
@@ -505,6 +552,8 @@ export function ScatterChart(props: {
   x: number[];
   y: number[];
   fit?: LinearFit | null;
+  baseline?: number;
+  titleOverride?: string;
 }) {
   const xd = domain(props.x, 0.08);
   const yd = domain(props.y, 0.08);
@@ -512,12 +561,15 @@ export function ScatterChart(props: {
   const yMap = (v: number) => PLOT.bottom - ((v - yd.min) / (yd.max - yd.min || 1)) * PLOT_H;
   const fit = props.fit;
   const equation = fit && Number.isFinite(fit.slope) ? regressionEquation(fit.intercept, fit.slope, fit.r) : "";
-  const title = fit
-    ? `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)} with fitted line`
-    : `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`;
-  const desc = fit
-    ? `Scatterplot of ${props.x.length} points. Fitted line ${equation}.`
-    : `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}.`;
+  const title = props.titleOverride
+    ?? (fit
+      ? `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)} with fitted line`
+      : `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`);
+  const desc = props.titleOverride
+    ? `${props.titleOverride}. ${props.x.length} points. The horizontal line marks a residual of 0.`
+    : fit
+      ? `Scatterplot of ${props.x.length} points. Fitted line ${equation}.`
+      : `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}.`;
   const clipId = "clip-scatter";
   const rawLine = fit && Number.isFinite(fit.slope)
     ? {
@@ -528,6 +580,9 @@ export function ScatterChart(props: {
       }
     : null;
   const line = rawLine ? clipSegment(rawLine.x1, rawLine.y1, rawLine.x2, rawLine.y2) : null;
+  const base = props.baseline !== undefined && props.baseline >= yd.min && props.baseline <= yd.max
+    ? yMap(props.baseline)
+    : null;
   return (
     <ChartFrame
       title={title}
@@ -562,6 +617,9 @@ export function ScatterChart(props: {
             stroke={TEAL}
             strokeWidth={2.5}
           />
+        )}
+        {base !== null && (
+          <line data-baseline="true" x1={PLOT.left} y1={base} x2={PLOT.left + PLOT_W} y2={base} stroke={AMBER} strokeWidth={2} />
         )}
       </g>
       {equation && (

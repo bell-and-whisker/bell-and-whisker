@@ -5,8 +5,11 @@ import {
   filterRows,
   randomNormalColumn,
   randomSampleRows,
+  recodeColumn,
   sequenceColumn,
   sortRows,
+  stackColumns,
+  unstackColumns,
 } from "../stats/transform";
 import { ModalDialog } from "./ModalDialog";
 
@@ -27,6 +30,9 @@ export function TransformPanel(props: {
   const [count, setCount] = useState("10");
   const [op, setOp] = useState("ge");
   const [value, setValue] = useState("0");
+  const [rules, setRules] = useState("M=Male; F=Female");
+  const [stackCols, setStackCols] = useState(props.columns.slice(0, 2).join(", "));
+  const [valueCol, setValueCol] = useState(props.columns[1] ?? props.columns[0] ?? "");
   const [error, setError] = useState<string | null>(null);
 
   function apply() {
@@ -56,6 +62,16 @@ export function TransformPanel(props: {
       } else if (tool === "filter") {
         const next = filterRows(props.rows, col, op, value);
         props.onApply(props.columns, next, `Filtered to ${next.length} rows.`);
+      } else if (tool === "recode") {
+        const values = recodeColumn(props.rows.map((r) => r[col] ?? ""), rules);
+        props.onApply([...props.columns, name], props.rows.map((r, i) => [...r, values[i]]), `Recoded ${column} into ${name}.`);
+      } else if (tool === "stack") {
+        const selected = stackCols.split(",").map((s) => s.trim()).filter(Boolean);
+        const next = stackColumns(props.columns, props.rows, selected);
+        props.onApply(next.columns, next.rows, `Stacked ${selected.length} columns.`);
+      } else if (tool === "unstack") {
+        const next = unstackColumns(props.columns, props.rows, col, props.columns.indexOf(valueCol));
+        props.onApply(next.columns, next.rows, `Unstacked ${column} into ${next.columns.length} columns.`);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "The transform could not be applied.");
@@ -75,6 +91,9 @@ export function TransformPanel(props: {
           <option value="random">Random data</option>
           <option value="sort">Sort</option>
           <option value="filter">Filter</option>
+          <option value="recode">Recode column</option>
+          <option value="stack">Stack columns</option>
+          <option value="unstack">Unstack column</option>
         </select>
       </div>
       {tool === "compute" && (
@@ -84,7 +103,7 @@ export function TransformPanel(props: {
           <p className="meta-line">Use column names, comb(n, k), perm(n, k), and zscore(column).</p>
         </div>
       )}
-      {(tool === "bin" || tool === "sort" || tool === "filter") && (
+      {(tool === "bin" || tool === "sort" || tool === "filter" || tool === "recode" || tool === "unstack") && (
         <div className="field">
           <label htmlFor="xf-col">Column</label>
           <select id="xf-col" value={column} onChange={(e) => setColumn(e.target.value)}>
@@ -92,7 +111,7 @@ export function TransformPanel(props: {
           </select>
         </div>
       )}
-      {(tool === "compute" || tool === "bin" || tool === "sequence" || tool === "random") && (
+      {(tool === "compute" || tool === "bin" || tool === "sequence" || tool === "random" || tool === "recode") && (
         <div className="field">
           <label htmlFor="xf-name">New column name</label>
           <input id="xf-name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -141,6 +160,27 @@ export function TransformPanel(props: {
                 <option value="ge">Greater than or equal</option>
               </>
             )}
+          </select>
+        </div>
+      )}
+      {tool === "recode" && (
+        <div className="field">
+          <label htmlFor="xf-rules">Recode rules</label>
+          <input id="xf-rules" value={rules} onChange={(e) => setRules(e.target.value)} />
+          <p className="meta-line">Write old=new pairs separated by semicolons. Unlisted values stay the same.</p>
+        </div>
+      )}
+      {tool === "stack" && (
+        <div className="field">
+          <label htmlFor="xf-stack">Columns to stack, separated by commas</label>
+          <input id="xf-stack" value={stackCols} onChange={(e) => setStackCols(e.target.value)} />
+        </div>
+      )}
+      {tool === "unstack" && (
+        <div className="field">
+          <label htmlFor="xf-value-col">Value column</label>
+          <select id="xf-value-col" value={valueCol} onChange={(e) => setValueCol(e.target.value)}>
+            {props.columns.map((c) => <option key={c}>{c}</option>)}
           </select>
         </div>
       )}
