@@ -198,6 +198,8 @@ export function App() {
   const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
   const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
+  const [sampleSizeOpen, setSampleSizeOpen] = useState(false);
+  const sampleSizeUi = useFeature(sampleSizeOpen, "sample-size", () => import("./ui/SampleSizeDialog"));
   const [inferenceEdit, setInferenceEdit] = useState<import("./ui/InferencePanel").InferenceRecipe | null>(null);
   const [editingInference, setEditingInference] = useState(false);
   const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
@@ -804,6 +806,10 @@ export function App() {
     }
     if (item.proc === "transform") {
       setTransformOpen(true);
+      return;
+    }
+    if (item.proc === "sample-size") {
+      setSampleSizeOpen(true);
       return;
     }
     if (item.proc && ["one-prop", "two-prop", "one-mean", "two-means", "paired", "gof", "independence", "anova"].includes(item.proc)) {
@@ -1698,6 +1704,14 @@ export function App() {
           </ul>
           <button type="button" onClick={() => { setPickerOpen(false); restoreFocus(); }}>{tx("Close")}</button>
         </ModalDialog>
+      )}
+
+      {sampleSizeOpen && sampleSizeUi && (
+        <sampleSizeUi.SampleSizeDialog
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => { setSampleSizeOpen(false); restoreFocus(); }}
+          onAnnounce={announce}
+        />
       )}
 
       {transformOpen && transformUi && (

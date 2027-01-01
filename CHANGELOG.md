@@ -4,6 +4,9 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Added `Inference > Sample Size and Margin of Error`.
+- Label fingerprint: `dd5f20e463b5c4ed`
+
 - Recorded the ui-v1 menu and procedure labels in `docs/menu-paths.md`.
 - Label fingerprint: `7169fef4b93ceb0a`
 - Removed `Workspace > Projector Mode`. Old `?projector=1` and `?present=1` links open the normal view.
@@ -70,6 +73,7 @@ Current labels:
 - Inference > Chi-Square Goodness-of-Fit
 - Inference > Chi-Square Independence
 - Inference > One-Way ANOVA
+- Inference > Sample Size and Margin of Error
 - Probability
 - Probability > Normal Distribution
 - Probability > Binomial Distribution
