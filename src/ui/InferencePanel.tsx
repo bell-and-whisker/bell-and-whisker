@@ -39,6 +39,8 @@ import {
 import { tukeyHsd } from "../stats/tukey";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
+import { assessConditions, sampleStatisticForNullCheck, type ConditionItem } from "../stats/conditions";
+import { hypothesizedMatchesSample, nullMatchWarning } from "../stats/null-match";
 import { ModalDialog } from "./ModalDialog";
 import { DisplayDigits } from "./DisplayDigits";
 import { headerLabel, StatPhrase } from "./stat-text";
@@ -82,6 +84,8 @@ export interface InferenceCard {
   method: string;
   gaise: string;
   curve?: PValueCurveSpec;
+  conditions?: ConditionItem[];
+  nullWarning?: string;
   recipe?: InferenceRecipe;
 }
 
@@ -431,6 +435,7 @@ export function InferenceDialog(props: {
   const [alpha, setAlpha] = useState("0.05");
   const [summary, setSummary] = useState("15, 7.9, 1.82");
   const [error, setError] = useState<string | null>(null);
+  const [affirmed, setAffirmed] = useState(false);
   const title = TITLES[props.proc];
   const usesSummary = props.proc !== "gof" && props.proc !== "independence";
 
@@ -438,6 +443,21 @@ export function InferenceDialog(props: {
     const set = new Set(cells(props.columns, props.rows, column).map((v) => v.trim()).filter(Boolean));
     return [...set].slice(0, 30);
   }, [column, props.columns, props.rows]);
+  const liveCheck = sampleStatisticForNullCheck({
+    proc: props.proc,
+    mode,
+    column,
+    column2,
+    group,
+    success: success || successChoices[0] || "",
+    nullValue,
+    summary,
+    columns: props.columns,
+    rows: props.rows,
+  });
+  const liveNullWarning = liveCheck && (hypothesizedMatchesSample(liveCheck.entered, liveCheck.sample, liveCheck.kind === "proportion") || hypothesizedMatchesSample(nullValue, liveCheck.sample, liveCheck.kind === "proportion"))
+    ? nullMatchWarning(nullValue || liveCheck.entered, liveCheck.sample, liveCheck.kind)
+    : "";
 
   function compute() {
     try {
@@ -452,7 +472,32 @@ export function InferenceDialog(props: {
     const recipe: InferenceRecipe = {
       proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary,
     };
-    return { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
+    const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
+    const context = {
+      proc: props.proc,
+      mode,
+      column,
+      column2,
+      group,
+      success: success || successChoices[0] || "",
+      nullValue,
+      summary,
+      columns: props.columns,
+      rows: props.rows,
+    };
+    const conditions = assessConditions(context, card.method);
+    if (affirmed) {
+      const random = conditions.find((item) => item.id === "random");
+      if (random) {
+        random.tone = "ok";
+        random.text = "Independence: you confirmed that the sample is random or that treatments were randomly assigned.";
+      }
+    }
+    const check = sampleStatisticForNullCheck(context);
+    const nullWarning = check && (hypothesizedMatchesSample(check.entered, check.sample, check.kind === "proportion") || hypothesizedMatchesSample(nullValue, check.sample, check.kind === "proportion"))
+      ? nullMatchWarning(nullValue || check.entered, check.sample, check.kind)
+      : undefined;
+    return { ...card, conditions, nullWarning };
   }
 
 
@@ -528,9 +573,14 @@ export function InferenceDialog(props: {
       {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (
         <div className="field">
           <label htmlFor="inf-null">{props.proc === "one-prop" ? "Null proportion p0" : "Null value"}</label>
-          <input id="inf-null" value={nullValue} onChange={(e) => setNullValue(e.target.value)} />
+          <input id="inf-null" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
         </div>
       )}
+      {liveNullWarning && <p id="null-match-warn" className="note" role="status">{liveNullWarning}</p>}
+      <label className="check">
+        <input type="checkbox" checked={affirmed} onChange={(e) => setAffirmed(e.target.checked)} />
+        I confirm the sample is random or the treatments were randomly assigned
+      </label>
       {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
         <div className="field">
           <label htmlFor="inf-alt">Alternative</label>
@@ -583,6 +633,21 @@ export function InferenceDialog(props: {
       </div>
     </ModalDialog>
   );
+}
+
+export function conditionsForRecipe(recipe: InferenceRecipe, columns: string[], rows: string[][], method: string): ConditionItem[] {
+  return assessConditions({
+    proc: recipe.proc,
+    mode: recipe.mode,
+    column: recipe.column,
+    column2: recipe.column2,
+    group: recipe.group,
+    success: recipe.success,
+    nullValue: recipe.nullValue,
+    summary: recipe.summary,
+    columns,
+    rows,
+  }, method);
 }
 
 export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">, digits = 4): string {
@@ -640,6 +705,16 @@ export function InferenceResult({ card, digits, onDigits }: { card: InferenceCar
         {explainCard(card, digits).map((line) => <p key={line}>{line}</p>)}
       </div>
       <p className="meta-line">{card.method}</p>
+      {card.conditions && card.conditions.length > 0 && (
+        <section className="note" aria-labelledby="conditions-h">
+          <h3 id="conditions-h">Conditions</h3>
+          <ul>
+            {card.conditions.map((item) => (
+              <li key={item.id}>{item.tone === "warn" ? "Warning: " : item.tone === "ask" ? "Check: " : ""}{item.text}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="gaise-box"><strong>Conditions &amp; Scope (GAISE):</strong> {card.gaise}</div>
       <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>Copy table</button>
     </div>
