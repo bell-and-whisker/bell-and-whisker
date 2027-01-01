@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tableSizeLabel } from "../ui/a11y-text";
-import { spokenCard } from "../stats/trial-sims";
+import { spokenCard } from "../stats/card-speech";
 
 const OVERSCAN = 8;
 

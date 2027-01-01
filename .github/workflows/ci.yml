@@ -25,6 +25,7 @@ jobs:
         run: Rscript scripts/generate-references.R && Rscript scripts/generate-correctness.R
       - run: npm test
       - run: npm run build
+      - run: npm run budget
       - run: npm run test:e2e
         env:
           CI: true

@@ -1,0 +1,10 @@
+{
+  "recordedFrom": "0099ff6",
+  "recordedAt": "2027-01-01",
+  "method": "Node zlib gzip level 9 of the initial JS and CSS named by dist/index.html, including static imports and excluding dynamic import chunks, source maps, and fonts.",
+  "baselineJsGzipBytes": 153120,
+  "baselineCssGzipBytes": 2993,
+  "baselineTotalGzipBytes": 156113,
+  "maxGrowth": 0.05,
+  "maxTotalGzipBytes": 163918
+}

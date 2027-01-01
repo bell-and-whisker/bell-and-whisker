@@ -38,6 +38,7 @@ import {
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
 import { ModalDialog } from "./ModalDialog";
+import { DisplayDigits } from "./DisplayDigits";
 import { headerLabel, StatPhrase } from "./stat-text";
 
 export type InferenceProc =
@@ -660,20 +661,6 @@ function hypotheses(symbol: string, nullValue: number, alt: Alternative): string
 
 function sampleSd(se: number, n: number): number {
   return se * Math.sqrt(n);
-}
-
-export function DisplayDigits({ digits, onDigits }: { digits: number; onDigits: (digits: number) => void }) {
-  return (
-    <div className="field">
-      <label htmlFor="display-digits">Display decimal places</label>
-      <select id="display-digits" value={digits} onChange={(e) => onDigits(Number(e.target.value))}>
-        <option value={2}>2</option>
-        <option value={3}>3</option>
-        <option value={4}>4</option>
-        <option value={6}>6</option>
-      </select>
-    </div>
-  );
 }
 
 function propCard(

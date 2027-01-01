@@ -1,0 +1,13 @@
+export function DisplayDigits({ digits, onDigits }: { digits: number; onDigits: (digits: number) => void }) {
+  return (
+    <div className="field">
+      <label htmlFor="display-digits">Display decimal places</label>
+      <select id="display-digits" value={digits} onChange={(e) => onDigits(Number(e.target.value))}>
+        <option value={2}>2</option>
+        <option value={3}>3</option>
+        <option value={4}>4</option>
+        <option value={6}>6</option>
+      </select>
+    </div>
+  );
+}

@@ -30,32 +30,20 @@ import {
   slopeInterval,
   summaryMeasures,
 } from "./stats";
-import { validateDefinition, type SurveyDefinition } from "./survey/survey";
-import { canvasImportSummary, canvasPrivacyFlags, isCanvasSurveyCsv, parseCanvasSurveyCsv, type CanvasImportResult } from "./survey/canvas-analysis";
+import type { SurveyDefinition } from "./survey/survey";
+import type { CanvasImportResult } from "./survey/canvas-analysis";
 import { kAnonymityFlags, mergeSmallCategories, suppressSmallCategories } from "./survey/k-anonymity";
-import { CanvasImportReview } from "./ui/CanvasImportReview";
-import { HelpPage, type HelpTopic } from "./ui/HelpPages";
+import type { HelpTopic } from "./ui/HelpPages";
 import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
-import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceProc } from "./ui/InferencePanel";
-import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
-import { SimulateHub } from "./ui/SimulateHub";
-import { SimulatorDialog, type SimulatorRequest } from "./ui/SimulatorDialog";
-import {
-  diceSumProbability,
-  resolveSeed,
-  seededRandom,
-  simulateCards,
-  simulateCoins,
-  simulateDice,
-  type SimKind,
-} from "./stats/trial-sims";
-import { SurveyPanel } from "./ui/SurveyPanel";
-import { TransformPanel } from "./ui/TransformPanel";
+import type { InferenceCard, InferenceProc } from "./ui/InferencePanel";
+import type { ProbProc } from "./ui/ProbabilityPanel";
+import type { SimulatorRequest } from "./ui/SimulatorDialog";
+import type { SimKind } from "./stats/trial-sims";
+import { loadFeature, useFeature } from "./ui/use-feature";
 import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "./charts/MoreCharts";
 import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace, storageAvailable } from "./workspace/persist";
-import { computeInference, type InferenceCard } from "./ui/InferencePanel";
 import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
@@ -148,6 +136,14 @@ export function App() {
   const canvasFileRef = useRef<HTMLInputElement>(null);
   const [cleanedCsv, setCleanedCsv] = useState<string | null>(null);
   const [canvasReview, setCanvasReview] = useState<CanvasImportResult | null>(null);
+  const inferenceUi = useFeature(Boolean(inferenceProc || inferenceCard), "inference", () => import("./ui/InferencePanel"));
+  const probabilityUi = useFeature(Boolean(probProc), "probability", () => import("./ui/ProbabilityPanel"));
+  const hubUi = useFeature(hubOpen, "simulate-hub", () => import("./ui/SimulateHub"));
+  const surveyUi = useFeature(surveyOpen, "survey", () => import("./ui/SurveyPanel"));
+  const helpUi = useFeature(Boolean(helpTopic), "help", () => import("./ui/HelpPages"));
+  const canvasUi = useFeature(Boolean(canvasReview), "canvas-review", () => import("./ui/CanvasImportReview"));
+  const simulatorUi = useFeature(Boolean(simKind), "simulator-dialog", () => import("./ui/SimulatorDialog"));
+  const transformUi = useFeature(transformOpen, "transform", () => import("./ui/TransformPanel"));
   const [canvasSurveyActive, setCanvasSurveyActive] = useState(false);
   const [canvasStricter, setCanvasStricter] = useState(false);
   const [canvasShareOk, setCanvasShareOk] = useState(false);
@@ -206,8 +202,9 @@ export function App() {
           if (!r.ok) throw new Error("missing");
           return r.json();
         })
-        .then((raw) => {
-          const def = validateDefinition(raw);
+        .then(async (raw) => {
+          const survey = await loadFeature("survey-def", () => import("./survey/survey"));
+          const def = survey.validateDefinition(raw);
           setHostedSurvey(def);
           setSurveyTab("take");
           setSurveyOpen(true);
@@ -540,18 +537,19 @@ export function App() {
     return rows.every((row) => row.every((cell) => cell.trim() === ""));
   }
 
-  function runSimulation(request: SimulatorRequest, append: boolean) {
-    const seed = append && simSeed.current != null ? simSeed.current : resolveSeed(request.seedText);
+  async function runSimulation(request: SimulatorRequest, append: boolean) {
+    const sims = await loadFeature("trial-sims", () => import("./stats/trial-sims"));
+    const seed = append && simSeed.current != null ? simSeed.current : sims.resolveSeed(request.seedText);
     if (!append || !simRand.current) {
-      simRand.current = seededRandom(seed);
+      simRand.current = sims.seededRandom(seed);
       simSeed.current = seed;
     }
     const rand = simRand.current;
     const table = request.kind === "coins"
-      ? simulateCoins(request.coins!, rand)
+      ? sims.simulateCoins(request.coins!, rand)
       : request.kind === "dice"
-        ? simulateDice(request.dice!, rand)
-        : simulateCards(request.cards!, rand);
+        ? sims.simulateDice(request.dice!, rand)
+        : sims.simulateCards(request.cards!, rand);
     const blank = gridIsBlank();
     let nextColumns = columns;
     let nextRows = rows;
@@ -585,11 +583,12 @@ export function App() {
     setRecipes((current) => [...current, { id: request.kind, options: simulatorRecipeOptions(request, seed) }]);
     setSurveyOpen(false);
     setHubOpen(false);
-    const summary = simulationSummary(request, simColumns.current, nextColumns, nextRows, seed, table.rows.length);
+    const summary = simulationSummary(request, simColumns.current, nextColumns, nextRows, seed, table.rows.length, sims.diceSumProbability);
     setResult({ kind: "notice", title: request.kind === "coins" ? "Coin Flips" : request.kind === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text });
     setMobileTab("results");
-    announceAfterDialog(summary.spoken);
+    if (append) announce(summary.spoken);
     focusResults();
+    return summary.spoken;
   }
 
   async function onProject(file: File) {
@@ -630,14 +629,16 @@ export function App() {
               throw new Error(`column ${needed} is missing`);
             }
             const seed = typeof recipe.options.seed === "number" ? recipe.options.seed : 1;
-            const summary = simulationSummary(request, simCols, parsed.columns, parsed.rows, seed, parsed.rows.length);
+            const sims = await loadFeature("trial-sims", () => import("./stats/trial-sims"));
+            const summary = simulationSummary(request, simCols, parsed.columns, parsed.rows, seed, parsed.rows.length, sims.diceSumProbability);
             lastResult = { kind: "notice", title: recipe.id === "coins" ? "Coin Flips" : recipe.id === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text };
             lastCard = null;
             setLastSim(request);
             simSeed.current = seed;
             simColumns.current = simCols;
           } else if (recipe.options.proc) {
-            lastCard = computeInference(inferenceRecipeFromOptions(recipe.options), parsed.columns, parsed.rows, numeric);
+            const inference = await loadFeature("inference", () => import("./ui/InferencePanel"));
+            lastCard = inference.computeInference(inferenceRecipeFromOptions(recipe.options), parsed.columns, parsed.rows, numeric);
             lastResult = null;
           } else {
             lastResult = {
@@ -697,13 +698,14 @@ export function App() {
   async function onCanvasSurvey(file: File) {
     try {
       const text = await file.text();
-      const imported = parseCanvasSurveyCsv(text);
+      const canvas = await loadFeature("canvas-analysis", () => import("./survey/canvas-analysis"));
+      const imported = canvas.parseCanvasSurveyCsv(text);
       setLoadError(null);
       setSurveyOpen(false);
       setCanvasReview(imported);
-      const flags = canvasPrivacyFlags(imported.columns, imported.rows);
+      const flags = canvas.canvasPrivacyFlags(imported.columns, imported.rows);
       const identity = imported.identityWarnings.length === 0 ? "" : ` Identity check: ${imported.identityWarnings.join(" ")}`;
-      announce(`${canvasImportSummary(imported)} Review the columns before opening. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses. You can open the table now.`}${identity}`);
+      announce(`${canvas.canvasImportSummary(imported)} Review the columns before opening. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses. You can open the table now.`}${identity}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "The Canvas survey file could not be imported.";
       setLoadError(msg);
@@ -714,7 +716,8 @@ export function App() {
   async function onFile(file: File) {
     try {
       const text = await file.text();
-      if (isCanvasSurveyCsv(text)) {
+      const canvas = await loadFeature("canvas-analysis", () => import("./survey/canvas-analysis"));
+      if (canvas.isCanvasSurveyCsv(text)) {
         await onCanvasSurvey(file);
         return;
       }
@@ -996,11 +999,11 @@ export function App() {
           {!result && (
             <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
           )}
-          {probProc && !surveyOpen && <ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
-          {hubOpen && !surveyOpen && <SimulateHub />}
-          {inferenceCard && !surveyOpen && !probProc && !hubOpen && <InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
-          {surveyOpen && (
-            <SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
+          {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
+          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {surveyOpen && surveyUi && (
+            <surveyUi.SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result?.kind === "notice" && (
             <div className="note">
@@ -1011,7 +1014,7 @@ export function App() {
                 </p>
               )}
               {lastSim && (
-                <button type="button" onClick={() => runSimulation(lastSim, true)}>Run Again</button>
+                <button type="button" onClick={() => { void runSimulation(lastSim, true); }}>Run Again</button>
               )}
             </div>
           )}
@@ -1050,8 +1053,8 @@ export function App() {
         <p>Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed.</p>
       </footer>
 
-      {canvasReview && (
-        <CanvasImportReview
+      {canvasReview && canvasUi && (
+        <canvasUi.CanvasImportReview
           initial={canvasReview}
           returnFocus={dialogReturnFocus.current}
           onAnnounce={announce}
@@ -1080,8 +1083,10 @@ export function App() {
               }) ? "choice" as const : "number" as const,
               sourceHeader: name,
             }));
-            const flags = canvasPrivacyFlags(openedColumns, nextRows, stricter);
-            announce(`Opened the cleaned Canvas survey: ${tableSizeLabel(nextRows.length, nextColumns.length)}. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses.`}`);
+            void loadFeature("canvas-analysis", () => import("./survey/canvas-analysis")).then((canvas) => {
+              const flags = canvas.canvasPrivacyFlags(openedColumns, nextRows, stricter);
+              announce(`Opened the cleaned Canvas survey: ${tableSizeLabel(nextRows.length, nextColumns.length)}. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses.`}`);
+            });
           }}
         />
       )}
@@ -1102,7 +1107,7 @@ export function App() {
       {helpTopic && (
         <ModalDialog labelledBy="help-h" returnFocus={dialogReturnFocus.current} onClose={() => { setHelpTopic(null); restoreFocus(); }}>
           <h2 id="help-h">{helpTopic === "save" ? "Help: Saving a File" : helpTopic === "install" ? "Help: Installing the App" : "Help: Loading a Data File"}</h2>
-          <HelpPage topic={helpTopic} />
+          {helpUi && <helpUi.HelpPage topic={helpTopic} />}
           <button type="button" onClick={() => { setHelpTopic(null); restoreFocus(); }}>Close</button>
         </ModalDialog>
       )}
@@ -1142,8 +1147,8 @@ export function App() {
         </ModalDialog>
       )}
 
-      {transformOpen && (
-        <TransformPanel
+      {transformOpen && transformUi && (
+        <transformUi.TransformPanel
           columns={columns}
           rows={rows}
           returnFocus={dialogReturnFocus.current}
@@ -1158,8 +1163,8 @@ export function App() {
         />
       )}
 
-      {inferenceProc && (
-        <InferenceDialog
+      {inferenceProc && inferenceUi && (
+        <inferenceUi.InferenceDialog
           proc={inferenceProc}
           columns={columns}
           rows={rows}
@@ -1176,25 +1181,27 @@ export function App() {
             }
             setResult({ kind: "notice", title: card.title, message: card.title });
             setMobileTab("results");
-            announceAfterDialog(`${card.title} computed. ${spokenMath(inferenceDecision(card, displayDigits))}`);
+            announceAfterDialog(`${card.title} computed. ${spokenMath(inferenceUi.inferenceDecision(card, displayDigits))}`);
             focusResults();
           }}
         />
       )}
 
-      {simKind && (
-        <SimulatorDialog
+      {simKind && simulatorUi && (
+        <simulatorUi.SimulatorDialog
           kind={simKind}
           returnFocus={dialogReturnFocus.current}
           onClose={() => { setSimKind(null); restoreFocus(); }}
           onRun={(request) => {
-            try {
-              runSimulation(request, false);
-              setSimKind(null);
-            } catch (err) {
-              announce(err instanceof Error ? err.message : "The simulation could not run.");
-              throw err;
-            }
+            void runSimulation(request, false).then(
+              (spoken) => {
+                setSimKind(null);
+                if (spoken) announceAfterDialog(spoken);
+              },
+              (err: unknown) => {
+                announce(err instanceof Error ? err.message : "The simulation could not run.");
+              },
+            );
           }}
         />
       )}
@@ -1310,6 +1317,7 @@ function simulationSummary(
   rows: string[][],
   seed: number,
   added: number,
+  diceSumProbability: (dice: number, sides: number, sum: number) => number,
 ): { text: string; spoken: string } {
   const trials = added;
   const pct = (value: number) => `${Math.round(value * 100)} percent`;

@@ -1,5 +1,7 @@
 import { mulberry32 } from "./rng";
 
+export { spokenCard } from "./card-speech";
+
 export type SimKind = "coins" | "dice" | "cards";
 
 export interface CoinOptions {
@@ -60,14 +62,6 @@ export function standardDeck(): Card[] {
     }
   }
   return deck;
-}
-
-export function spokenCard(value: string): string | null {
-  const match = value.trim().match(/^([2-9]|10|[AJQK])([♥♦♣♠])$/);
-  if (!match) return null;
-  const suit = SUITS.find((entry) => entry.symbol === match[2]);
-  if (!suit) return null;
-  return `${RANK_NAMES[match[1]]} of ${suit.name}`;
 }
 
 function clampInt(value: number, min: number, max: number, label: string): number {
