@@ -1,5 +1,5 @@
-/** Same k < 5 rule the legacy survey merger uses: each choice value, and each pair of choice columns. */
-export function kAnonymityFlags(columns: string[], rows: string[][], categorical: boolean[]): string[] {
+/** k < 5 check. Single categorical values are always checked. Pairwise combinations are included when includePairs is true. */
+export function kAnonymityFlags(columns: string[], rows: string[][], categorical: boolean[], includePairs = true): string[] {
   const choiceIds = columns.filter((_, index) => categorical[index]);
   const flags: string[] = [];
   for (const id of choiceIds) {
@@ -13,6 +13,7 @@ export function kAnonymityFlags(columns: string[], rows: string[][], categorical
       if (value && count < 5) flags.push(`${id} = ${value} has ${count} response(s), fewer than 5.`);
     }
   }
+  if (!includePairs) return flags;
   for (let i = 0; i < choiceIds.length; i++) {
     for (let j = i + 1; j < choiceIds.length; j++) {
       const left = columns.indexOf(choiceIds[i]);

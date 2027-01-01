@@ -15,30 +15,36 @@ export function CanvasImportReview(props: {
   returnFocus: HTMLElement | null;
   onAnnounce: (message: string) => void;
   onCancel: () => void;
-  onOpen: (columns: string[], rows: string[][], csv: string) => void;
+  onOpen: (columns: string[], rows: string[][], csv: string, stricter: boolean) => void;
   onSave: (csv: string) => void;
 }) {
   const [columns, setColumns] = useState<CanvasColumn[]>(props.initial.columns);
   const [rawRows, setRawRows] = useState(props.initial.rawRows);
-  const [privacyApplied, setPrivacyApplied] = useState(false);
+  const [stricter, setStricter] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
+  const [confirmIdentity, setConfirmIdentity] = useState(false);
   const applied = useMemo(() => applyCanvasColumns(columns, rawRows), [columns, rawRows]);
-  const flags = useMemo(() => canvasPrivacyFlags(columns, applied.rows), [columns, applied.rows]);
+  const flags = useMemo(() => canvasPrivacyFlags(columns, applied.rows, stricter), [columns, applied.rows, stricter]);
   const summary = canvasImportSummary({
     responses: applied.rows.length,
     columns,
     droppedBlank: props.initial.droppedBlank,
     unparsedNumbers: applied.unparsedNumbers,
   });
-
   const categorical = columns.map((column) => column.type === "choice");
 
   function privacyMessage(): string {
-    if (flags.length === 0) return "Privacy check: every category and pair has at least 5 responses.";
-    return `Privacy check: ${flags.length} categor${flags.length === 1 ? "y or combination has" : "ies or combinations have"} fewer than 5 responses. Merge small categories into Other, or suppress them, before saving or opening.`;
+    if (flags.length === 0) {
+      return stricter
+        ? "Privacy check: every category and pair has at least 5 responses."
+        : "Privacy check: every category has at least 5 responses.";
+    }
+    return `Privacy check: ${flags.length} ${flags.length === 1 ? "category has" : "categories have"} fewer than 5 responses. You can open the table now. Saving or sharing asks you to merge small categories into Other, suppress them, or confirm.`;
   }
 
   function updateColumn(index: number, patch: Partial<CanvasColumn>) {
     setColumns((current) => current.map((column, columnIndex) => columnIndex === index ? { ...column, ...patch } : column));
+    setConfirmSave(false);
   }
 
   function applyPrivacy(kind: "merge" | "suppress") {
@@ -46,10 +52,10 @@ export function CanvasImportReview(props: {
       ? mergeSmallCategories(columns.map((column) => column.name), applied.rows, categorical)
       : suppressSmallCategories(columns.map((column) => column.name), applied.rows, categorical);
     setRawRows(nextRows);
-    setPrivacyApplied(true);
-    const nextFlags = canvasPrivacyFlags(columns, nextRows);
+    setConfirmSave(false);
+    const nextFlags = canvasPrivacyFlags(columns, nextRows, stricter);
     props.onAnnounce(nextFlags.length === 0
-      ? `${kind === "merge" ? "Merged" : "Suppressed"} small categories. Privacy check: every category and pair has at least 5 responses.`
+      ? `${kind === "merge" ? "Merged" : "Suppressed"} small categories. ${privacyClearMessage(stricter)}`
       : `${kind === "merge" ? "Merged" : "Suppressed"} small categories. ${nextFlags.length} privacy flags remain.`);
   }
 
@@ -57,20 +63,25 @@ export function CanvasImportReview(props: {
     return tableToCsv(columns.map((column) => column.name), applied.rows);
   }
 
-  function guardPrivacy(): boolean {
-    if (flags.length === 0) return true;
-    if (privacyApplied && applied.rows.length < 5) {
-      props.onAnnounce("Privacy check: this file has fewer than 5 responses, so some combinations still have fewer than 5. Small categories were already merged or suppressed.");
-      return true;
+  function requestSave(anyway: boolean) {
+    if (flags.length > 0 && !anyway) {
+      setConfirmSave(true);
+      props.onAnnounce(`${privacyMessage()} Choose merge, suppress, or I understand, save anyway.`);
+      return;
     }
-    props.onAnnounce(privacyMessage());
-    return false;
+    props.onSave(cleanedCsv());
   }
 
   return (
     <ModalDialog labelledBy="canvas-import-h" returnFocus={props.returnFocus} onClose={props.onCancel}>
       <h2 id="canvas-import-h">Import Canvas survey results</h2>
       <p>{summary}</p>
+      {props.initial.identityWarnings.length > 0 && (
+        <div className="alert" role="alert">
+          <strong>Identity check:</strong> a remaining answer may still identify a student. Review it before opening.
+          <ul>{props.initial.identityWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+        </div>
+      )}
       <p className="note">Names, Canvas IDs, sections, attempts, timestamps, and scores are not included. Rename a column or change its type before opening.</p>
       <div className="tablewrap" tabIndex={0} role="region" aria-label="Canvas survey columns">
         <table>
@@ -110,32 +121,51 @@ export function CanvasImportReview(props: {
           </tbody>
         </table>
       </div>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            checked={stricter}
+            onChange={(event) => { setStricter(event.target.checked); setConfirmSave(false); }}
+          />
+          {" "}Stricter check: also flag pairwise combinations
+        </label>
+      </p>
       {flags.length > 0 ? (
         <div className="alert" role="alert">
-          <strong>Privacy check:</strong> some categories or combinations have fewer than 5 responses.
+          <strong>Privacy check:</strong> some {stricter ? "categories or combinations" : "categories"} have fewer than 5 responses. You can open the table now.
           <ul>{flags.map((flag) => <li key={flag}>{flag}</li>)}</ul>
         </div>
       ) : (
-        <p className="note">Privacy check: every category and pair has at least 5 responses.</p>
+        <p className="note">{privacyClearMessage(stricter)}</p>
+      )}
+      {confirmSave && flags.length > 0 && (
+        <p className="note">Saving shares this table. Merge small categories into Other, suppress them, or confirm that you want to save anyway.</p>
       )}
       <div className="btnrow">
         <button type="button" className="secondary" onClick={() => applyPrivacy("merge")}>Merge small categories into Other</button>
         <button type="button" className="secondary" onClick={() => applyPrivacy("suppress")}>Suppress small categories</button>
+        <button type="button" className="secondary" onClick={() => requestSave(false)}>Save cleaned CSV</button>
+        {confirmSave && flags.length > 0 && (
+          <button type="button" className="secondary" onClick={() => requestSave(true)}>I understand, save anyway</button>
+        )}
+        {confirmIdentity && props.initial.identityWarnings.length > 0 && (
+          <button
+            type="button"
+            onClick={() => props.onOpen(columns.map((column) => column.name), applied.rows, cleanedCsv(), stricter)}
+          >
+            I understand, open anyway
+          </button>
+        )}
         <button
           type="button"
-          className="secondary"
           onClick={() => {
-            if (!guardPrivacy()) return;
-            props.onSave(cleanedCsv());
-          }}
-        >
-          Save cleaned CSV
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!guardPrivacy()) return;
-            props.onOpen(columns.map((column) => column.name), applied.rows, cleanedCsv());
+            if (props.initial.identityWarnings.length > 0 && !confirmIdentity) {
+              setConfirmIdentity(true);
+              props.onAnnounce(`Identity check: ${props.initial.identityWarnings.join(" ")} Review the answers before opening.`);
+              return;
+            }
+            props.onOpen(columns.map((column) => column.name), applied.rows, cleanedCsv(), stricter);
           }}
         >
           Open dataset
@@ -144,4 +174,10 @@ export function CanvasImportReview(props: {
       </div>
     </ModalDialog>
   );
+}
+
+function privacyClearMessage(stricter: boolean): string {
+  return stricter
+    ? "Privacy check: every category and pair has at least 5 responses."
+    : "Privacy check: every category has at least 5 responses.";
 }
