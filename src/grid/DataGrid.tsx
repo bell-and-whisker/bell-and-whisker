@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tableSizeLabel } from "../ui/a11y-text";
+import { spokenCard } from "../stats/trial-sims";
 
 const OVERSCAN = 8;
 
@@ -315,7 +316,8 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                 {columns.map((col, c) => {
                   const selected = focus.r === r && focus.c === c;
                   const value = rows[r]?.[c] ?? "";
-                  const spokenValue = value === "" ? "blank" : value;
+                  const spokenCardName = spokenCard(value);
+                  const spokenValue = value === "" ? "blank" : spokenCardName ? `${value}, ${spokenCardName}` : value;
                   return (
                     <div
                       key={c}

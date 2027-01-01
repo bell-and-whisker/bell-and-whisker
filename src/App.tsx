@@ -32,13 +32,23 @@ import {
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
 import { canvasImportSummary, canvasPrivacyFlags, isCanvasSurveyCsv, parseCanvasSurveyCsv, type CanvasImportResult } from "./survey/canvas-analysis";
-import { kAnonymityFlags } from "./survey/k-anonymity";
+import { kAnonymityFlags, mergeSmallCategories, suppressSmallCategories } from "./survey/k-anonymity";
 import { CanvasImportReview } from "./ui/CanvasImportReview";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
 import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceProc } from "./ui/InferencePanel";
 import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
 import { SimulateHub } from "./ui/SimulateHub";
+import { SimulatorDialog, type SimulatorRequest } from "./ui/SimulatorDialog";
+import {
+  diceSumProbability,
+  resolveSeed,
+  seededRandom,
+  simulateCards,
+  simulateCoins,
+  simulateDice,
+  type SimKind,
+} from "./stats/trial-sims";
 import { SurveyPanel } from "./ui/SurveyPanel";
 import { TransformPanel } from "./ui/TransformPanel";
 import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "./charts/MoreCharts";
@@ -122,6 +132,11 @@ export function App() {
   const [recipes, setRecipes] = useState<AnalysisRecipe[]>([]);
   const [probProc, setProbProc] = useState<ProbProc | null>(null);
   const [hubOpen, setHubOpen] = useState(false);
+  const [simKind, setSimKind] = useState<SimKind | null>(null);
+  const [lastSim, setLastSim] = useState<SimulatorRequest | null>(null);
+  const simRand = useRef<(() => number) | null>(null);
+  const simSeed = useRef<number | null>(null);
+  const simColumns = useRef<string[]>([]);
   const [transformOpen, setTransformOpen] = useState(false);
   const [present, setPresent] = useState(() => readUrlState().present === true);
   const [displayDigits, setDisplayDigits] = useState(4);
@@ -133,6 +148,10 @@ export function App() {
   const canvasFileRef = useRef<HTMLInputElement>(null);
   const [cleanedCsv, setCleanedCsv] = useState<string | null>(null);
   const [canvasReview, setCanvasReview] = useState<CanvasImportResult | null>(null);
+  const [canvasSurveyActive, setCanvasSurveyActive] = useState(false);
+  const [canvasStricter, setCanvasStricter] = useState(false);
+  const [canvasShareOk, setCanvasShareOk] = useState(false);
+  const [canvasSharePrompt, setCanvasSharePrompt] = useState(false);
   const projectRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -408,6 +427,10 @@ export function App() {
       focusResults();
       return;
     }
+    if (item.proc === "coins" || item.proc === "dice" || item.proc === "cards") {
+      setSimKind(item.proc);
+      return;
+    }
     if (item.proc === "hub") {
       setSurveyOpen(false);
       setProbProc(null);
@@ -450,12 +473,12 @@ export function App() {
       return;
     }
     if (item.proc === "export-csv") {
-      void saveExport("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv", "Exported CSV.", "CSV export was cancelled.");
+      requestCanvasShare(() => { void saveExport("bell-and-whisker.csv", tableToCsv(columns, rows), "text/csv", "Exported CSV.", "CSV export was cancelled."); });
       return;
     }
     if (item.proc === "save-project") {
       const project = JSON.stringify({ format: "bw-project", schemaVersion: 2, datasetName, datasetSlug, columns, rows, recipes }, null, 2);
-      void saveExport("bell-and-whisker.bwproj.json", project, "application/json", "Saved the project file.", "Project save was cancelled.");
+      requestCanvasShare(() => { void saveExport("bell-and-whisker.bwproj.json", project, "application/json", "Saved the project file.", "Project save was cancelled."); });
       return;
     }
     if (item.proc === "open-project") {
@@ -467,10 +490,12 @@ export function App() {
       return;
     }
     if (item.proc === "copy-data") {
-      void navigator.clipboard.writeText(tableToTsv(columns, rows)).then(
-        () => announce("Copied the data table."),
-        () => announce("Copy failed. Select the grid and use the browser copy command."),
-      );
+      requestCanvasShare(() => {
+        void navigator.clipboard.writeText(tableToTsv(columns, rows)).then(
+          () => announce("Copied the data table."),
+          () => announce("Copy failed. Select the grid and use the browser copy command."),
+        );
+      });
       return;
     }
     if (item.proc === "paste-data") {
@@ -494,12 +519,14 @@ export function App() {
         announce("This table has more than 300 rows. Save a project file instead of a share link.");
         return;
       }
-      void encodeShareState(columns, rows).then((token) => {
-        const url = `${window.location.origin}${window.location.pathname}#state=${token}`;
-        return navigator.clipboard.writeText(url).then(
-          () => announce("Copied a shareable link. Do not include personal information."),
-          () => announce(url),
-        );
+      requestCanvasShare(() => {
+        void encodeShareState(columns, rows).then((token) => {
+          const url = `${window.location.origin}${window.location.pathname}#state=${token}`;
+          return navigator.clipboard.writeText(url).then(
+            () => announce("Copied a shareable link. Do not include personal information."),
+            () => announce(url),
+          );
+        });
       });
       return;
     }
@@ -507,6 +534,62 @@ export function App() {
       setDialog(item);
       setMobileTab("analyze");
     }
+  }
+
+  function gridIsBlank(): boolean {
+    return rows.every((row) => row.every((cell) => cell.trim() === ""));
+  }
+
+  function runSimulation(request: SimulatorRequest, append: boolean) {
+    const seed = append && simSeed.current != null ? simSeed.current : resolveSeed(request.seedText);
+    if (!append || !simRand.current) {
+      simRand.current = seededRandom(seed);
+      simSeed.current = seed;
+    }
+    const rand = simRand.current;
+    const table = request.kind === "coins"
+      ? simulateCoins(request.coins!, rand)
+      : request.kind === "dice"
+        ? simulateDice(request.dice!, rand)
+        : simulateCards(request.cards!, rand);
+    const blank = gridIsBlank();
+    let nextColumns = columns;
+    let nextRows = rows;
+    if (!append && blank) {
+      nextColumns = table.columns;
+      nextRows = table.rows;
+      setDatasetName(request.kind === "coins" ? "Coin flips" : request.kind === "dice" ? "Dice rolls" : "Card draws");
+      setDatasetSlug(undefined);
+      simColumns.current = table.columns;
+    } else if (!append) {
+      const names = table.columns.map((name) => columns.includes(name) ? `${name}_sim` : name);
+      nextColumns = [...columns, ...names];
+      const height = Math.max(rows.length, table.rows.length);
+      nextRows = Array.from({ length: height }, (_, index) => [
+        ...(rows[index] ?? columns.map(() => "")),
+        ...(table.rows[index] ?? names.map(() => "")),
+      ]);
+      simColumns.current = names;
+    } else {
+      const start = columns.indexOf(simColumns.current[0] ?? "");
+      if (start < 0) throw new Error("Run the simulation once before Run Again.");
+      nextRows = [...rows, ...table.rows.map((row) => {
+        const full = columns.map(() => "");
+        row.forEach((cell, index) => { full[start + index] = cell; });
+        return full;
+      })];
+    }
+    setColumns(nextColumns);
+    setRows(nextRows);
+    setLastSim(request);
+    setRecipes((current) => [...current, { id: request.kind, options: simulatorRecipeOptions(request, seed) }]);
+    setSurveyOpen(false);
+    setHubOpen(false);
+    const summary = simulationSummary(request, simColumns.current, nextColumns, nextRows, seed, table.rows.length);
+    setResult({ kind: "notice", title: request.kind === "coins" ? "Coin Flips" : request.kind === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text });
+    setMobileTab("results");
+    announceAfterDialog(summary.spoken);
+    focusResults();
   }
 
   async function onProject(file: File) {
@@ -539,7 +622,21 @@ export function App() {
           continue;
         }
         try {
-          if (recipe.options.proc) {
+          if (recipe.id === "coins" || recipe.id === "dice" || recipe.id === "cards") {
+            const request = simulatorRequestFromRecipe(recipe);
+            const needed = recipe.id === "coins" ? "heads" : recipe.id === "dice" ? "sum" : "card_1_suit";
+            const simCols = parsed.columns.filter((name) => name === needed || name === `${needed}_sim` || name.startsWith(recipe.id === "coins" ? "coin_" : recipe.id === "dice" ? "die_" : "card_"));
+            if (!parsed.columns.some((name) => name === needed || name === `${needed}_sim`)) {
+              throw new Error(`column ${needed} is missing`);
+            }
+            const seed = typeof recipe.options.seed === "number" ? recipe.options.seed : 1;
+            const summary = simulationSummary(request, simCols, parsed.columns, parsed.rows, seed, parsed.rows.length);
+            lastResult = { kind: "notice", title: recipe.id === "coins" ? "Coin Flips" : recipe.id === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text };
+            lastCard = null;
+            setLastSim(request);
+            simSeed.current = seed;
+            simColumns.current = simCols;
+          } else if (recipe.options.proc) {
             lastCard = computeInference(inferenceRecipeFromOptions(recipe.options), parsed.columns, parsed.rows, numeric);
             lastResult = null;
           } else {
@@ -578,6 +675,25 @@ export function App() {
     }
   }
 
+  function canvasShareFlags(): string[] {
+    if (!canvasSurveyActive) return [];
+    const categorical = columns.map((_, index) => rows.some((row) => {
+      const cell = row[index] ?? "";
+      return cell !== "" && !Number.isFinite(Number(cell));
+    }));
+    return kAnonymityFlags(columns, rows, categorical, canvasStricter);
+  }
+
+  function requestCanvasShare(action: () => void) {
+    const flags = canvasShareFlags();
+    if (flags.length === 0 || canvasShareOk) {
+      action();
+      return;
+    }
+    setCanvasSharePrompt(true);
+    announce(`Privacy check: ${flags.length} categories have fewer than 5 responses. Merge them into Other, suppress them, or choose I understand, save anyway.`);
+  }
+
   async function onCanvasSurvey(file: File) {
     try {
       const text = await file.text();
@@ -586,7 +702,8 @@ export function App() {
       setSurveyOpen(false);
       setCanvasReview(imported);
       const flags = canvasPrivacyFlags(imported.columns, imported.rows);
-      announce(`${canvasImportSummary(imported)} Review the columns before opening. ${flags.length === 0 ? "Privacy check: every category and pair has at least 5 responses." : `Privacy check: ${flags.length} categories or combinations have fewer than 5 responses.`}`);
+      const identity = imported.identityWarnings.length === 0 ? "" : ` Identity check: ${imported.identityWarnings.join(" ")}`;
+      announce(`${canvasImportSummary(imported)} Review the columns before opening. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses. You can open the table now.`}${identity}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "The Canvas survey file could not be imported.";
       setLoadError(msg);
@@ -607,6 +724,8 @@ export function App() {
       setDatasetName(file.name);
       setDatasetSlug(undefined);
       setLoadError(null);
+      setCanvasSurveyActive(false);
+      setCleanedCsv(null);
       announce(`Imported ${file.name}: ${tableSizeLabel(table.rows.length, table.columns.length)}. Header ${table.headerDetected ? "detected" : "not detected"}.`);
     } catch (err) {
       const msg = err instanceof CsvError ? err.message : "The CSV could not be imported.";
@@ -743,6 +862,9 @@ export function App() {
             <h2 id="data-h">Dataset: {datasetName}</h2>
             <span className="pill">{tableSizeLabel(rows.length, columns.length)}</span>
           </div>
+          {canvasSurveyActive && canvasShareFlags().length > 0 && (
+            <p className="alert" role="alert">Privacy check: some categories have fewer than 5 responses. You can keep working here. Saving or sharing asks you to merge small categories into Other, suppress them, or confirm.</p>
+          )}
           <div className="btnrow">
             <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>Course sets</button>
             <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Import CSV</button>
@@ -752,20 +874,40 @@ export function App() {
                 type="button"
                 className="secondary"
                 onClick={() => {
-                  const categorical = columns.map((_, index) => rows.some((row) => {
-                    const cell = row[index] ?? "";
-                    return cell !== "" && !Number.isFinite(Number(cell));
-                  }));
-                  const flags = kAnonymityFlags(columns, rows, categorical);
-                  if (flags.length > 0) {
-                    announce(`Privacy check: ${flags.length} categories or combinations have fewer than 5 responses. Merge or suppress them before saving.`);
-                    return;
-                  }
-                  void saveExport("canvas-survey-cleaned.csv", cleanedCsv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
+                  requestCanvasShare(() => {
+                    void saveExport("canvas-survey-cleaned.csv", tableToCsv(columns, rows), "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
+                  });
                 }}
               >
                 Save cleaned CSV
               </button>
+            )}
+            {canvasSurveyActive && canvasShareFlags().length > 0 && (
+              <>
+                <button type="button" className="secondary" onClick={() => {
+                  const categorical = columns.map((_, index) => rows.some((row) => row[index] && !Number.isFinite(Number(row[index]))));
+                  const next = mergeSmallCategories(columns, rows, categorical);
+                  setRows(next);
+                  setCleanedCsv(tableToCsv(columns, next));
+                  setCanvasShareOk(false);
+                  announce("Merged small categories into Other.");
+                }}>Merge small categories into Other</button>
+                <button type="button" className="secondary" onClick={() => {
+                  const categorical = columns.map((_, index) => rows.some((row) => row[index] && !Number.isFinite(Number(row[index]))));
+                  const next = suppressSmallCategories(columns, rows, categorical);
+                  setRows(next);
+                  setCleanedCsv(tableToCsv(columns, next));
+                  setCanvasShareOk(false);
+                  announce("Suppressed small categories.");
+                }}>Suppress small categories</button>
+              </>
+            )}
+            {canvasSharePrompt && canvasShareFlags().length > 0 && !canvasShareOk && (
+              <button type="button" className="secondary" onClick={() => {
+                setCanvasShareOk(true);
+                setCanvasSharePrompt(false);
+                announce("Confirmed. You can save or share this table. The privacy flag is still shown.");
+              }}>I understand, save anyway</button>
             )}
             <button
               type="button"
@@ -841,7 +983,7 @@ export function App() {
             columns={columns}
             rows={rows}
             caption={`${datasetName} data grid`}
-            onChange={(c, r) => { setColumns(c); setRows(r); }}
+            onChange={(c, r) => { setColumns(c); setRows(r); setCanvasShareOk(false); }}
             onAnnounce={announce}
           />
         </section>
@@ -867,6 +1009,9 @@ export function App() {
                 <p>
                   <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>Open {result.replacedBy}</a>
                 </p>
+              )}
+              {lastSim && (
+                <button type="button" onClick={() => runSimulation(lastSim, true)}>Run Again</button>
               )}
             </div>
           )}
@@ -915,15 +1060,28 @@ export function App() {
             setCleanedCsv(csv);
             void saveExport("canvas-survey-cleaned.csv", csv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
           }}
-          onOpen={(nextColumns, nextRows, csv) => {
+            onOpen={(nextColumns, nextRows, csv, stricter) => {
             setColumns(nextColumns);
             setRows(nextRows);
             setDatasetName("Canvas class survey");
             setDatasetSlug(undefined);
             setCleanedCsv(csv);
+            setCanvasSurveyActive(true);
+            setCanvasStricter(stricter);
+            setCanvasShareOk(false);
+            setCanvasSharePrompt(false);
             setCanvasReview(null);
             setResult(null);
-            announce(`Opened the cleaned Canvas survey: ${tableSizeLabel(nextRows.length, nextColumns.length)}.`);
+            const openedColumns = nextColumns.map((name, index) => ({
+              name,
+              type: nextRows.some((row) => {
+                const cell = row[index] ?? "";
+                return cell !== "" && !Number.isFinite(Number(cell));
+              }) ? "choice" as const : "number" as const,
+              sourceHeader: name,
+            }));
+            const flags = canvasPrivacyFlags(openedColumns, nextRows, stricter);
+            announce(`Opened the cleaned Canvas survey: ${tableSizeLabel(nextRows.length, nextColumns.length)}. ${flags.length === 0 ? "Privacy check: every category has at least 5 responses." : `Privacy check: ${flags.length} categories have fewer than 5 responses.`}`);
           }}
         />
       )}
@@ -1024,6 +1182,23 @@ export function App() {
         />
       )}
 
+      {simKind && (
+        <SimulatorDialog
+          kind={simKind}
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => { setSimKind(null); restoreFocus(); }}
+          onRun={(request) => {
+            try {
+              runSimulation(request, false);
+              setSimKind(null);
+            } catch (err) {
+              announce(err instanceof Error ? err.message : "The simulation could not run.");
+              throw err;
+            }
+          }}
+        />
+      )}
+
       {dialog && (
         <ProcedureDialog
           returnFocus={dialogReturnFocus.current}
@@ -1046,6 +1221,60 @@ export function App() {
       )}
     </>
   );
+}
+
+function simulatorRecipeOptions(request: SimulatorRequest, seed: number): AnalysisRecipe["options"] {
+  return {
+    seed,
+    seedText: request.seedText,
+    coins: request.coins?.coins ?? null,
+    trials: request.coins?.trials ?? request.dice?.trials ?? request.cards?.trials ?? null,
+    pHeads: request.coins?.pHeads ?? null,
+    includeProportion: request.coins?.includeProportion ?? false,
+    dice: request.dice?.dice ?? null,
+    sides: request.dice?.sides ?? null,
+    includeExtremes: request.dice?.includeExtremes ?? false,
+    cards: request.cards?.cards ?? null,
+    replace: request.cards?.replace ?? false,
+  };
+}
+
+function simulatorRequestFromRecipe(recipe: AnalysisRecipe): SimulatorRequest {
+  const trials = typeof recipe.options.trials === "number" ? recipe.options.trials : 1;
+  const seedText = typeof recipe.options.seedText === "string" ? recipe.options.seedText : String(recipe.options.seed ?? "");
+  if (recipe.id === "coins") {
+    return {
+      kind: "coins",
+      seedText,
+      coins: {
+        coins: typeof recipe.options.coins === "number" ? recipe.options.coins : 1,
+        trials,
+        pHeads: typeof recipe.options.pHeads === "number" ? recipe.options.pHeads : 0.5,
+        includeProportion: recipe.options.includeProportion === true,
+      },
+    };
+  }
+  if (recipe.id === "dice") {
+    return {
+      kind: "dice",
+      seedText,
+      dice: {
+        dice: typeof recipe.options.dice === "number" ? recipe.options.dice : 1,
+        sides: typeof recipe.options.sides === "number" ? recipe.options.sides : 6,
+        trials,
+        includeExtremes: recipe.options.includeExtremes === true,
+      },
+    };
+  }
+  return {
+    kind: "cards",
+    seedText,
+    cards: {
+      cards: typeof recipe.options.cards === "number" ? recipe.options.cards : 1,
+      trials,
+      replace: recipe.options.replace === true,
+    },
+  };
 }
 
 function recipeOptions(result: ResultState): AnalysisRecipe["options"] {
@@ -1072,6 +1301,50 @@ function stringOption(value: string | number | boolean | null | undefined): stri
 
 function numberOption(value: string | number | boolean | null | undefined): number | undefined {
   return typeof value === "number" ? value : undefined;
+}
+
+function simulationSummary(
+  request: SimulatorRequest,
+  simCols: string[],
+  columns: string[],
+  rows: string[][],
+  seed: number,
+  added: number,
+): { text: string; spoken: string } {
+  const trials = added;
+  const pct = (value: number) => `${Math.round(value * 100)} percent`;
+  let observed = 0;
+  let theoretical = 0;
+  let label = "Heads";
+  if (request.kind === "coins") {
+    const headsAt = columns.indexOf(simCols.find((name) => name === "heads" || name === "heads_sim") ?? "");
+    const coinCount = request.coins?.coins ?? 1;
+    let heads = 0;
+    let flips = 0;
+    for (const row of rows) {
+      const value = Number(row[headsAt]);
+      if (!Number.isFinite(value)) continue;
+      heads += value;
+      flips += coinCount;
+    }
+    observed = flips ? heads / flips : 0;
+    theoretical = request.coins?.pHeads ?? 0.5;
+  } else if (request.kind === "dice") {
+    label = "Sum of 7";
+    const sumAt = columns.indexOf(simCols.find((name) => name === "sum" || name === "sum_sim") ?? "");
+    const sums = rows.map((row) => Number(row[sumAt])).filter((value) => Number.isFinite(value));
+    observed = sums.length ? sums.filter((value) => value === 7).length / sums.length : 0;
+    theoretical = diceSumProbability(request.dice?.dice ?? 1, request.dice?.sides ?? 6, 7);
+  } else {
+    label = "Heart";
+    const suitAt = columns.indexOf(simCols.find((name) => name === "card_1_suit" || name === "card_1_suit_sim") ?? "");
+    const suits = rows.map((row) => row[suitAt]).filter((value) => value);
+    observed = suits.length ? suits.filter((value) => value === "hearts").length / suits.length : 0;
+    theoretical = 0.25;
+  }
+  const spoken = `${trials} trials added. ${label}: ${pct(observed)}, theoretical ${pct(theoretical)}.`;
+  const text = `${spoken} Seed ${seed}.`;
+  return { text, spoken };
 }
 
 function procTitle(proc: string): string {
@@ -1251,6 +1524,9 @@ function ResultView(props: {
             scale={result.histScale}
             onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
             onScale={(histScale) => props.onChange({ ...result, histScale })}
+            markMean={result.markMean}
+            markMedian={result.markMedian}
+            onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
           />
         )}
         <Gaise text="Describe the shape, center, and spread. Note outliers and whether the sample is a random sample from the population of interest." />
@@ -1311,6 +1587,9 @@ function ResultView(props: {
         scale={result.histScale}
         onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
         onScale={(histScale) => props.onChange({ ...result, histScale })}
+        markMean={result.markMean}
+        markMedian={result.markMedian}
+        onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
       />
     );
   }
@@ -1343,7 +1622,13 @@ function ResultView(props: {
   }
   if (result.kind === "dotplot" && result.column) {
     const sample = collectNumeric(cells(result.column));
-    return <DotplotChart column={result.column} values={sample.values} />;
+    const stats = summaryMeasures(sample);
+    return (
+      <>
+        <MarkerChecks result={result} onChange={props.onChange} />
+        <DotplotChart column={result.column} values={sample.values} stats={{ mean: stats.mean, median: stats.median, sd: stats.sd }} markMean={result.markMean} markMedian={result.markMedian} />
+      </>
+    );
   }
   if (result.kind === "bar" && result.x && result.y) {
     const table = twoWayCounts(cells(result.x), cells(result.y));
@@ -1492,6 +1777,9 @@ function HistogramPanel(props: {
   scale?: "frequency" | "relative" | "density";
   onChange: (start: number, width: number) => void;
   onScale: (scale: "frequency" | "relative" | "density") => void;
+  markMean?: boolean;
+  markMedian?: boolean;
+  onMarks: (markMean: boolean, markMedian: boolean) => void;
 }) {
   const defaults = niceHistogramDefaults(props.values);
   const start = props.start ?? defaults.start;
@@ -1529,8 +1817,38 @@ function HistogramPanel(props: {
         </div>
         <button type="submit">Update bins</button>
       </form>
-      <HistogramChart column={props.column} bins={bins} n={props.values.length} scale={scale} />
+      <MarkerChecks
+        result={{ kind: "histogram", title: "Histogram", markMean: props.markMean, markMedian: props.markMedian }}
+        onChange={(next) => props.onMarks(!!next.markMean, !!next.markMedian)}
+      />
+      <HistogramChart
+        column={props.column}
+        bins={bins}
+        n={props.values.length}
+        scale={scale}
+        stats={(() => {
+          const summary = summaryMeasures(collectNumeric(props.values.map(String)));
+          return { mean: summary.mean, median: summary.median, sd: summary.sd };
+        })()}
+        markMean={props.markMean}
+        markMedian={props.markMedian}
+      />
     </>
+  );
+}
+
+function MarkerChecks(props: { result: ResultState; onChange: (result: ResultState) => void }) {
+  return (
+    <div className="btnrow">
+      <label className="check">
+        <input type="checkbox" checked={!!props.result.markMean} onChange={(e) => props.onChange({ ...props.result, markMean: e.target.checked })} />
+        Mark mean
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={!!props.result.markMedian} onChange={(e) => props.onChange({ ...props.result, markMedian: e.target.checked })} />
+        Mark median
+      </label>
+    </div>
   );
 }
 

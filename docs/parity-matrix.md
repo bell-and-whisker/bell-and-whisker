@@ -8,7 +8,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 
 | Status | Count |
 |---|---:|
-| Done | 44 |
+| Done | 45 |
 | Partial | 0 |
 | Missing | 0 |
 | Skipped, out of intro-stats scope | 8 |
@@ -43,6 +43,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 | Frequency table with counts, relative frequency, percent, and cumulative columns | Describe > Frequency Table | done | `tests/e2e/parity.spec.ts` |
 | Frequency order and “Other” grouping | Table is sorted by value; Other can group categories below a frequency or beyond the top N | done | `tests/unit/parity-gaps.test.ts` |
 | Histogram, bin start and width | Describe > Histogram | done | `tests/e2e/graphs.spec.ts` |
+| Histogram and dotplot mean and median markers | Mark mean and Mark median, off by default | done | `tests/e2e/graph-markers.spec.ts` |
 | Histogram relative frequency and density | Histogram scale can be frequency, relative frequency, or density | done | `tests/e2e/parity.spec.ts` |
 | Dotplot | Describe > Dotplot | done | `tests/e2e/graphs.spec.ts` |
 | Stem-and-leaf | Describe > Stem-and-Leaf | done | `tests/e2e/a11y-deep.spec.ts` |
@@ -75,6 +76,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 | Optional Tukey HSD | ANOVA dialog checkbox | done | `tests/unit/sprint2-stats.test.ts` |
 | Normal, t, chi-square, F, binomial, custom calculators | Probability | done | `tests/e2e/a11y-deep.spec.ts` |
 | Simulations hub and 13 course simulations | Simulate > Simulations Hub | done | `tests/e2e/simulations.spec.ts` |
+| Coin flips, dice rolls, and card draws | Simulate > Coin Flips, Dice Rolls, Card Draws | done | `tests/e2e/simulators.spec.ts` |
 | Presentation mode, embed, 320 px reflow | App chrome | done | `tests/e2e/embed.spec.ts` |
 
 ## Partial items left as they are
