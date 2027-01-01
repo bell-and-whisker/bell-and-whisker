@@ -47,6 +47,8 @@ import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } fr
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace, storageAvailable } from "./workspace/persist";
 import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
+import { decodeWhere, describeWhere, encodeWhere, rowsMatching } from "./stats/where";
+import { emptyWhere, WhereFields, whereFromDraft, type WhereDraft } from "./ui/WhereFields";
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
 import { DisplayDigits } from "./ui/DisplayDigits";
@@ -103,6 +105,7 @@ interface ResultState {
   histScale?: "frequency" | "relative" | "density";
   markMean?: boolean;
   markMedian?: boolean;
+  where?: import("./stats/where").WhereSpec;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -111,6 +114,7 @@ const EMPTY_ROWS = Array.from({ length: 12 }, () => ["", "", ""]);
 export function App() {
   const [columns, setColumns] = useState<string[]>(EMPTY_COLS);
   const [rows, setRows] = useState<string[][]>(EMPTY_ROWS);
+  const [filterUndo, setFilterUndo] = useState<string[][] | null>(null);
   const [datasetName, setDatasetName] = useState("Untitled workspace");
   const [datasetSlug, setDatasetSlug] = useState<string | undefined>();
   const [catalogOpen, setCatalogOpen] = useState(() => readUrlState().catalog === true);
@@ -555,6 +559,7 @@ export function App() {
           group: stringOption(recipe.options.group),
           markMean: recipe.options.markMean === true,
           markMedian: recipe.options.markMedian === true,
+          where: decodeWhere(stringOption(recipe.options.where)) ?? undefined,
         });
       }
       setRecipes([recipe]);
@@ -1367,7 +1372,7 @@ export function App() {
             rows={rows}
             caption={tx(`${datasetName} data grid`)}
             density={rowDensity}
-            onChange={(c, r) => { setColumns(c); setRows(r); setCanvasShareOk(false); }}
+            onChange={(c, r) => { setColumns(c); setRows(r); setFilterUndo(null); setCanvasShareOk(false); }}
             onAnnounce={announce}
             leading={(
               <>
@@ -1401,6 +1406,12 @@ export function App() {
               </>
             )}
           />
+          {filterUndo && (
+            <p className="note">
+              <Phrase text="Filter kept only the matching rows." />{" "}
+              <button type="button" className="secondary" onClick={() => { setRows(filterUndo); setFilterUndo(null); announce("Filter undone. The previous rows are back."); }}>{tx("Undo filter")}</button>
+            </p>
+          )}
           {rows.every((row) => row.every((cell) => cell === "")) && <p className="drop-hint">{tx("Drop a CSV or Canvas survey file on the grid.")}</p>}
         </section>
 
@@ -1441,7 +1452,12 @@ export function App() {
           {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
           {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
-          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} onEdit={() => { setInferenceEdit(inferenceCard.recipe ?? null); setEditingInference(true); setInferenceProc(inferenceCard.recipe?.proc ?? null); }} />}
+          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
+            <>
+              {inferenceCard.recipe?.where && decodeWhere(inferenceCard.recipe.where) && <p className="meta-line">{tx("Where")}: {describeWhere(decodeWhere(inferenceCard.recipe.where)!)}. {rowsMatching(columns, rows, decodeWhere(inferenceCard.recipe.where)).length} {tx("rows used")}. {tx("The table itself stays the same.")}</p>}
+              <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} onEdit={() => { setInferenceEdit(inferenceCard.recipe ?? null); setEditingInference(true); setInferenceProc(inferenceCard.recipe?.proc ?? null); }} />
+            </>
+          )}
           {surveyOpen && surveyUi && (
             <surveyUi.SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
@@ -1459,10 +1475,12 @@ export function App() {
             </div>
           )}
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result && result.kind !== "notice" && (
+            <>
+            {result.where && <p className="meta-line">{tx("Where")}: {describeWhere(result.where)}. {rowsMatching(columns, rows, result.where).length} {tx("rows used")}. {tx("The table itself stays the same.")}</p>}
             <ResultView
               result={result}
               columns={columns}
-              rows={rows}
+              rows={rowsMatching(columns, rows, result.where)}
               numericColumns={numericColumns}
               digits={displayDigits}
               onDigits={setDisplayDigits}
@@ -1476,6 +1494,7 @@ export function App() {
                 });
               }}
             />
+            </>
           )}
           {(inferenceCard || (result && result.kind !== "notice")) && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
             <div className="btnrow">
@@ -1603,6 +1622,7 @@ export function App() {
           returnFocus={dialogReturnFocus.current}
           onClose={() => { setTransformOpen(false); restoreFocus(); }}
           onApply={(nextCols, nextRows, message) => {
+            setFilterUndo(message.startsWith("Filtered to ") ? rows : null);
             setColumns(nextCols);
             setRows(nextRows);
             setTransformOpen(false);
@@ -1753,6 +1773,7 @@ function recipeOptions(result: ResultState): AnalysisRecipe["options"] {
     percent: result.percent ?? null,
     otherRule: result.otherRule ?? null,
     otherValue: result.otherValue ?? null,
+    where: encodeWhere(result.where) || null,
   };
 }
 
@@ -1844,6 +1865,7 @@ function ProcedureDialog(props: {
   const [y, setY] = useState(choices[1] ?? choices[0] ?? "");
   const [group, setGroup] = useState("");
   const [stacked, setStacked] = useState(false);
+  const [whereDraft, setWhereDraft] = useState<WhereDraft>(emptyWhere);
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -1893,6 +1915,7 @@ function ProcedureDialog(props: {
           </select>
         </div>
       )}
+      <WhereFields columns={props.columns} draft={whereDraft} onChange={setWhereDraft} />
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="btnrow dialog-actions">
         <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
@@ -1915,6 +1938,7 @@ function ProcedureDialog(props: {
               y: proc === "bar" ? y : y,
               group: group || undefined,
               stacked,
+              where: whereFromDraft(whereDraft) ?? undefined,
             });
           }}
         >

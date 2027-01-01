@@ -45,6 +45,8 @@ import { Data, Phrase } from "../i18n/Phrase";
 import { assessConditions, sampleStatisticForNullCheck, type ConditionItem } from "../stats/conditions";
 import { hypothesizedMatchesSample, nullMatchWarning } from "../stats/null-match";
 import { ModalDialog } from "./ModalDialog";
+import { decodeWhere, rowsMatching } from "../stats/where";
+import { draftFromWhere, WhereFields, encodeWhereDraft } from "./WhereFields";
 import { DisplayDigits } from "./DisplayDigits";
 import { headerLabel, MathMark, StatPhrase } from "./stat-text";
 
@@ -126,11 +128,13 @@ sigma2: string;
 tukey: boolean;
 alpha: string;
 summary: string;
+where?: string;
 }
 
 export function computeInference(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
 const { proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary } = recipe;
 const title = TITLES[proc];
+rows = rowsMatching(columns, rows, decodeWhere(recipe.where));
 const numeric = numericColumns;
 const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.trim()).filter(Boolean))].slice(0, 30);
 
@@ -466,6 +470,7 @@ export function InferenceDialog(props: {
   const [error, setError] = useState<string | null>(null);
   const [affirmed, setAffirmed] = useState(false);
   const title = TITLES[props.proc];
+  const [whereDraft, setWhereDraft] = useState(() => draftFromWhere(decodeWhere(start?.where)));
   const usesSummary = props.proc !== "gof" && props.proc !== "independence";
 
   const successChoices = useMemo(() => {
@@ -499,7 +504,7 @@ export function InferenceDialog(props: {
 
   function run(): InferenceCard {
     const recipe: InferenceRecipe = {
-      proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : summary,
+      proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : summary, where: encodeWhereDraft(whereDraft),
     };
     const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
     const context = {
@@ -512,7 +517,7 @@ export function InferenceDialog(props: {
       nullValue,
       summary,
       columns: props.columns,
-      rows: props.rows,
+      rows: rowsMatching(props.columns, props.rows, decodeWhere(recipe.where)),
     };
     const conditions = assessConditions(context, card.method);
     if (affirmed) {
@@ -731,6 +736,7 @@ export function InferenceDialog(props: {
       {props.proc === "anova" && (
         <label className="check"><input type="checkbox" checked={tukey} onChange={(e) => setTukey(e.target.checked)} /> {t("Tukey HSD")}</label>
       )}
+      {mode === "data" && <WhereFields columns={props.columns} draft={whereDraft} onChange={setWhereDraft} />}
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="btnrow dialog-actions">
         <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>

@@ -12,4 +12,5 @@ export * from "./summary-inference";
 export * from "./probability-calc";
 export * from "./transform";
 export * from "./simulate-counts";
+export * from "./where";
 export * from "./trial-sims";

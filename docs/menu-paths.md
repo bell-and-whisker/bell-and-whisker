@@ -83,6 +83,9 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Column variable
 - Compute
 - Cancel
+- Where
+- Where column
+- Undo filter
 - Number of trials
 - Success probability
 - Minimum
