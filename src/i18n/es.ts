@@ -66,6 +66,8 @@ export const ES: Record<string, string> = {
   Interpretation: "Interpretación",
   Conditions: "Condiciones",
   "Show P-value curve": "Mostrar curva del valor P",
+  "Theme: Office": "Tema: Office",
+  "Theme: Club": "Tema: Club",
   "Presentation mode": "Modo presentación",
   "Exit presentation mode": "Salir del modo presentación",
   "Results hidden, press R to reveal.": "Resultados ocultos, pulse R para mostrarlos.",
