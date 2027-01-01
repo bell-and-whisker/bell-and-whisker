@@ -22,7 +22,7 @@ const DROP = new Set([
   "itemid", "item_id", "item id",
 ]);
 
-export type CanvasColumnType = "number" | "choice";
+export type CanvasColumnType = "number" | "choice" | "text";
 
 export interface CanvasColumn {
   name: string;
@@ -39,6 +39,7 @@ export interface CanvasImportResult {
   unparsedNumbers: number;
   source: "classic" | "new-quizzes" | "unknown";
   identityWarnings: string[];
+  droppedEarlierAttempts: number;
 }
 
 function norm(header: string): string {
@@ -164,11 +165,67 @@ export function parseSurveyNumber(value: string): string | null {
   return Number.isFinite(n) ? String(n) : null;
 }
 
-function inferType(values: string[]): CanvasColumnType {
+function inferType(values: string[], itemType = ""): CanvasColumnType {
+  if (/essay|file.?upload/i.test(itemType)) return "text";
   const filled = values.map((value) => value.trim()).filter(Boolean);
   if (filled.length === 0) return "choice";
   const numeric = filled.filter((value) => parseSurveyNumber(value) !== null).length;
-  return numeric * 2 >= filled.length ? "number" : "choice";
+  if (numeric * 2 >= filled.length) return "number";
+  const long = filled.filter((value) => value.length > 40).length;
+  return long * 2 >= filled.length ? "text" : "choice";
+}
+
+function isGenericResponseHeader(header: string): boolean {
+  const key = identifierKey(header);
+  return key === "response" || key === "studentresponse";
+}
+
+/** One response column per question when New Quizzes repeats Item ID, response, and points. */
+function questionColumns(headers: string[]): Array<{ index: number; header: string; itemType: string }> | null {
+  const responseIndexes = headers.map((header, index) => isGenericResponseHeader(header) ? index : -1).filter((index) => index >= 0);
+  if (responseIndexes.length < 2) return null;
+  return responseIndexes.map((index, order) => {
+    let itemType = "";
+    for (let cursor = index - 1; cursor >= 0; cursor--) {
+      if (identifierKey(headers[cursor] ?? "") === "itemid") break;
+      if (identifierKey(headers[cursor] ?? "") === "itemtype") itemType = "";
+    }
+    for (let cursor = Math.max(0, index - 3); cursor < Math.min(headers.length, index + 4); cursor++) {
+      if (identifierKey(headers[cursor] ?? "") === "itemtype") {
+        itemType = "item-type-column";
+        break;
+      }
+    }
+    return { index, header: `Question ${order + 1}`, itemType, typeIndex: headers.findIndex((header, cursor) => Math.abs(cursor - index) <= 3 && identifierKey(header) === "itemtype") };
+  }).map((item) => ({ index: item.index, header: item.header, itemType: item.typeIndex >= 0 ? `col:${item.typeIndex}` : item.itemType }));
+}
+
+function keepLatestAttempts(headers: string[], rows: string[][]): { rows: string[][]; dropped: number } {
+  const keys = headers.map(norm);
+  const idAt = keys.findIndex((key) => key === "id" || key === "sis id" || key === "sisid" || key === "sis_id");
+  const attemptAt = keys.findIndex((key) => key === "attempt" || key === "submission attempts");
+  if (idAt < 0 || attemptAt < 0) return { rows, dropped: 0 };
+  const submittedAt = keys.findIndex((key) => key === "submitted");
+  const best = new Map<string, { row: string[]; attempt: number; submitted: string }>();
+  let dropped = 0;
+  for (const row of rows) {
+    const id = (row[idAt] ?? "").trim();
+    if (!id) continue;
+    const attempt = Number(row[attemptAt] ?? "1") || 1;
+    const submitted = submittedAt >= 0 ? (row[submittedAt] ?? "") : "";
+    const previous = best.get(id);
+    if (!previous) {
+      best.set(id, { row, attempt, submitted });
+      continue;
+    }
+    dropped += 1;
+    if (attempt > previous.attempt || (attempt === previous.attempt && submitted > previous.submitted)) {
+      best.set(id, { row, attempt, submitted });
+    }
+  }
+  if (best.size === 0) return { rows, dropped: 0 };
+  const kept = new Set([...best.values()].map((entry) => entry.row));
+  return { rows: rows.filter((row) => kept.has(row) || !(row[idAt] ?? "").trim()), dropped };
 }
 
 function uniqueNames(names: string[]): string[] {
@@ -184,6 +241,7 @@ export function applyCanvasColumns(columns: CanvasColumn[], rawRows: string[][])
   let unparsedNumbers = 0;
   const rows = rawRows.map((raw) => columns.map((column, index) => {
     const value = raw[index] ?? "";
+    if (column.type === "text") return value.replace(/\s+/g, " ").trim();
     if (column.type !== "number") return canonicalChoice(value, column.sourceHeader);
     const parsed = parseSurveyNumber(value);
     if (parsed === null) {
@@ -215,21 +273,29 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
   if (!looksLikeCanvas(headers)) throw new Error("This file does not look like a Canvas Student Analysis CSV.");
   const classic = headers.some((header) => /^\d+\s*:/.test(header.trim()));
   const newQuizzes = headers.map(norm).some((header) => header === "itemid" || header === "item id" || header === "student response" || header === "earnedpoints");
+  const latest = keepLatestAttempts(headers, table.slice(1));
 
-  const keep: Array<{ index: number; header: string }> = [];
+  const wide = questionColumns(headers);
+  const keep: Array<{ index: number; header: string; itemType: string }> = [];
   const nameIndexes: number[] = [];
   for (const [index, header] of headers.entries()) {
     if (isNameHeader(header)) nameIndexes.push(index);
-    if (isDropHeader(header)) continue;
-    if (!shortColumnName(header)) continue;
-    keep.push({ index, header });
+  }
+  if (wide) {
+    keep.push(...wide);
+  } else {
+    for (const [index, header] of headers.entries()) {
+      if (isDropHeader(header)) continue;
+      if (!shortColumnName(header)) continue;
+      keep.push({ index, header, itemType: "" });
+    }
   }
   if (keep.length === 0) throw new Error("The Canvas survey file has no question columns.");
 
   const names = uniqueNames(keep.map((item) => shortColumnName(item.header) ?? "question"));
   let droppedBlank = 0;
   const rawRows: string[][] = [];
-  for (const raw of table.slice(1)) {
+  for (const raw of latest.rows) {
     if (raw.every((cell) => cell.trim() === "")) {
       droppedBlank += 1;
       continue;
@@ -242,11 +308,16 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
     rawRows.push(row);
   }
 
-  const columns: CanvasColumn[] = names.map((name, index) => ({
-    name,
-    type: inferType(rawRows.map((row) => row[index] ?? "")),
-    sourceHeader: cleanHeader(keep[index].header),
-  }));
+  const columns: CanvasColumn[] = names.map((name, index) => {
+    const typeRef = keep[index].itemType;
+    const typeIndex = typeRef.startsWith("col:") ? Number(typeRef.slice(4)) : -1;
+    const itemType = typeIndex >= 0 ? (latest.rows.find((row) => (row[typeIndex] ?? "").trim())?.[typeIndex] ?? "") : typeRef;
+    return {
+      name,
+      type: inferType(rawRows.map((row) => row[index] ?? ""), itemType),
+      sourceHeader: cleanHeader(keep[index].header),
+    };
+  });
   const folded = rawRows.map((row) => row.slice());
   columns.forEach((column, index) => {
     if (column.type !== "choice") return;
@@ -273,12 +344,16 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
     unparsedNumbers: applied.unparsedNumbers,
     source: classic ? "classic" : newQuizzes ? "new-quizzes" : "unknown",
     identityWarnings: identityWarnings(columns, applied.rows, strippedNames),
+    droppedEarlierAttempts: latest.dropped,
   };
 }
 
-export function canvasImportSummary(result: Pick<CanvasImportResult, "responses" | "columns" | "droppedBlank" | "unparsedNumbers">): string {
+export function canvasImportSummary(result: Pick<CanvasImportResult, "responses" | "columns" | "droppedBlank" | "unparsedNumbers"> & { droppedEarlierAttempts?: number }): string {
   const rowWord = result.droppedBlank === 1 ? "row" : "rows";
   const valueWord = result.unparsedNumbers === 1 ? "value" : "values";
   const names = result.columns.map((column) => column.name).join(", ");
-  return `Imported ${result.responses} responses. Columns: ${names}. Dropped ${result.droppedBlank} blank ${rowWord}. Left ${result.unparsedNumbers} unreadable numeric ${valueWord} blank.`;
+  const attempts = result.droppedEarlierAttempts
+    ? ` Kept the latest attempt for each student and dropped ${result.droppedEarlierAttempts} earlier ${result.droppedEarlierAttempts === 1 ? "attempt" : "attempts"}.`
+    : "";
+  return `Imported ${result.responses} responses. Columns: ${names}. Dropped ${result.droppedBlank} blank ${rowWord}. Left ${result.unparsedNumbers} unreadable numeric ${valueWord} blank.${attempts}`;
 }

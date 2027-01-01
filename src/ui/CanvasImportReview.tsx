@@ -23,6 +23,7 @@ export function CanvasImportReview(props: {
   const [stricter, setStricter] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
   const [confirmIdentity, setConfirmIdentity] = useState(false);
+  const [dropEssays, setDropEssays] = useState(true);
   const applied = useMemo(() => applyCanvasColumns(columns, rawRows), [columns, rawRows]);
   const flags = useMemo(() => canvasPrivacyFlags(columns, applied.rows, stricter), [columns, applied.rows, stricter]);
   const summary = canvasImportSummary({
@@ -30,6 +31,7 @@ export function CanvasImportReview(props: {
     columns,
     droppedBlank: props.initial.droppedBlank,
     unparsedNumbers: applied.unparsedNumbers,
+    droppedEarlierAttempts: props.initial.droppedEarlierAttempts,
   });
   const categorical = columns.map((column) => column.type === "choice");
 
@@ -60,7 +62,8 @@ export function CanvasImportReview(props: {
   }
 
   function cleanedCsv(): string {
-    return tableToCsv(columns.map((column) => column.name), applied.rows);
+    const keep = columns.map((column, index) => ({ column, index })).filter((item) => !(dropEssays && item.column.type === "text"));
+    return tableToCsv(keep.map((item) => item.column.name), applied.rows.map((row) => keep.map((item) => row[item.index] ?? "")));
   }
 
   function requestSave(anyway: boolean) {
@@ -110,10 +113,11 @@ export function CanvasImportReview(props: {
                   <select
                     id={`canvas-type-${index}`}
                     value={column.type}
-                    onChange={(event) => updateColumn(index, { type: event.target.value === "number" ? "number" : "choice" })}
+                    onChange={(event) => updateColumn(index, { type: event.target.value === "number" ? "number" : event.target.value === "text" ? "text" : "choice" })}
                   >
                     <option value="number">Numeric</option>
                     <option value="choice">Categorical</option>
+                    <option value="text">Text</option>
                   </select>
                 </td>
               </tr>
@@ -138,6 +142,14 @@ export function CanvasImportReview(props: {
         </div>
       ) : (
         <p className="note">{privacyClearMessage(stricter)}</p>
+      )}
+      {columns.some((column) => column.type === "text") && (
+        <p>
+          <label>
+            <input type="checkbox" checked={dropEssays} onChange={(event) => setDropEssays(event.target.checked)} />
+            {" "}Drop essay columns
+          </label>
+        </p>
       )}
       {confirmSave && flags.length > 0 && (
         <p className="note">Saving shares this table. Merge small categories into Other, suppress them, or confirm that you want to save anyway.</p>

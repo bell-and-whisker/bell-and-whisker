@@ -97,4 +97,29 @@ describe("Canvas survey import", () => {
     expect(result.identityWarnings.some((warning) => warning.includes("name that was removed"))).toBe(true);
     expect(result.identityWarnings.join(" ")).not.toMatch(/Synthetic Student|example\.edu/);
   });
+
+  it("reshapes a 31-question New Quizzes export, keeps the latest attempt, and treats essays as text", () => {
+    const result = parseCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-new-quizzes-31.csv", "utf8"));
+    expect(result.columns).toHaveLength(31);
+    expect(result.columns.map((column) => column.name)).toEqual(Array.from({ length: 31 }, (_, index) => `question_${index + 1}`));
+    expect(result.columns.some((column) => /item|points/i.test(column.name))).toBe(false);
+    expect(result.responses).toBe(30);
+    expect(result.droppedEarlierAttempts).toBe(1);
+    expect(canvasImportSummary(result)).toMatch(/Kept the latest attempt for each student and dropped 1 earlier attempt/);
+    expect(result.columns[15]?.type).toBe("text");
+    expect(result.columns[16]?.type).toBe("text");
+    expect(result.columns[18]?.type).toBe("text");
+    expect(result.columns[0]?.type).toBe("choice");
+    expect(result.columns[11]?.type).toBe("number");
+    const student5 = result.rows.find((row, index) => result.rawRows[index] && row[0] === "Bus");
+    expect(result.rows.some((row) => row[0] === "Bus")).toBe(true);
+    expect(student5).toBeTruthy();
+    expect(result.rows[1]?.[11]).toBe("7.5");
+    expect(result.rows[2]?.[11]).toBe("7.5");
+    expect(result.identityWarnings.some((warning) => warning.includes("question_16") && warning.includes("name"))).toBe(true);
+    expect(result.identityWarnings.some((warning) => warning.includes("question_17") && warning.includes("email"))).toBe(true);
+    const flags = canvasPrivacyFlags(result.columns, result.rows);
+    expect(flags.some((flag) => flag.includes("question_16") || flag.includes("question_17") || flag.includes("question_19"))).toBe(false);
+    expect(JSON.stringify(result.columns)).not.toMatch(/Fake Student|SIS-/);
+  });
 });
