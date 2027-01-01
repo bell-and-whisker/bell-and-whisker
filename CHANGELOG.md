@@ -1,0 +1,70 @@
+# Changelog
+
+Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts` changes, add an entry here in the same change. The unit test `tests/unit/menu-changelog.test.ts` fails when the label list and this file disagree.
+
+## 2027-01-01
+
+- Recorded the ui-v1 menu and procedure labels in `docs/menu-paths.md`.
+- Label fingerprint: `7169fef4b93ceb0a`
+
+Current labels:
+
+- Workspace
+- Workspace > Open Course Dataset
+- Workspace > Import CSV
+- Workspace > Import Canvas survey results
+- Workspace > Export CSV
+- Workspace > Add Column
+- Workspace > Rename Column
+- Workspace > Copy Data
+- Workspace > Paste Data
+- Workspace > Save Project
+- Workspace > Open Project
+- Workspace > Copy Shareable Link
+- Workspace > Projector Mode
+- Workspace > Comfortable rows
+- Workspace > Spanish mode
+- Workspace > Transform & Generate
+- Workspace > Sort
+- Workspace > Filter
+- Workspace > Survey Builder & Merger (legacy)
+- Workspace > Help: Loading a Data File
+- Workspace > Help: Saving a File
+- Workspace > Help: Installing the App
+- Describe
+- Describe > Summary Measures
+- Describe > Frequency Table
+- Describe > Histogram
+- Describe > Boxplot
+- Describe > Dotplot
+- Describe > Bar Chart
+- Describe > Pie Chart
+- Describe > Stem-and-Leaf
+- Describe > Time-Series Plot
+- Describe > Normal Probability Plot
+- Relationships
+- Relationships > Scatterplot
+- Relationships > Correlation & Linear Fit
+- Relationships > Contingency Table
+- Inference
+- Inference > One Proportion
+- Inference > Two Proportions
+- Inference > One Mean
+- Inference > Two Means
+- Inference > Paired Differences
+- Inference > Chi-Square Goodness-of-Fit
+- Inference > Chi-Square Independence
+- Inference > One-Way ANOVA
+- Probability
+- Probability > Normal Distribution
+- Probability > Binomial Distribution
+- Probability > t Distribution
+- Probability > Chi-Square Distribution
+- Probability > F Distribution
+- Probability > Custom Discrete Distribution
+- Simulate
+- Simulate > Coin Flips
+- Simulate > Dice Rolls
+- Simulate > Card Draws
+- Simulate > Outlier Demo
+- Simulate > Simulations Hub

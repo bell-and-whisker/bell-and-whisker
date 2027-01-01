@@ -16,6 +16,8 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Workspace > Open Project
 - Workspace > Copy Shareable Link
 - Workspace > Projector Mode
+- Workspace > Comfortable rows
+- Workspace > Spanish mode
 - Workspace > Transform & Generate
 - Workspace > Sort
 - Workspace > Filter
