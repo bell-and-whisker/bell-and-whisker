@@ -64,6 +64,9 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 
 ## Simulate
 
+- Simulate > Coin Flips
+- Simulate > Dice Rolls
+- Simulate > Card Draws
 - Simulate > Simulations Hub
 
 ## Dialog field names used in this sprint
