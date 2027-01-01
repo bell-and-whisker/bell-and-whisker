@@ -41,7 +41,7 @@ jobs:
 
   voiceover-chrome:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'sr-check')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -71,7 +71,7 @@ jobs:
 
   voiceover-safari:
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'sr-check')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

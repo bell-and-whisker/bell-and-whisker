@@ -83,7 +83,12 @@ export async function flowDescribe(page: Page, reader: SpokenReader) {
     });
     await expect(page.getByRole("table", { name: /Summary measures for Sleep/ })).toBeVisible();
     expect(heard(phrases, /Summary Measures computed|Summary measures for Sleep/i)).toBeTruthy();
-    phrases.push(...(await collect(reader, 40)));
+    await page.getByRole("img", { name: /Histogram of/ }).scrollIntoViewIfNeeded();
+    for (let i = 0; i < 120 && !heard(phrases, /Histogram of/i); i++) {
+      await reader.next();
+      const latest = await reader.spokenPhraseLog();
+      if (latest.length) phrases.push(latest[latest.length - 1]);
+    }
     expect(heard(phrases, /Histogram of/i)).toBeTruthy();
     expect(phrases.join("\n")).not.toMatch(/NaN|Infinity/);
   } finally {
