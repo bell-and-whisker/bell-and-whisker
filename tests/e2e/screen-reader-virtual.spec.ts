@@ -76,6 +76,13 @@ test("dataset link, grid speech, menus, and a dialog", async ({ page }) => {
     expectPhrase(log, new RegExp(`button, ${name}`), `${name} menu button`);
     const menuSpeech = await speakThrough(page, 30);
     expectPhrase(menuSpeech, /menuitem,/, `${name} menu item`);
+    const firstItem = page.getByRole("menu", { name }).getByRole("menuitem").first();
+    const itemName = (await firstItem.innerText()).replace(/\s+/g, " ").trim();
+    await clearSpokenLog(page);
+    await firstItem.focus();
+    const itemPhrase = spokenText(await spokenLog(page));
+    const repeats = itemPhrase.split(itemName).length - 1;
+    expect(repeats, `${name} menu item label should be spoken once`).toBe(1);
     await page.keyboard.press("Escape");
   }
 
