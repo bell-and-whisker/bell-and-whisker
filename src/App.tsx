@@ -1977,7 +1977,8 @@ function ProcedureDialog(props: {
           type="button"
           onClick={() => {
             if (proc === "contingency" && summaryTable) {
-              if (!x || countColumns.length < 2) {
+              const selectedCounts = countColumns.length >= 2 ? countColumns : props.numericColumns.slice(0, 2);
+              if (!x || selectedCounts.length < 2) {
                 setError(t("Choose a row-label column and at least two count columns."));
                 return;
               }
@@ -1985,7 +1986,7 @@ function ProcedureDialog(props: {
                 kind: "contingency",
                 title: props.item.label,
                 x,
-                countColumns,
+                countColumns: selectedCounts,
                 where: whereFromDraft(whereDraft) ?? undefined,
               });
               return;
