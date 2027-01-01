@@ -19,6 +19,7 @@
     "bench": "playwright test tests/e2e/benchmark.spec.ts",
     "budget": "node scripts/bundle-budget.mjs",
     "contrast": "node scripts/verify-contrast.mjs",
+    "check:statcrunch": "node scripts/check-statcrunch.mjs",
     "pages-base": "node scripts/check-pages-base.mjs"
   },
   "dependencies": {
