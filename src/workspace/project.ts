@@ -46,6 +46,7 @@ export function inferenceRecipeFromOptions(options: AnalysisRecipe["options"]): 
     tukey: options.tukey === true,
     alpha: String(options.alpha ?? "0.05"),
     summary: String(options.summary ?? ""),
+    where: String(options.where ?? ""),
   };
 }
 

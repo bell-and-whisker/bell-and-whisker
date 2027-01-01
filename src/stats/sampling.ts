@@ -1,10 +1,11 @@
 import { collectNumeric, locatorPercentile, meanAndVariance, sortedCopy } from "./descriptive";
 import { mulberry32 } from "./rng";
 import { FormulaError } from "./transform";
+import { cellMatches } from "./where";
 
 export type SampleStatistic = "mean" | "median" | "sum";
 
-export interface WhereCondition {
+export interface SampleWhereCondition {
   column: number;
   op: string;
   value: string;
@@ -17,7 +18,7 @@ export interface DrawSampleRequest {
   size: number;
   samples: number;
   seed: number;
-  where?: WhereCondition | null;
+  where?: SampleWhereCondition | null;
   statistic?: SampleStatistic;
   statisticColumn?: number;
   statisticName?: string;
@@ -31,21 +32,7 @@ export interface DrawSampleResult {
   stored: string[];
 }
 
-export function cellMatches(cell: string, op: string, value: string): boolean {
-  const target = Number(value);
-  const n = Number(cell);
-  const numeric = cell.trim() !== "" && Number.isFinite(n) && Number.isFinite(target);
-  if (op === "eq") return cell.trim() === value.trim();
-  if (op === "neq") return cell.trim() !== value.trim();
-  if (!numeric) return false;
-  if (op === "lt") return n < target;
-  if (op === "le") return n <= target;
-  if (op === "gt") return n > target;
-  if (op === "ge") return n >= target;
-  return false;
-}
-
-export function eligibleRowIndices(rows: string[][], where?: WhereCondition | null): number[] {
+export function eligibleRowIndices(rows: string[][], where?: SampleWhereCondition | null): number[] {
   const indices: number[] = [];
   for (let i = 0; i < rows.length; i++) {
     if (!where || cellMatches(rows[i]?.[where.column] ?? "", where.op, where.value)) indices.push(i);
