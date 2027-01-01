@@ -48,6 +48,7 @@ import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type Ana
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
 import { applyDocumentLanguage, readLanguage, saveLanguage, TRANSLATION_REVIEWED, type Language } from "./i18n/language";
+import { applyTheme, readTheme, saveTheme, type ThemeName } from "./ui/theme";
 import { setSpanishModule, t } from "./i18n/runtime";
 import { Data, Phrase } from "./i18n/Phrase";
 import { interpret } from "./stats/interpret";
@@ -185,6 +186,7 @@ export function App() {
   const [present, setPresent] = useState(() => readUrlState().present === true);
   const [projector, setProjector] = useState(() => readUrlState().projector === true);
   const [language, setLanguage] = useState<Language>(() => readLanguage());
+  const [theme, setTheme] = useState<ThemeName>(() => readTheme());
   const [rowDensity, setRowDensity] = useState<"comfortable" | "compact">("compact");
   const [spanish, setSpanish] = useState<typeof import("./i18n/es") | null>(null);
   const [bannerHidden, setBannerHidden] = useState(false);
@@ -456,6 +458,11 @@ export function App() {
       document.body.classList.remove("grid-collapsed");
     };
   }, [present, gridCollapsed, projector, resultsHidden]);
+
+  useEffect(() => {
+    applyTheme(theme);
+    saveTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     applyDocumentLanguage(language);
@@ -1093,6 +1100,13 @@ export function App() {
           </div>
         </div>
         <div className="header-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setTheme((current) => (current === "club" ? "office" : "club"))}
+          >
+            {tx(theme === "club" ? "Theme: Club" : "Theme: Office")}
+          </button>
           <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
             {tx(present ? "Exit presentation mode" : "Presentation mode")}
           </button>
