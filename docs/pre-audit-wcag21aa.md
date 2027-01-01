@@ -54,7 +54,7 @@ Status words: **Supports**, **Partially supports**, **Does not support**, **Not 
 | 2.2.2 Pause, Stop, Hide | Supports | Reduced-motion checks pause each animated simulation in the tested set. | The other simulation pages still need the same manual look. Those pages are course simulations and were not changed here. |
 | 2.3.1 Three Flashes | Partially supports | No flashing content was found in the automated review. | Simulation animations need a manual flash check. |
 | 2.4.1 Bypass Blocks | Supports | Skip link is the first Tab stop. `tests/e2e/keyboard.spec.ts`. | None. |
-| 2.4.2 Page Titled | Partially supports | The app title is Bell and Whisker. Simulation pages have their own titles. | The title does not change when a data set opens. |
+| 2.4.2 Page Titled | Supports | The tab title is Bell and Whisker on an empty workspace, includes the data set name after a data set opens, and includes the procedure after a result. Clearing or replacing the data resets the title. `tests/e2e/page-title.spec.ts`. Simulation pages keep their own titles. | None known. |
 | 2.4.3 Focus Order | Partially supports | Menu, dialog, and results-heading focus are covered by automated tests. | A screen-reader focus-order pass is pending. |
 | 2.4.4 Link Purpose | Partially supports | Simulation and help links use visible text. | A manual review of every link is pending. |
 | 2.4.5 Multiple Ways | Not applicable | One workspace. Help opens from the menus. | None. |
@@ -98,7 +98,6 @@ Status words: **Supports**, **Partially supports**, **Does not support**, **Not 
 - Experienced screen-reader review, using `docs/screen-reader-tester-script.md`.
 - iPhone VoiceOver smoke test, optional, and ChromeVox when a Chromebook is available.
 - Manual contrast measurement of SVG text and graph marks.
-- The app title does not change when a data set opens.
 - Whether replacing a data set should ask for confirmation.
 - Course simulation pages were left unchanged. A full screen-reader pass of those pages is still open.
 - CSS zoom to 400% does not trigger the 320 px reflow layout. The 320 px viewport check is the reflow evidence. Making CSS zoom reflow the same way is a larger layout change.
