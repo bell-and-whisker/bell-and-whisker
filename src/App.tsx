@@ -94,6 +94,8 @@ interface ResultState {
   otherRule?: "none" | "below" | "top";
   otherValue?: number;
   histScale?: "frequency" | "relative" | "density";
+  markMean?: boolean;
+  markMedian?: boolean;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -552,6 +554,8 @@ export function App() {
               binStart: numberOption(recipe.options.binStart),
               binWidth: numberOption(recipe.options.binWidth),
               histScale: recipe.options.histScale === "relative" || recipe.options.histScale === "density" ? recipe.options.histScale : undefined,
+              markMean: recipe.options.markMean === true,
+              markMedian: recipe.options.markMedian === true,
             };
             lastCard = null;
           }
@@ -1054,6 +1058,8 @@ function recipeOptions(result: ResultState): AnalysisRecipe["options"] {
     binStart: result.binStart ?? null,
     binWidth: result.binWidth ?? null,
     histScale: result.histScale ?? null,
+    markMean: result.markMean ?? false,
+    markMedian: result.markMedian ?? false,
     percent: result.percent ?? null,
     otherRule: result.otherRule ?? null,
     otherValue: result.otherValue ?? null,
