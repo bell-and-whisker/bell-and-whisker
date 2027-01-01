@@ -1,6 +1,6 @@
 # Human screen-reader follow-up
 
-About 10 minutes. Automated checks already cover names, labels, keyboard access, and the phrases NVDA speaks. This follow-up is for naturalness, verbosity, and anything a STAT C1000 student would find confusing.
+About 11 minutes. Automated checks already cover names, labels, keyboard access, and the phrases NVDA speaks. This follow-up is for naturalness, verbosity, and anything a STAT C1000 student would find confusing.
 
 Do this after the pull-request checks pass. VoiceOver on iPhone and ChromeVox on a Chromebook stay manual.
 
@@ -21,6 +21,16 @@ Skim these files, or run the same flow live with NVDA and Chrome:
 5. `simulation-pause-resume.md` and `survey-builder.md` — Pause and Resume, then the empty-title error.
 
 Judge only whether the sentence sounds natural, whether anything repeats too often, and whether a student would know what to do next. Missing labels are already covered by the automated checks.
+
+Known NVDA and Chrome quirk: after Summary Measures or One Mean closes, NVDA may first say “Bell and Whisker, document” and “Skip to main content”, then read the results heading, the status, and, for One Mean, the decision sentence. Focus does land on the results heading. This lead-in is NVDA re-announcing the document after the dialog closes. It is verbose, and it does not by itself fail WCAG. The automated NVDA checks require the heading, the status, and the decision sentence, and they do not fail on that preamble.
+
+## NVDA dialog-close lead-in (1 minute)
+
+With NVDA and Chrome, run Describe > Summary Measures and Inference > One Mean.
+
+1. After Compute, does NVDA read the results heading and the status?
+2. For One Mean, does NVDA read the decision sentence with H-naught?
+3. Does the “Bell and Whisker, document … Skip to main content” lead-in bother you, or would it bother a student?
 
 ## iPhone VoiceOver (5 minutes)
 
@@ -53,6 +63,7 @@ Until that device is available, record ChromeVox as pending.
 | Check | Pass / needs a wording change | Notes |
 |---|---|---|
 | NVDA grid, result, and decision sentences | | |
+| NVDA dialog-close lead-in bothers a real user | | |
 | iPhone VoiceOver, same key flows | | |
 | Anything a student would misread | | |
 | ChromeVox on a borrowed Chromebook | pending | |

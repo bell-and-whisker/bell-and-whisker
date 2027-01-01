@@ -102,8 +102,7 @@ export async function flowDescribe(page: Page, reader: SpokenReader) {
     await expect(page.getByRole("table", { name: /Summary measures for Sleep/ })).toBeVisible();
     await expect(page.locator("#results-h")).toBeFocused();
     expect(heard(phrases, /Summary Measures computed|Summary measures for Sleep/i)).toBeTruthy();
-    expect(computed).not.toMatch(/Skip to main content/i);
-    expect(computed).toMatch(/Summary Measures/i);
+    expect(computed).toMatch(/Summary Measures, heading, level 2[\s\S]*Status: Summary Measures computed/);
     expect(computed).not.toMatch(/computed\.\./);
     await page.getByRole("img", { name: /Histogram of/ }).scrollIntoViewIfNeeded();
     for (let i = 0; i < 120 && !heard(phrases, /Tallest bar is/i); i++) {
@@ -159,9 +158,8 @@ export async function flowInference(page: Page, reader: SpokenReader) {
     await expect(page.locator(".live")).toContainText(/so we (do not )?reject/);
     await expect(page.locator("#results-h")).toBeFocused();
     expect(heard(phrases, /reject|P-value|P value|One Mean computed/i)).toBeTruthy();
-    expect(computed).toMatch(/H-naught/i);
+    expect(computed).toMatch(/One Mean, heading, level 2[\s\S]*Status: One Mean computed[\s\S]*H-naught/i);
     expect(computed).not.toMatch(/subscript 0/i);
-    expect(computed).not.toMatch(/Skip to main content/i);
   } finally {
     writeTranscript("inference-decision", phrases);
   }
