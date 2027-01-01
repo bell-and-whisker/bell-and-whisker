@@ -15,3 +15,4 @@ export * from "./sampling";
 export * from "./simulate-counts";
 export * from "./where";
 export * from "./trial-sims";
+export * from "./sampling-dist";

@@ -218,6 +218,24 @@ export function randomNormalColumn(n: number, mean: number, sd: number, seed: nu
   return out.slice(0, n);
 }
 
+export function randomExponentialColumn(n: number, mean: number, seed: number): string[] {
+  if (!(mean > 0)) throw new FormulaError("Mean must be greater than 0.");
+  const rand = mulberry32(seed);
+  return Array.from({ length: n }, () => String(-mean * Math.log(Math.max(rand(), 1e-12))));
+}
+
+export function sampleMeanColumn(samples: number, size: number, draw: () => number): string[] {
+  if (!Number.isInteger(samples) || samples < 1 || samples > 10000) throw new FormulaError("Number of samples must be a whole number from 1 to 10000.");
+  if (!Number.isInteger(size) || size < 1 || size > 10000) throw new FormulaError("Sample size must be a whole number from 1 to 10000.");
+  const means: string[] = [];
+  for (let sample = 0; sample < samples; sample++) {
+    let sum = 0;
+    for (let i = 0; i < size; i++) sum += draw();
+    means.push(String(sum / size));
+  }
+  return means;
+}
+
 export function randomSampleRows(rows: string[][], k: number, seed: number): string[][] {
   return sampleIndices(rows.length, k, seed, false).map((i) => rows[i].slice());
 }

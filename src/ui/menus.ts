@@ -17,6 +17,7 @@ export const MENUS: MenuDef[] = [
     label: "Workspace",
     items: [
       { id: "open-dataset", label: "Open Course Dataset", proc: "open-dataset" },
+      { id: "new-table", label: "New Table", proc: "new-table" },
       { id: "import-csv", label: "Import CSV", proc: "import-csv" },
       { id: "import-canvas-survey", label: "Import Canvas survey results", proc: "import-canvas-survey" },
       { id: "export-csv", label: "Export CSV", proc: "export-csv" },
@@ -97,6 +98,7 @@ export const MENUS: MenuDef[] = [
       { id: "dice", label: "Dice Rolls", proc: "dice" },
       { id: "cards", label: "Card Draws", proc: "cards" },
       { id: "outlier", label: "Outlier Demo", proc: "outlier" },
+      { id: "sampling-dist", label: "Sampling Distribution", proc: "sampling-dist" },
       { id: "hub", label: "Simulations Hub", proc: "hub" },
     ],
   },

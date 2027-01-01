@@ -22,6 +22,9 @@ import {
   formatPValue,
   frequencyTable,
   groupFrequencyOther,
+  groupedFrequencyTable,
+  countsFromSummary,
+  simulateSampleProportions,
   histogramBins,
   locatorPercentile,
   sortedCopy,
@@ -86,6 +89,7 @@ type ResultKind =
   | "stem"
   | "timeseries"
   | "qq"
+  | "sampling-dist"
   | "notice";
 
 interface ResultState {
@@ -109,6 +113,12 @@ interface ResultState {
   markMedian?: boolean;
   columns?: string[];
   where?: import("./stats/where").WhereSpec;
+  countColumn?: string;
+  pareto?: boolean;
+  simP?: string;
+  simN?: string;
+  simRuns?: string;
+  simSeed?: string;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -120,6 +130,7 @@ export function App() {
   const [filterUndo, setFilterUndo] = useState<string[][] | null>(null);
   const [datasetName, setDatasetName] = useState("Untitled workspace");
   const [datasetSlug, setDatasetSlug] = useState<string | undefined>();
+  const [parkedTables, setParkedTables] = useState<Array<{ columns: string[]; rows: string[][]; datasetName: string; datasetSlug?: string }>>([]);
   const [catalogOpen, setCatalogOpen] = useState(() => readUrlState().catalog === true);
   const [manifest, setManifest] = useState<ManifestEntry[]>([]);
   const [status, setStatus] = useState("Ready. Open a course dataset or import a CSV.");
@@ -438,9 +449,15 @@ export function App() {
       restored.current = true;
       void loadWorkspace().then((saved) => {
         if (!saved || saved.rows.length === 0) return;
-        setColumns(saved.columns);
-        setRows(saved.rows);
-        setDatasetName(saved.datasetName || "Restored workspace");
+        const tables = saved.tables?.length ? saved.tables : [{ columns: saved.columns, rows: saved.rows, datasetName: saved.datasetName }];
+        const active = Math.min(Math.max(saved.activeTable ?? 0, 0), tables.length - 1);
+        const current = tables[active] ?? tables[0];
+        if (!current) return;
+        setColumns(current.columns);
+        setRows(current.rows);
+        setDatasetName(current.datasetName || "Restored workspace");
+        setDatasetSlug(current.datasetSlug);
+        setParkedTables(tables.filter((_, index) => index !== active));
         announce(`Restored the auto-saved workspace: ${saved.rows.length} rows.`);
       }).catch(() => undefined);
     }
@@ -465,15 +482,18 @@ export function App() {
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
+      const tables = [...parkedTables, { columns, rows, datasetName, datasetSlug }];
       void saveWorkspace({
         columns,
         rows,
         datasetName,
         savedAt: new Date().toISOString(),
+        tables,
+        activeTable: tables.length - 1,
       }).catch(() => undefined);
     }, 400);
     return () => window.clearTimeout(handle);
-  }, [columns, rows, datasetName]);
+  }, [columns, rows, datasetName, datasetSlug, parkedTables]);
 
   useEffect(() => {
     document.body.classList.toggle("embed", embed);
@@ -604,7 +624,25 @@ export function App() {
     );
   }
 
-  async function loadDataset(slug: string, proc?: string, x?: string, y?: string) {
+  function tableHasData(tableRows: string[][]): boolean {
+    return tableRows.some((row) => row.some((cell) => cell.trim() !== ""));
+  }
+
+  function parkCurrentTable() {
+    if (!tableHasData(rows)) return;
+    setParkedTables((current) => [...current, { columns, rows, datasetName, datasetSlug }]);
+  }
+
+  function showTable(next: { columns: string[]; rows: string[][]; datasetName: string; datasetSlug?: string }, alongside: boolean) {
+    if (alongside) parkCurrentTable();
+    else setParkedTables([]);
+    setColumns(next.columns);
+    setRows(next.rows);
+    setDatasetName(next.datasetName);
+    setDatasetSlug(next.datasetSlug);
+  }
+
+  async function loadDataset(slug: string, proc?: string, x?: string, y?: string, alongside = false) {
     const entry = manifest.find((d) => d.slug === slug || d.aliases?.includes(slug));
     if (!entry) {
       if (manifest.length === 0) return;
@@ -643,10 +681,7 @@ export function App() {
       if (!res.ok) throw new Error(`Could not read ${entry.file}`);
       const text = await res.text();
       const table = tableFromText(text, { header: true });
-      setColumns(table.columns);
-      setRows(table.rows);
-      setDatasetName(entry.name);
-      setDatasetSlug(entry.slug);
+      showTable({ columns: table.columns, rows: table.rows, datasetName: entry.name, datasetSlug: entry.slug }, alongside);
       setLoadError(null);
       setResult((prev) => (prev?.replacedBy ? null : prev));
       const ms = performance.now() - t0;
@@ -778,6 +813,18 @@ export function App() {
     }
     if (item.proc === "open-dataset") {
       setPickerOpen(true);
+      return;
+    }
+    if (item.proc === "new-table") {
+      showTable({ columns: EMPTY_COLS, rows: EMPTY_ROWS.map((row) => row.slice()), datasetName: "Untitled workspace" }, true);
+      announce("Opened a new table. The previous table stays open.");
+      return;
+    }
+    if (item.proc === "sampling-dist") {
+      setResult({ kind: "sampling-dist", title: "Sampling Distribution", simP: "0.5", simN: "30", simRuns: "1000", simSeed: "1" });
+      setMobileTab("results");
+      announce("Sampling Distribution is open.");
+      focusResults();
       return;
     }
     if (item.proc === "row-density") {
@@ -1060,10 +1107,7 @@ export function App() {
         return;
       }
       const table = tableFromText(text, { header: "auto" });
-      setColumns(table.columns);
-      setRows(table.rows);
-      setDatasetName(file.name);
-      setDatasetSlug(undefined);
+      showTable({ columns: table.columns, rows: table.rows, datasetName: file.name }, true);
       setLoadError(null);
       setCanvasSurveyActive(false);
       setCleanedCsv(null);
@@ -1280,6 +1324,30 @@ export function App() {
             <h2 id="data-h">{tx("Dataset:")} <Data>{datasetName}</Data></h2>
             <span className="pill">{tx(tableSizeLabel(rows.length, columns.length))}</span>
           </div>
+          {parkedTables.length > 0 && (
+            <div className="field">
+              <label htmlFor="open-table">{tx("Open table")}</label>
+              <select
+                id="open-table"
+                value="current"
+                onChange={(e) => {
+                  const index = Number(e.target.value);
+                  const next = parkedTables[index];
+                  if (!next) return;
+                  const current = { columns, rows, datasetName, datasetSlug };
+                  setParkedTables((tables) => [...tables.filter((_, i) => i !== index), current]);
+                  setColumns(next.columns);
+                  setRows(next.rows);
+                  setDatasetName(next.datasetName);
+                  setDatasetSlug(next.datasetSlug);
+                  announce(`Switched to ${next.datasetName}.`);
+                }}
+              >
+                <option value="current">{datasetName}</option>
+                {parkedTables.map((table, index) => <option key={`${table.datasetName}-${index}`} value={index}>{table.datasetName}</option>)}
+              </select>
+            </div>
+          )}
           {canvasSurveyActive && canvasShareFlags().length > 0 && (
             <p className="alert" role="alert"><Phrase text="Privacy check: some categories have fewer than 5 responses. You can keep working here. Saving or sharing asks you to merge small categories into Other, suppress them, or confirm." /></p>
           )}
@@ -1594,7 +1662,7 @@ export function App() {
                   className="secondary"
                   onClick={() => {
                     setPickerOpen(false);
-                    void loadDataset(d.slug);
+                    void loadDataset(d.slug, undefined, undefined, undefined, true);
                   }}
                 >
                   <Data>{d.name}</Data> ({d.rows} <Phrase text="rows" />)
@@ -1607,7 +1675,7 @@ export function App() {
                 className="secondary"
                 onClick={() => {
                   setPickerOpen(false);
-                  void loadDataset("nhts-trips-50k");
+                  void loadDataset("nhts-trips-50k", undefined, undefined, undefined, true);
                 }}
               >
                 <Phrase text="NHTS household trips, 50,000-row benchmark" />
@@ -1861,7 +1929,6 @@ function ProcedureDialog(props: {
   onCompute: (result: ResultState) => void;
 }) {
   const proc = props.item.proc ?? "";
-  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency" || proc === "bar";
   const choices = proc === "frequency" || proc === "bar" || proc === "pie" || proc === "contingency" ? props.columns : props.numericColumns;
   const [column, setColumn] = useState(choices[0] ?? props.columns[0] ?? "");
   const [x, setX] = useState(choices[0] ?? "");
@@ -1872,6 +1939,12 @@ function ProcedureDialog(props: {
   const [summaryTable, setSummaryTable] = useState(false);
   const [countColumns, setCountColumns] = useState(props.numericColumns.slice(0, 2));
   const [summaryColumns, setSummaryColumns] = useState<string[]>([]);
+  const [binNumeric, setBinNumeric] = useState(false);
+  const [binStart, setBinStart] = useState("0");
+  const [binWidth, setBinWidth] = useState("1");
+  const [chartSummary, setChartSummary] = useState(false);
+  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency" || proc === "bar" || (proc === "pie" && chartSummary);
+  const [pareto, setPareto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setCountColumns((current) => current.length >= 2 ? current : props.numericColumns.slice(0, 2));
@@ -1880,6 +1953,13 @@ function ProcedureDialog(props: {
   return (
     <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
       <h2 id="proc-h">{t(props.item.label)}</h2>
+      {(proc === "bar" || proc === "pie") && (
+        <fieldset className="survey-q">
+          <legend>{t("Input")}</legend>
+          <label className="check"><input type="radio" name="chart-mode" checked={!chartSummary} onChange={() => setChartSummary(false)} /> {t("With data")}</label>
+          <label className="check"><input type="radio" name="chart-mode" checked={chartSummary} onChange={() => setChartSummary(true)} /> {t("With summary")}</label>
+        </fieldset>
+      )}
       {proc === "contingency" && (
         <fieldset className="survey-q">
           <legend>{t("Input")}</legend>
@@ -1957,7 +2037,27 @@ function ProcedureDialog(props: {
           </select>
         </div>
       )}
-      {proc === "bar" && (
+      {proc === "frequency" && (
+        <>
+          <label className="check"><input type="checkbox" checked={binNumeric} onChange={(e) => setBinNumeric(e.target.checked)} /> {t("Bin numerical values")}</label>
+          {binNumeric && (
+            <>
+              <div className="field">
+                <label htmlFor="freq-start">{t("Start at")}</label>
+                <input id="freq-start" value={binStart} onChange={(e) => setBinStart(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="freq-width">{t("Width")}</label>
+                <input id="freq-width" value={binWidth} onChange={(e) => setBinWidth(e.target.value)} />
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {(proc === "bar" || proc === "pie") && (
+        <label className="check"><input type="checkbox" checked={pareto} onChange={(e) => setPareto(e.target.checked)} /> {t("Order by count descending")}</label>
+      )}
+      {proc === "bar" && !chartSummary && (
         <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> {t("Stacked bars")}</label>
       )}
       {proc === "timeseries" && (
@@ -2011,6 +2111,21 @@ function ProcedureDialog(props: {
               });
               return;
             }
+            if ((proc === "bar" || proc === "pie") && chartSummary) {
+              if (!x || !y) {
+                setError(t("Choose a category column and a count column."));
+                return;
+              }
+              props.onCompute({
+                kind: proc as ResultKind,
+                title: props.item.label,
+                column: x,
+                countColumn: y,
+                pareto,
+                where: whereFromDraft(whereDraft) ?? undefined,
+              });
+              return;
+            }
             if (!needsTwo && !column) {
               setError(t("Choose a column."));
               return;
@@ -2023,6 +2138,9 @@ function ProcedureDialog(props: {
               y: proc === "bar" ? y : y,
               group: group || undefined,
               stacked,
+              binStart: proc === "frequency" && binNumeric ? Number(binStart) : undefined,
+              binWidth: proc === "frequency" && binNumeric ? Number(binWidth) : undefined,
+              pareto: (proc === "bar" || proc === "pie") ? pareto : undefined,
               where: whereFromDraft(whereDraft) ?? undefined,
             });
           }}
@@ -2148,8 +2266,13 @@ function ResultView(props: {
     );
   }
 
+  if (result.kind === "sampling-dist") {
+    return <SamplingDistPanel result={result} digits={digits} onChange={props.onChange} />;
+  }
   if (result.kind === "frequency" && result.column) {
-    const base = frequencyTable(cells(result.column));
+    const base = result.binWidth && result.binWidth > 0
+      ? groupedFrequencyTable(cells(result.column), result.binStart ?? 0, result.binWidth)
+      : frequencyTable(cells(result.column));
     const rule = result.otherRule ?? "none";
     const amount = result.otherValue ?? (rule === "top" ? 5 : 2);
     const f = groupFrequencyOther(base, rule === "below" ? { kind: "below", threshold: amount } : rule === "top" ? { kind: "top", count: amount } : { kind: "none" });
@@ -2249,9 +2372,17 @@ function ResultView(props: {
     return <GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} />;
   }
   if ((result.kind === "bar" || result.kind === "pie") && result.column) {
-    const f = frequencyTable(cells(result.column));
-    const labels = f.rows.map((r) => r.value);
-    const counts = f.rows.map((r) => r.frequency);
+    const summary = result.countColumn
+      ? countsFromSummary(cells(result.column), cells(result.countColumn), !!result.pareto)
+      : null;
+    const f = summary ? null : frequencyTable(cells(result.column));
+    let labels = summary ? summary.labels : f!.rows.map((r) => r.value);
+    let counts = summary ? summary.counts : f!.rows.map((r) => r.frequency);
+    if (!summary && result.pareto) {
+      const order = labels.map((label, i) => ({ label, count: counts[i] ?? 0 })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+      labels = order.map((item) => item.label);
+      counts = order.map((item) => item.count);
+    }
     return result.kind === "bar"
       ? <BarChart column={result.column} labels={labels} counts={counts} />
       : <PieChart column={result.column} labels={labels} counts={counts} />;
@@ -2414,6 +2545,65 @@ function PercentileBox(props: { column: string; values: number[] }) {
       <button type="submit"><Phrase text="Show percentile" /></button>
       {message && <p className="note" role="status">{message}</p>}
     </form>
+  );
+}
+
+function SamplingDistPanel(props: { result: ResultState; digits: number; onChange: (result: ResultState) => void }) {
+  const [p, setP] = useState(props.result.simP ?? "0.5");
+  const [n, setN] = useState(props.result.simN ?? "30");
+  const [runs, setRuns] = useState(props.result.simRuns ?? "1000");
+  const [seed, setSeed] = useState(props.result.simSeed ?? "1");
+  const [error, setError] = useState<string | null>(null);
+  const [sim, setSim] = useState<ReturnType<typeof simulateSampleProportions> | null>(null);
+  const show = (value: number) => formatDisplay(value, props.digits);
+  return (
+    <>
+      <div className="field">
+        <label htmlFor="sd-p">{t("Success probability")}</label>
+        <input id="sd-p" value={p} onChange={(e) => setP(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="sd-n">{t("Sample size")}</label>
+        <input id="sd-n" value={n} onChange={(e) => setN(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="sd-runs">{t("Number of samples")}</label>
+        <input id="sd-runs" value={runs} onChange={(e) => setRuns(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="sd-seed">{t("Seed")}</label>
+        <input id="sd-seed" value={seed} onChange={(e) => setSeed(e.target.value)} />
+      </div>
+      <button type="button" onClick={() => {
+        try {
+          const next = simulateSampleProportions(Number(p), Number(n), Number(runs), Number(seed));
+          setSim(next);
+          setError(null);
+          props.onChange({ ...props.result, simP: p, simN: n, simRuns: runs, simSeed: seed });
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "The sampling distribution could not be simulated.");
+        }
+      }}>{t("Compute")}</button>
+      {error && <p className="alert" role="alert">{error}</p>}
+      {sim && (
+        <>
+          <OutputTable
+            caption="Sample proportions"
+            columns={["Quantity", "Value"]}
+            rows={[
+              ["Samples", sim.runs],
+              ["Sample size", sim.n],
+              ["Mean of sample proportions", show(sim.mean)],
+              ["SD of sample proportions", show(sim.sd)],
+              ["Population proportion", show(sim.theoreticalMean)],
+              ["Theoretical SD", show(sim.theoreticalSd)],
+            ]}
+            note={`Binary population with p = ${sim.p}. Seed ${sim.seed}.`}
+          />
+          <HistogramChart column="Sample proportion" bins={histogramBins(sim.proportions)} n={sim.proportions.length} />
+        </>
+      )}
+    </>
   );
 }
 
