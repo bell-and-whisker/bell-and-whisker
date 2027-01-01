@@ -7,7 +7,7 @@ test("hypothesis tests show a shaded P-value curve that can be turned off", asyn
   await page.getByRole("menuitem", { name: "One Mean" }).click();
   await page.getByLabel("Null value").fill("8");
   await page.getByRole("button", { name: "Compute" }).click();
-  await expect(page.getByRole("img", { name: "P-value curve" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "P-value curve" })).toBeVisible();
   await expect(page.getByLabel("Show P-value curve")).toBeChecked();
   await expect(page.locator("svg.chart desc")).toContainText("P-value");
   await expect(page.locator("svg.chart desc")).toContainText("shaded");

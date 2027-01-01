@@ -51,10 +51,10 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
         return (
           <g key={s.group}>
             <line x1={cx} x2={cx} y1={yMap(s.stats.whiskerLow)} y2={yMap(s.stats.whiskerHigh)} stroke={NAVY} strokeWidth={2} />
-            <rect data-plot-mark="box" x={cx - w / 2} y={yMap(s.stats.q3)} width={w} height={Math.max(1, yMap(s.stats.q1) - yMap(s.stats.q3))} fill={FILLS[i % FILLS.length]} stroke={SLATE} />
+            <rect data-plot-mark="box" data-tip={`${s.group}: minimum ${s.stats.min}, Q1 ${s.stats.q1}, median ${s.stats.median}, Q3 ${s.stats.q3}, maximum ${s.stats.max}. Outliers: ${s.stats.outliers.length ? s.stats.outliers.join(", ") : "none"}.`} x={cx - w / 2} y={yMap(s.stats.q3)} width={w} height={Math.max(1, yMap(s.stats.q1) - yMap(s.stats.q3))} fill={FILLS[i % FILLS.length]} stroke={SLATE} />
             <line x1={cx - w / 2} x2={cx + w / 2} y1={yMap(s.stats.median)} y2={yMap(s.stats.median)} stroke="#fff" strokeWidth={2} />
             {s.stats.outliers.map((o, k) => (
-              <circle key={k} data-plot-mark="point" cx={cx} cy={yMap(o)} r={3.5} fill="#fff" stroke={AMBER} strokeWidth={2} />
+              <circle key={k} data-plot-mark="point" data-tip={`${s.group} outlier ${o}.`} cx={cx} cy={yMap(o)} r={3.5} fill="#fff" stroke={AMBER} strokeWidth={2} />
             ))}
             <text x={cx} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>{s.group}</text>
           </g>
@@ -111,7 +111,7 @@ export function GroupedBarChart(props: {
                 const y = yMap(acc + v);
                 const h = yMap(acc) - y;
                 acc += v;
-                return <rect key={c} data-plot-mark="bar" x={x0} y={y} width={Math.max(8, slot - 16)} height={Math.max(0, h)} fill={FILLS[j % FILLS.length]} stroke={SLATE} />;
+                return <rect key={c} data-plot-mark="bar" data-tip={`${lab}, ${c}: count ${v}.`} x={x0} y={y} width={Math.max(8, slot - 16)} height={Math.max(0, h)} fill={FILLS[j % FILLS.length]} stroke={SLATE} />;
               })}
               <text x={x0 + (slot - 16) / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>{lab}</text>
             </g>
@@ -122,7 +122,7 @@ export function GroupedBarChart(props: {
           <g key={lab}>
             {props.colLabels.map((c, j) => {
               const v = props.counts[i][j];
-              return <rect key={c} data-plot-mark="bar" x={x0 + j * bw} y={yMap(v)} width={bw - 2} height={PLOT.bottom - yMap(v)} fill={FILLS[j % FILLS.length]} stroke={SLATE} />;
+              return <rect key={c} data-plot-mark="bar" data-tip={`${lab}, ${c}: count ${v}.`} x={x0 + j * bw} y={yMap(v)} width={bw - 2} height={PLOT.bottom - yMap(v)} fill={FILLS[j % FILLS.length]} stroke={SLATE} />;
             })}
             <text x={PLOT.left + slot * i + slot / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>{lab}</text>
           </g>
@@ -163,7 +163,7 @@ export function QQChart(props: { column: string; points: QQPoint[] }) {
       <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
       <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
       {props.points.map((p) => (
-        <circle key={p.order} data-plot-mark="point" cx={xMap(p.theoretical)} cy={yMap(p.sample)} r={3.5} fill={TEAL} stroke={NAVY} />
+        <circle key={p.order} data-plot-mark="point" data-tip={`Order ${p.order}: sample ${p.sample}, theoretical quantile ${p.theoretical.toFixed(3)}.`} cx={xMap(p.theoretical)} cy={yMap(p.sample)} r={3.5} fill={TEAL} stroke={NAVY} />
       ))}
       <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>Theoretical normal quantile</text>
     </ChartFrame>
@@ -203,7 +203,7 @@ export function TimeSeriesChart(props: { column: string; values: number[]; xLabe
       <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
       <path d={path} fill="none" stroke={NAVY} strokeWidth={2} />
       {props.values.map((v, i) => (
-        <circle key={i} data-plot-mark="point" cx={xMap(props.xs[i])} cy={yMap(v)} r={3} fill={TEAL} stroke={NAVY} />
+        <circle key={i} data-plot-mark="point" data-tip={`${props.xLabel} ${props.xs[i]}, ${props.column} ${v}, row ${i + 1}.`} cx={xMap(props.xs[i])} cy={yMap(v)} r={3} fill={TEAL} stroke={NAVY} />
       ))}
       <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>{props.xLabel}</text>
     </ChartFrame>

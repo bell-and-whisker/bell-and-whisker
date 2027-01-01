@@ -6,7 +6,7 @@ test("normal calculator, stem plot, hub, and presentation mode pass axe", async 
   await page.getByRole("button", { name: "Probability", exact: true }).click();
   await page.getByRole("menuitem", { name: "Normal Distribution" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Normal Distribution" })).toBeVisible();
-  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.locator('svg.chart')).toBeVisible();
   await page.getByRole("button", { name: "Compute" }).click();
   await expect(page.locator("svg.chart desc")).toContainText(/Shaded area to the left of x = 1.*Normal.*0\.8413/);
   await expect(page.locator(".note")).toContainText("0.8413");

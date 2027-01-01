@@ -6,7 +6,7 @@ test("outlier demo moves one point and updates live readouts", async ({ page }) 
   await page.getByRole("button", { name: "Simulate", exact: true }).click();
   await page.getByRole("menuitem", { name: "Outlier Demo" }).click();
   await expect(page.getByRole("heading", { name: "Outlier Demo" })).toBeVisible();
-  await expect(page.getByRole("img", { name: /Dotplot/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Dotplot/ })).toBeVisible();
   const before = await page.locator("svg.chart desc").textContent();
   await page.getByLabel("Outlier value, typed").fill("110");
   await expect(page.getByText(/The mean follows the outlier/)).toBeVisible();
@@ -16,7 +16,7 @@ test("outlier demo moves one point and updates live readouts", async ({ page }) 
   await expect(page.locator("[aria-live=polite]").filter({ hasText: /Mean / })).toBeVisible({ timeout: 2000 });
 
   await page.getByLabel("Scatterplot").check();
-  await expect(page.getByRole("img", { name: /Scatterplot/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Scatterplot/ })).toBeVisible();
   const equation = page.locator("p").filter({ hasText: /R² =/ });
   const beforeEquation = await equation.innerText();
   await page.getByLabel("Point y value, typed").fill("34");

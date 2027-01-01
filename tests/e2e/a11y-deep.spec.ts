@@ -244,12 +244,12 @@ test("contrast, presentation mode, forced colors, and reduced motion", async ({ 
 
   await page.emulateMedia({ forcedColors: "active" });
   await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
-  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.locator('svg.chart')).toBeVisible();
   const cell = page.locator('[data-r="0"][data-c="0"]');
   await cell.focus();
   const selected = await cell.evaluate((el) => getComputedStyle(el).outlineStyle !== "none" || getComputedStyle(el).boxShadow !== "none");
   expect(selected).toBe(true);
-  const graphStroke = await page.locator('svg[role="img"] rect[data-plot-mark], svg[role="img"] line').first().evaluate((el) => {
+  const graphStroke = await page.locator('svg.chart rect[data-plot-mark], svg.chart line').first().evaluate((el) => {
     const s = getComputedStyle(el);
     return s.stroke !== "none" || s.fill !== "none";
   });
@@ -296,8 +296,8 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
       await expect(page.getByText(/Stem-and-leaf of/)).toBeVisible();
       continue;
     }
-    await expect(page.locator('svg[role="img"]').first()).toBeVisible();
-    const desc = page.locator('svg[role="img"] desc').first();
+    await expect(page.locator('svg.chart').first()).toBeVisible();
+    const desc = page.locator('svg.chart desc').first();
     await expect(desc).not.toHaveText("");
     const before = await desc.textContent();
     await assertChartA11y(page);
@@ -313,11 +313,11 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
     await page.getByRole("button", { name: "Probability", exact: true }).click();
     await page.getByRole("menuitem", { name: proc }).click();
     await page.getByRole("button", { name: "Compute" }).click();
-    await expect(page.locator('svg[role="img"]')).toBeVisible();
-    const before = await page.locator('svg[role="img"] desc').textContent();
+    await expect(page.locator('svg.chart')).toBeVisible();
+    const before = await page.locator('svg.chart desc').textContent();
     await page.getByLabel("x", { exact: true }).fill(proc === "Binomial Distribution" ? "4" : "0");
     await page.getByRole("button", { name: "Compute" }).click();
-    await expect(page.locator('svg[role="img"] desc')).not.toHaveText(before ?? "");
+    await expect(page.locator('svg.chart desc')).not.toHaveText(before ?? "");
     const tableToggle = page.getByRole("button", { name: /data table/ });
     if (await tableToggle.count()) {
       const label = await tableToggle.first().innerText();
@@ -327,7 +327,7 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
   }
 
   await page.goto("/simulations/01-law-of-large-numbers.html");
-  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.locator('svg.chart')).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();
   await page.goto("/simulations/08-variable-sorter-question-builder.html");
   await expect(page.getByRole("table", { name: /Sorted variable counts/ })).toBeVisible();
