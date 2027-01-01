@@ -29,7 +29,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 | Stack and unstack | Transform & Generate | done | `tests/unit/transform.test.ts` |
 | Sort | Transform & Generate > Sort | done | `tests/e2e/parity.spec.ts` |
 | Subset or filter by condition | Transform & Generate > Filter | done | `tests/unit/transform.test.ts` |
-| Draw random sample, sequence, random data | Transform & Generate | done | `tests/unit/transform.test.ts` |
+| Draw random sample, sequence, random data | Transform & Generate > Draw random sample | done | `tests/unit/sampling.test.ts` |
 | Survey builder and merger | Workspace > Survey Builder & Merger | done | `tests/e2e/survey.spec.ts` |
 | 50,000-row grid | Data grid | done | `tests/e2e/benchmark.spec.ts` |
 

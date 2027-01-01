@@ -11,5 +11,6 @@ export * from "./tukey";
 export * from "./summary-inference";
 export * from "./probability-calc";
 export * from "./transform";
+export * from "./sampling";
 export * from "./simulate-counts";
 export * from "./trial-sims";

@@ -28,6 +28,7 @@ export interface SummaryMeasures {
   iqr: number;
   sum: number;
   mode: number[] | "none" | "multiple";
+  cv: number;
 }
 
 const MISSING_TOKENS = new Set(["", "na", "n/a", "nan", "null", "."]);
@@ -124,7 +125,7 @@ export function summaryMeasures(sample: NumericSample): SummaryMeasures {
   if (n === 0) {
     return {
       n, missing, mean: NaN, variance: NaN, sd: NaN, se: NaN, median: NaN,
-      range: NaN, min: NaN, max: NaN, q1: NaN, q3: NaN, iqr: NaN, sum: 0, mode: "none",
+      range: NaN, min: NaN, max: NaN, q1: NaN, q3: NaN, iqr: NaN, sum: 0, mode: "none", cv: NaN,
     };
   }
   const { mean, variance, sum } = meanAndVariance(values);
@@ -152,6 +153,7 @@ export function summaryMeasures(sample: NumericSample): SummaryMeasures {
     iqr: q3 - q1,
     sum,
     mode: modes(values),
+    cv: n >= 2 && mean !== 0 ? (sd / Math.abs(mean)) * 100 : NaN,
   };
 }
 
