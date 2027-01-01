@@ -7,6 +7,7 @@ export interface UrlState {
   x?: string;
   y?: string;
   present?: boolean;
+  projector?: boolean;
 }
 
 export function readUrlState(search = window.location.search): UrlState {
@@ -20,6 +21,7 @@ export function readUrlState(search = window.location.search): UrlState {
     x: q.get("x") ?? undefined,
     y: q.get("y") ?? undefined,
     present: q.get("present") === "1",
+    projector: q.get("projector") === "1",
   };
 }
 

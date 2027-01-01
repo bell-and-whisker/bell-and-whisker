@@ -15,6 +15,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Workspace > Save Project
 - Workspace > Open Project
 - Workspace > Copy Shareable Link
+- Workspace > Projector Mode
 - Workspace > Transform & Generate
 - Workspace > Sort
 - Workspace > Filter
@@ -82,6 +83,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 
 ## URL scheme
 
+- `?projector=1` opens projector mode.
 - `?dataset=<slug>` opens a bundled course dataset. Replaced slugs, including `bikeshare`, `lab-measles-vaccine-coverage-by-country`, `astrological-signs`, `happiness-by-age-group`, and `chick-weights-by-feed`, show a replacement notice with a link to the new slug.
 - `?data=12,15,9&name=Weights` opens one inline column.
 - `?cols=Hours:1,2,3|Score:65,70,78` opens inline columns.
