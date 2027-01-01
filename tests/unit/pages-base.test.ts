@@ -6,8 +6,8 @@ describe("Pages base path", () => {
     expect(pagesBase({})).toBe("./");
   });
 
-  it("defaults the Pages build to the project path", () => {
-    expect(pagesBase({ GITHUB_PAGES: "true" })).toBe("/bell-and-whisker/");
+  it("defaults the Pages build to the custom-domain root", () => {
+    expect(pagesBase({ GITHUB_PAGES: "true" })).toBe("/");
   });
 
   it("serves a custom domain from the site root", () => {

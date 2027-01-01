@@ -5,8 +5,7 @@ import { pagesBase } from "./scripts/pages-base.ts";
 export default defineConfig({
   plugins: [react()],
   // Local, CI, and PR artifact builds stay relative.
-  // Pages builds use PAGES_BASE, which defaults to /bell-and-whisker/.
-  // A custom domain at the site root uses PAGES_BASE=/.
+  // Pages builds use PAGES_BASE, which defaults to / for bellandwhisker.com.
   base: pagesBase(),
   build: {
     target: "es2022",

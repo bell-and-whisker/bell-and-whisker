@@ -8,7 +8,7 @@ Bell and Whisker runs entirely in the browser. It does not use accounts, cookies
 
 ## Preview
 
-A public test deployment is published from `main` on GitHub Pages. Until a custom domain is set, that site uses the project path `/bell-and-whisker/`. The build base comes from `PAGES_BASE`. This preview is not linked from the course, and it stays marked `noindex` with a `robots.txt` disallow so search engines should not list it. Custom-domain steps are in `docs/custom-domain.md`. Those steps are not active yet.
+The production site is `https://bellandwhisker.com`. The Pages build uses the site root. Old `https://bell-and-whisker.github.io/bell-and-whisker/` links redirect there, and the path plus query string, including `?data=` and share links, stay on the redirected URL. The site stays marked `noindex` with a `robots.txt` disallow so search engines should not list it. DNS and Pages steps are in `docs/custom-domain.md`. Do not merge the domain change until DNS resolves to GitHub Pages.
 
 ## Develop
 

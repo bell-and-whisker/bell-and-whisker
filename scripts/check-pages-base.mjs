@@ -19,12 +19,13 @@ function build(base) {
   } else if (!html.includes("/bell-and-whisker/")) {
     throw new Error("project build did not emit the /bell-and-whisker/ base");
   }
-  if (existsSync("dist/CNAME") || existsSync("CNAME") || existsSync("public/CNAME")) {
-    throw new Error("a CNAME file is present before the custom domain is activated");
-  }
+  const cname = readFileSync("dist/CNAME", "utf8").trim();
+  if (cname !== "bellandwhisker.com") throw new Error(`${base}: CNAME must be bellandwhisker.com`);
+  if (!html.includes("https://bellandwhisker.com/")) throw new Error(`${base}: canonical URL is missing`);
 }
 
-build("/bell-and-whisker/");
 build("/");
+build("/bell-and-whisker/");
 execFileSync("npm", ["run", "build"], { stdio: "inherit", env: { ...process.env, GITHUB_PAGES: "", PAGES_BASE: "" } });
-console.log("Pages base builds passed for /bell-and-whisker/ and /.");
+console.log("Pages base builds passed for / and /bell-and-whisker/.");
+
