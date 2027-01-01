@@ -11,7 +11,6 @@ export function OutlierSim() {
   const dot = useMemo(() => dotplotPreset(preset), [preset]);
   const scatter = useMemo(() => scatterPreset(preset), [preset]);
   const [point, setPoint] = useState(dot.start);
-  const [moveX, setMoveX] = useState(false);
   const [px, setPx] = useState(scatter.startX);
   const [py, setPy] = useState(scatter.startY);
   const [spoken, setSpoken] = useState("");
@@ -64,25 +63,25 @@ export function OutlierSim() {
         </>
       ) : (
         <>
-          <div className="field">
-            <label htmlFor="outlier-y">{t("Move the point vertically")}</label>
-            <input id="outlier-y" type="range" min={scatter.yMin} max={scatter.yMax} step={0.5} value={py} onChange={(e) => setPy(Number(e.target.value))} />
-            <input aria-label={t("Point y value, typed")} inputMode="decimal" value={String(py)} onChange={(e) => {
-              const next = Number(e.target.value);
-              if (Number.isFinite(next)) setPy(next);
-            }} />
-          </div>
-          <label className="check"><input type="checkbox" checked={moveX} onChange={(e) => setMoveX(e.target.checked)} /> {t("Also move the point horizontally")}</label>
-          {moveX && (
+          <div className="outlier-sliders">
             <div className="field">
               <label htmlFor="outlier-x">{t("Move the point horizontally")}</label>
               <input id="outlier-x" type="range" min={scatter.xMin} max={scatter.xMax} step={0.5} value={px} onChange={(e) => setPx(Number(e.target.value))} />
-              <input aria-label={t("Point x value, typed")} inputMode="decimal" value={String(px)} onChange={(e) => {
+              <input className="compact-input" aria-label={t("Point x value, typed")} inputMode="decimal" value={String(px)} onChange={(e) => {
                 const next = Number(e.target.value);
                 if (Number.isFinite(next)) setPx(next);
               }} />
             </div>
-          )}
+            <div className="field">
+              <label htmlFor="outlier-y">{t("Move the point vertically")}</label>
+              <input id="outlier-y" type="range" min={scatter.yMin} max={scatter.yMax} step={0.5} value={py} onChange={(e) => setPy(Number(e.target.value))} />
+              <input className="compact-input" aria-label={t("Point y value, typed")} inputMode="decimal" value={String(py)} onChange={(e) => {
+                const next = Number(e.target.value);
+                if (Number.isFinite(next)) setPy(next);
+              }} />
+            </div>
+          </div>
+          <p className="stat-math">{`(x, y) = (${px.toFixed(1)}, ${py.toFixed(1)})`}</p>
           <ScatterChart xName="x" yName="y" x={xs} y={ys} fit={fit} />
           <p>{regressionEquation(fit.intercept, fit.slope, fit.r)}. R² = {fit.rSquared.toFixed(3)}.</p>
         </>

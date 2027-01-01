@@ -37,7 +37,8 @@ export function scatterPreset(preset: OutlierPreset): { x: number[]; y: number[]
     x.push(xv);
     y.push(yv);
   }
-  return { x, y, startX: 6, startY: 18, xMin: 1, xMax: 12, yMin: 4, yMax: 36 };
+  const xMax = 12;
+  return { x, y, startX: xMax, startY: 18, xMin: 1, xMax, yMin: 4, yMax: 36 };
 }
 
 export function dotplotStats(values: number[]): { mean: number; median: number; sd: number } {
