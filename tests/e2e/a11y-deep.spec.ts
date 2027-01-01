@@ -338,7 +338,9 @@ test("errors, labels, status messages, and pointer cancellation", async ({ page 
   await page.getByRole("button", { name: "Inference", exact: true }).click();
   await page.getByRole("menuitem", { name: "One Mean" }).click();
   await page.getByRole("radio", { name: "With summary" }).check();
-  await page.getByLabel("Summary values").fill("3, 4, 0");
+  await page.getByLabel("Sample size").fill("3");
+  await page.getByLabel("Sample mean").fill("4");
+  await page.getByLabel("Sample SD").fill("0");
   await page.getByRole("button", { name: "Compute" }).click();
   await expect(page.getByRole("alert")).toContainText(/SD|variation|greater than 0/);
 
