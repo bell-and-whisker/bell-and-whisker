@@ -349,5 +349,7 @@ body.present.grid-collapsed .pane-results { display: block; }
   }
   .chart rect[data-plot-mark], .chart circle[data-plot-mark] { fill: Canvas; stroke: CanvasText; stroke-width: 2px; }
   .chart path[data-plot-mark], .chart path { fill: Canvas; stroke: CanvasText; }
+  .chart path[data-plot-mark="shade"] { fill: Highlight; stroke: none; }
+  .chart path:not([data-plot-mark]) { fill: none; }
   .chart line { fill: none; }
 }
