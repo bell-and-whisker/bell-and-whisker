@@ -31,6 +31,7 @@ export const ES: Record<string, string> = {
   "Help: Saving a File": "Ayuda: guardar un archivo",
   "Help: Installing the App": "Ayuda: instalar la aplicación",
   "Summary Measures": "Medidas de resumen",
+  "Additional columns": "Columnas adicionales",
   Variance: "Varianza",
   Range: "Rango",
   Sum: "Suma",

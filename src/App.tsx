@@ -1845,7 +1845,7 @@ function ProcedureDialog(props: {
   const [y, setY] = useState(choices[1] ?? choices[0] ?? "");
   const [group, setGroup] = useState("");
   const [stacked, setStacked] = useState(false);
-  const [summaryColumns, setSummaryColumns] = useState(props.numericColumns.slice(0, 1));
+  const [summaryColumns, setSummaryColumns] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -1866,10 +1866,19 @@ function ProcedureDialog(props: {
             </select>
           </div>
         </>
-      ) : proc === "summary" ? (
+      ) : (
+
+        <div className="field">
+          <label htmlFor="one-col">{t("Column")}</label>
+          <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
+            {choices.map((c) => <option key={c} lang="en">{c}</option>)}
+          </select>
+        </div>
+      )}
+      {proc === "summary" && props.numericColumns.length > 1 && (
         <fieldset className="sample-cols">
-          <legend>{t("Columns")}</legend>
-          {props.numericColumns.map((c) => (
+          <legend>{t("Additional columns")}</legend>
+          {props.numericColumns.filter((c) => c !== column).map((c) => (
             <label key={c} className="check">
               <input
                 type="checkbox"
@@ -1880,13 +1889,6 @@ function ProcedureDialog(props: {
             </label>
           ))}
         </fieldset>
-      ) : (
-        <div className="field">
-          <label htmlFor="one-col">{t("Column")}</label>
-          <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
-            {choices.map((c) => <option key={c} lang="en">{c}</option>)}
-          </select>
-        </div>
       )}
       {(proc === "summary" || proc === "boxplot" || proc === "scatter" || proc === "regression") && (
         <div className="field">
@@ -1920,15 +1922,16 @@ function ProcedureDialog(props: {
               return;
             }
             if (proc === "summary") {
-              if (summaryColumns.length === 0) {
+              if (!column) {
                 setError(t("Choose a column."));
                 return;
               }
+              const chosen = [column, ...summaryColumns.filter((name) => name !== column)];
               props.onCompute({
                 kind: "summary",
                 title: props.item.label,
-                column: summaryColumns[0],
-                columns: group ? undefined : summaryColumns,
+                column,
+                columns: group ? undefined : chosen,
                 group: group || undefined,
               });
               return;

@@ -26,7 +26,7 @@ test("summary measures can use several columns", async ({ page }) => {
   await page.goto("/?dataset=lab-health-insurance-by-region");
   await page.getByRole("button", { name: "Describe", exact: true }).click();
   await page.getByRole("menuitem", { name: "Summary Measures" }).click();
-  await page.getByRole("checkbox", { name: "Uninsured" }).check();
+  await page.getByLabel("Column", { exact: true }).selectOption("Uninsured");
   await page.getByRole("checkbox", { name: "Insured", exact: true }).check();
   await page.getByRole("button", { name: "Compute" }).click();
   await expect(page.getByRole("table", { name: "Summary measures for selected columns" })).toBeVisible();
@@ -40,9 +40,8 @@ test("summary column choices are operable from the keyboard", async ({ page }) =
   await page.keyboard.press("Enter");
   await page.getByRole("menuitem", { name: "Summary Measures" }).focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("checkbox", { name: "Sleep" }).focus();
-  await page.keyboard.press("Space");
-  await page.keyboard.press("Space");
+  await expect(page.getByLabel("Column", { exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
   await page.getByRole("button", { name: "Compute" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("table", { name: /Summary measures for Sleep/ })).toBeVisible();
