@@ -37,6 +37,7 @@ import {
   twoMeanZIntervalFromSummary,
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
+import { formatDisplay } from "../stats/format";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
 import { t } from "../i18n/runtime";
@@ -837,13 +838,6 @@ function MathHeader({ text }: { text: string }) {
   const parts = text.split(/(p0)/);
   return <>{parts.map((part, i) => part === "p0" ? <MathMark key={i} mark="p0" /> : part)}</>;
 }
-
-function formatDisplay(value: number, digits: number): string {
-  if (!Number.isFinite(value)) return "—";
-  if (Number.isInteger(value) && Math.abs(value) < 1e6) return String(value);
-  return value.toFixed(digits);
-}
-
 
 function frequencyFromColumn(values: string[]): number[] {
   const counts = new Map<string, number>();
