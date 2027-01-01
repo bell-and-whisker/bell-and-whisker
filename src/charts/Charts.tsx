@@ -5,13 +5,8 @@ import type { LinearFit } from "../stats/regression";
 import { clipSegment, PLOT, PLOT_H, PLOT_W } from "./clip";
 import { axisTitle, formatTick, regressionEquation } from "./format";
 import { markerDescription, type MarkerStats } from "./markers";
+import { chart, inlineSvgPaint, SERIES } from "./paint";
 import { t } from "../i18n/runtime";
-
-const NAVY = "#1F4E79";
-const TEAL = "#00695C";
-const AMBER = "#9A5B00";
-const SLATE = "#263238";
-const GRID = "#D0DAE0";
 
 export interface ChartTable {
   caption: string;
@@ -73,6 +68,7 @@ export function ChartFrame(props: {
     const clone = svg.cloneNode(true) as SVGSVGElement;
     const desc = clone.querySelector("desc");
     if (desc) desc.textContent = alt;
+    inlineSvgPaint(svg, clone);
     download(`${props.title.replace(/[^\w]+/g, "-").toLowerCase()}.svg`, new Blob([clone.outerHTML], { type: "image/svg+xml" }));
   }
 
@@ -82,6 +78,7 @@ export function ChartFrame(props: {
     const clone = svg.cloneNode(true) as SVGSVGElement;
     const desc = clone.querySelector("desc");
     if (desc) desc.textContent = alt;
+    const bg = inlineSvgPaint(svg, clone);
     const xml = new XMLSerializer().serializeToString(clone);
     const image = new Image();
     image.onload = () => {
@@ -90,7 +87,7 @@ export function ChartFrame(props: {
       canvas.height = 372 * scale;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((blob) => {
@@ -274,12 +271,12 @@ function Axes(props: {
         y={PLOT.top}
         width={PLOT_W}
         height={PLOT_H}
-        fill="#fff"
+        fill={chart.bg}
       />
       {props.yTicks.map((t) => (
         <g key={`y${t}`}>
-          <line x1={PLOT.left} x2={PLOT.right} y1={props.yMap(t)} y2={props.yMap(t)} stroke={GRID} />
-          <text data-tick="y" x={PLOT.left - 8} y={props.yMap(t) + 4} textAnchor="end" fontSize={12} fill={SLATE}>
+          <line x1={PLOT.left} x2={PLOT.right} y1={props.yMap(t)} y2={props.yMap(t)} stroke={chart.grid} strokeWidth={1} />
+          <text data-tick="y" x={PLOT.left - 8} y={props.yMap(t) + 4} textAnchor="end" fontSize={13} fill={chart.axis}>
             {formatTick(t)}
           </text>
         </g>
@@ -288,25 +285,25 @@ function Axes(props: {
         const x = props.xMap(t);
         const anchor = i === 0 ? "start" : i === props.xTicks.length - 1 ? "end" : "middle";
         return (
-          <text key={`x${t}`} data-tick="x" x={x} y={PLOT.bottom + 18} textAnchor={anchor} fontSize={12} fill={SLATE}>
+          <text key={`x${t}`} data-tick="x" x={x} y={PLOT.bottom + 18} textAnchor={anchor} fontSize={13} fill={chart.axis}>
             {formatTick(t)}
           </text>
         );
       })}
       {props.yTicks.length > 0 && (
-        <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+        <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
       )}
-      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
-      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={13} fontWeight={700} fill={NAVY}>
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>
         {props.xLabel}
       </text>
       <text
         x={16}
         y={(PLOT.top + PLOT.bottom) / 2}
         textAnchor="middle"
-        fontSize={13}
+        fontSize={14}
         fontWeight={700}
-        fill={NAVY}
+        fill={chart.text}
         transform={`rotate(-90 16 ${(PLOT.top + PLOT.bottom) / 2})`}
       >
         {props.yLabel}
@@ -331,21 +328,23 @@ function CenterMarkers(props: {
   if (!props.stats || (!props.markMean && !props.markMedian)) return null;
   const meanX = props.xMap(props.stats.mean);
   const medianX = props.xMap(props.stats.median);
-  const close = props.markMean && props.markMedian && Math.abs(meanX - medianX) < 78;
+  const close = props.markMean && props.markMedian && Math.abs(meanX - medianX) < 96;
   return (
     <g>
       {props.markMean && (
         <g>
-          <line x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke="#fff" strokeWidth={6} />
-          <line data-plot-mark="mean" x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke="var(--mean-mark)" strokeWidth={3} />
-          <text x={meanX} y={PLOT.top - 8} textAnchor="middle" fontSize={12} fill="var(--mean-mark)">Mean {formatTick(props.stats.mean)}</text>
+          <line x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.bg} strokeWidth={6} />
+          <line data-plot-mark="mean" x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.mean} strokeWidth={2.5} />
+          <polygon data-plot-mark="mean-cap" points={`${meanX},${PLOT.top - 7} ${meanX + 6},${PLOT.top} ${meanX},${PLOT.top + 7} ${meanX - 6},${PLOT.top}`} fill={chart.mean} stroke={chart.bg} strokeWidth={1.5} />
+          <text x={close ? meanX - 8 : meanX} y={PLOT.top - 10} textAnchor={close ? "end" : "middle"} fontSize={13} fill={chart.mean}>Mean {formatTick(props.stats.mean)}</text>
         </g>
       )}
       {props.markMedian && (
         <g>
-          <line x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke="#fff" strokeWidth={6} strokeDasharray="6 4" />
-          <line data-plot-mark="median" x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke="var(--median-mark)" strokeWidth={3} strokeDasharray="6 4" />
-          <text x={medianX} y={close ? PLOT.top + 14 : PLOT.top - 8} textAnchor="middle" fontSize={12} fill="var(--median-mark)">Median {formatTick(props.stats.median)}</text>
+          <line x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.bg} strokeWidth={6} strokeDasharray="6 4" />
+          <line data-plot-mark="median" x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.median} strokeWidth={2.5} strokeDasharray="6 4" />
+          <circle data-plot-mark="median-cap" cx={medianX} cy={PLOT.top} r={5.5} fill={chart.bg} stroke={chart.median} strokeWidth={2.5} />
+          <text x={close ? medianX + 8 : medianX} y={close ? PLOT.top + 16 : PLOT.top - 10} textAnchor={close ? "start" : "middle"} fontSize={13} fill={chart.median}>Median {formatTick(props.stats.median)}</text>
         </g>
       )}
     </g>
@@ -403,9 +402,9 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
               y={y}
               width={w}
               height={Math.max(0, PLOT.bottom - y)}
-              fill={NAVY}
-              stroke="#fff"
-              strokeWidth={1.2}
+              fill={chart.series1}
+              stroke={chart.bg}
+              strokeWidth={2.25}
             />
           );
         })}
@@ -456,17 +455,17 @@ export function BoxplotChart(props: { column: string; stats: BoxplotStats }) {
         clipId={clipId}
       />
       <g clipPath={`url(#${clipId})`}>
-        <line data-plot-mark="whisker" x1={xMap(s.whiskerLow)} x2={xMap(s.q1)} y1={y} y2={y} stroke={SLATE} strokeWidth={2} />
-        <line data-plot-mark="whisker" x1={xMap(s.q3)} x2={xMap(s.whiskerHigh)} y1={y} y2={y} stroke={SLATE} strokeWidth={2} />
-        <line x1={xMap(s.whiskerLow)} x2={xMap(s.whiskerLow)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
-        <line x1={xMap(s.whiskerHigh)} x2={xMap(s.whiskerHigh)} y1={y - 16} y2={y + 16} stroke={SLATE} strokeWidth={2} />
-        <rect data-plot-mark="box" data-tip={`Five-number summary: minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}. Outliers: ${s.outliers.length ? s.outliers.map(formatTick).join(", ") : "none"}.`} x={xMap(s.q1)} y={y - 36} width={Math.max(1, xMap(s.q3) - xMap(s.q1))} height={72} fill="#E8F6F3" stroke={TEAL} strokeWidth={2} />
-        <line x1={xMap(s.median)} x2={xMap(s.median)} y1={y - 36} y2={y + 36} stroke={NAVY} strokeWidth={3} />
+        <line data-plot-mark="whisker" x1={xMap(s.whiskerLow)} x2={xMap(s.q1)} y1={y} y2={y} stroke={chart.axis} strokeWidth={2.25} />
+        <line data-plot-mark="whisker" x1={xMap(s.q3)} x2={xMap(s.whiskerHigh)} y1={y} y2={y} stroke={chart.axis} strokeWidth={2.25} />
+        <line x1={xMap(s.whiskerLow)} x2={xMap(s.whiskerLow)} y1={y - 16} y2={y + 16} stroke={chart.axis} strokeWidth={2.25} />
+        <line x1={xMap(s.whiskerHigh)} x2={xMap(s.whiskerHigh)} y1={y - 16} y2={y + 16} stroke={chart.axis} strokeWidth={2.25} />
+        <rect data-plot-mark="box" data-tip={`Five-number summary: minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}. Outliers: ${s.outliers.length ? s.outliers.map(formatTick).join(", ") : "none"}.`} x={xMap(s.q1)} y={y - 36} width={Math.max(1, xMap(s.q3) - xMap(s.q1))} height={72} fill={chart.shadeFill} stroke={chart.series2} strokeWidth={2.25} />
+        <line x1={xMap(s.median)} x2={xMap(s.median)} y1={y - 36} y2={y + 36} stroke={chart.series1} strokeWidth={3} />
         {s.outliers.map((v, i) => (
-          <circle key={`${v}-${i}`} data-plot-mark="outlier" data-tip={`Outlier ${formatTick(v)}. Five-number summary: minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}.`} cx={xMap(v)} cy={y} r={5} fill="#fff" stroke={AMBER} strokeWidth={2} />
+          <circle key={`${v}-${i}`} data-plot-mark="outlier" data-tip={`Outlier ${formatTick(v)}. Five-number summary: minimum ${formatTick(s.min)}, Q1 ${formatTick(s.q1)}, median ${formatTick(s.median)}, Q3 ${formatTick(s.q3)}, maximum ${formatTick(s.max)}.`} cx={xMap(v)} cy={y} r={5} fill={chart.bg} stroke={chart.series3} strokeWidth={2.25} />
         ))}
       </g>
-      <text x={PLOT.left} y={28} fontSize={12} fill={SLATE}>Box = Q1 to Q3 · line = median · open circles = outliers</text>
+      <text x={PLOT.left} y={28} fontSize={13} fill={chart.axis}>Box = Q1 to Q3 · line = median · open circles = outliers</text>
     </ChartFrame>
   );
 }
@@ -514,8 +513,8 @@ export function DotplotChart(props: { column: string; values: number[]; rows?: n
             cx={xMap(dot.v)}
             cy={PLOT.bottom - 12 - dot.k * Math.min(14, (PLOT_H - 24) / maxStack)}
             r={4.5}
-            fill={NAVY}
-            stroke="#fff"
+            fill={chart.series1}
+            stroke={chart.bg}
           />
         ))}
       </g>
@@ -523,8 +522,6 @@ export function DotplotChart(props: { column: string; values: number[]; rows?: n
     </ChartFrame>
   );
 }
-
-const BAR_COLORS = [NAVY, TEAL, AMBER, "#B71C1C", "#52616B"];
 
 export function BarChart(props: { column: string; labels: string[]; counts: number[] }) {
   const max = Math.max(1, ...props.counts);
@@ -562,8 +559,8 @@ export function BarChart(props: { column: string; labels: string[]; counts: numb
           const y = yMap(props.counts[i]);
           return (
             <g key={lab}>
-              <rect data-plot-mark="bar" data-tip={`${lab}: count ${props.counts[i]}, ${(((props.counts[i] ?? 0) / Math.max(1, props.counts.reduce((sum, n) => sum + n, 0))) * 100).toFixed(1)}%.`} x={x} y={y} width={w} height={Math.max(0, PLOT.bottom - y)} fill={TEAL} stroke={SLATE} />
-              <text x={x + w / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={11} fill={SLATE}>
+              <rect data-plot-mark="bar" data-tip={`${lab}: count ${props.counts[i]}, ${(((props.counts[i] ?? 0) / Math.max(1, props.counts.reduce((sum, n) => sum + n, 0))) * 100).toFixed(1)}%.`} x={x} y={y} width={w} height={Math.max(0, PLOT.bottom - y)} fill={chart.series2} stroke={chart.axis} strokeWidth={2.25} />
+              <text x={x + w / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={13} fill={chart.axis}>
                 {lab.length > 12 ? `${lab.slice(0, 11)}…` : lab}
               </text>
             </g>
@@ -580,55 +577,55 @@ function piePattern(kind: (typeof PIE_PATTERNS)[number], id: string) {
   if (kind === "solid") {
     return (
       <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
-        <rect width="8" height="8" fill="#ffffff" fillOpacity="0.18" />
+        <rect width="8" height="8" fill={chart.pattern} fillOpacity="0.18" />
       </pattern>
     );
   }
   if (kind === "dots") {
     return (
       <pattern id={id} width="7" height="7" patternUnits="userSpaceOnUse">
-        <circle cx="2" cy="2" r="1.3" fill="#fff" />
+        <circle cx="2" cy="2" r="1.3" fill={chart.pattern} />
       </pattern>
     );
   }
   if (kind === "cross") {
     return (
       <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
-        <path d="M0 4 H8 M4 0 V8" stroke="#fff" strokeWidth="1.2" />
+        <path d="M0 4 H8 M4 0 V8" stroke={chart.pattern} strokeWidth="1.2" />
       </pattern>
     );
   }
   if (kind === "dash") {
     return (
       <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
-        <path d="M0 2 H5 M3 6 H8" stroke="#fff" strokeWidth="1.3" />
+        <path d="M0 2 H5 M3 6 H8" stroke={chart.pattern} strokeWidth="1.3" />
       </pattern>
     );
   }
   if (kind === "grid") {
     return (
       <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
-        <path d="M0 0 H6 V6" fill="none" stroke="#fff" strokeWidth="1" />
+        <path d="M0 0 H6 V6" fill="none" stroke={chart.pattern} strokeWidth="1" />
       </pattern>
     );
   }
   if (kind === "diag") {
     return (
       <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
-        <path d="M0 0 L6 6" stroke="#fff" strokeWidth="1.4" />
+        <path d="M0 0 L6 6" stroke={chart.pattern} strokeWidth="1.4" />
       </pattern>
     );
   }
   if (kind === "rings") {
     return (
       <pattern id={id} width="8" height="8" patternUnits="userSpaceOnUse">
-        <circle cx="4" cy="4" r="2.4" fill="none" stroke="#fff" strokeWidth="1.1" />
+        <circle cx="4" cy="4" r="2.4" fill="none" stroke={chart.pattern} strokeWidth="1.1" />
       </pattern>
     );
   }
   return (
     <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
-      <path d="M0 6 L6 0" stroke="#fff" strokeWidth="1.4" />
+      <path d="M0 6 L6 0" stroke={chart.pattern} strokeWidth="1.4" />
     </pattern>
   );
 }
@@ -675,9 +672,9 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
             data-pattern={PIE_PATTERNS[s.i % PIE_PATTERNS.length]}
             d={s.path}
             data-tip={`${s.lab}: count ${props.counts[s.i]}, ${(s.frac * 100).toFixed(1)}%.`}
-            fill={BAR_COLORS[s.i % BAR_COLORS.length]}
-            stroke="#fff"
-            strokeWidth={2}
+            fill={SERIES[s.i % SERIES.length]}
+            stroke={chart.pattern}
+            strokeWidth={2.25}
           />
           <path d={s.path} fill={`url(#${uid}-pie-${s.i})`} opacity={0.7} pointerEvents="none" />
         </g>
@@ -685,9 +682,9 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
       <g transform="translate(400 78)">
         {props.labels.map((lab, i) => (
           <g key={lab} transform={`translate(0 ${i * 24})`}>
-            <rect data-legend-swatch={PIE_PATTERNS[i % PIE_PATTERNS.length]} width={14} height={14} fill={BAR_COLORS[i % BAR_COLORS.length]} stroke={SLATE} />
-            <rect width={14} height={14} fill={`url(#${uid}-pie-${i})`} stroke={SLATE} />
-            <text x={20} y={12} fontSize={12} fill={SLATE}>{`${lab} (${((props.counts[i] / total) * 100).toFixed(1)}%)`}</text>
+            <rect data-legend-swatch={PIE_PATTERNS[i % PIE_PATTERNS.length]} width={14} height={14} fill={SERIES[i % SERIES.length]} stroke={chart.axis} />
+            <rect width={14} height={14} fill={`url(#${uid}-pie-${i})`} stroke={chart.axis} />
+            <text x={20} y={12} fontSize={13} fill={chart.axis}>{`${lab} (${((props.counts[i] / total) * 100).toFixed(1)}%)`}</text>
           </g>
         ))}
       </g>
@@ -756,7 +753,7 @@ export function ScatterChart(props: {
       />
       <g clipPath={`url(#${clipId})`}>
         {props.x.map((xv, i) => (
-          <circle key={i} data-plot-mark="point" data-tip={`${axisTitle(props.xName)} ${formatTick(xv)}, ${axisTitle(props.yName)} ${formatTick(props.y[i] ?? 0)}, row ${props.rows?.[i] ?? i + 1}.`} cx={xMap(xv)} cy={yMap(props.y[i])} r={4} fill={NAVY} stroke="#fff" />
+          <circle key={i} data-plot-mark="point" data-tip={`${axisTitle(props.xName)} ${formatTick(xv)}, ${axisTitle(props.yName)} ${formatTick(props.y[i] ?? 0)}, row ${props.rows?.[i] ?? i + 1}.`} cx={xMap(xv)} cy={yMap(props.y[i])} r={4} fill={chart.series1} stroke={chart.bg} />
         ))}
         {line && (
           <line
@@ -766,18 +763,18 @@ export function ScatterChart(props: {
             y1={line.y1}
             x2={line.x2}
             y2={line.y2}
-            stroke={TEAL}
+            stroke={chart.series2}
             strokeWidth={2.5}
           />
         )}
         {base !== null && (
-          <line data-baseline="true" x1={PLOT.left} y1={base} x2={PLOT.left + PLOT_W} y2={base} stroke={AMBER} strokeWidth={2} />
+          <line data-baseline="true" x1={PLOT.left} y1={base} x2={PLOT.left + PLOT_W} y2={base} stroke={chart.series3} strokeWidth={2.25} />
         )}
       </g>
       {equation && (
         <g>
-          <rect x={PLOT.left + 12} y={PLOT.top + 8} width={292} height={26} rx={6} fill="#E8F6F3" stroke={TEAL} />
-          <text x={PLOT.left + 158} y={PLOT.top + 26} textAnchor="middle" fontSize={12} fontWeight={700} fill={TEAL}>
+          <rect x={PLOT.left + 12} y={PLOT.top + 8} width={292} height={26} rx={6} fill={chart.shadeFill} stroke={chart.series2} />
+          <text x={PLOT.left + 158} y={PLOT.top + 26} textAnchor="middle" fontSize={13} fontWeight={700} fill={chart.series2}>
             {equation}
           </text>
         </g>
