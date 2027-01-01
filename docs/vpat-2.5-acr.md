@@ -1,6 +1,6 @@
 # Bell and Whisker Accessibility Conformance Report (VPAT® 2.5, WCAG and Revised Section 508 Edition)
 
-**Draft, not published.** Prepared January 1, 2027. This draft records what the current app and the automated checks show. It is not a conformance claim. Automated NVDA and VoiceOver runs check spoken phrases for the core flows. A short human review of naturalness and verbosity, and ChromeVox on a borrowed Chromebook, are still pending. Rows that depend on that human review stay **Partially Supports**.
+**Draft, not published.** Prepared January 1, 2027. This draft records what the current app and the automated checks show. It is not a conformance claim. Automated NVDA runs check spoken phrases for the core flows. VoiceOver is pending a human check on iPhone, because iOS VoiceOver cannot be automated in CI and the macOS VoiceOver jobs did not produce a transcript. ChromeVox is pending a borrowed Chromebook. Rows that depend on that human review stay **Partially Supports**.
 
 VPAT® is a registered service mark of the Information Technology Industry Council (ITI). Before publishing, compare this draft with the official ITI VPAT 2.5 template. [TBD: template check]
 
@@ -20,8 +20,9 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 - **Automated:** axe-core through Playwright, tags `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa`, in Chromium, on every pull request. The gate requires zero violations. The Sprint 2A and Pages checks, and the local Sprint 2B embed checks, reported zero axe violations on the tested screens.
 - **Automated keyboard, reflow, graph, and embed checks:** `tests/e2e/keyboard.spec.ts`, `tests/e2e/reflow.spec.ts`, `tests/e2e/graphs.spec.ts`, `tests/e2e/phase1-regressions.spec.ts`, `tests/e2e/simulations.spec.ts`, `tests/e2e/embed.spec.ts`, and `tests/e2e/a11y-deep.spec.ts`. The deep check covers every menu, dialog Escape and focus return, grid editing and range selection, survey tools, calculators, the simulation hub, focus-indicator contrast, sticky grid headers, accessibility-tree names, 320 px reflow, 200% and 400% zoom with a menu still usable, text spacing, presentation-mode contrast, forced-colors graph marks and focus rings, reduced motion and Pause/Resume on every animated simulation, text alternatives and data tables for the histogram, boxplot, dotplot, bar, pie, scatter, regression line, QQ plot, time plot, stem-and-leaf, probability plots, and simulation plots, alt text that updates when bin width or calculator inputs change, error text with a correction, status messages, hover that does not open menus, and 24 px target size.
 - **Automated spoken-phrase checks on every pull request:** `tests/e2e/screen-reader-virtual.spec.ts` uses `@guidepup/virtual-screen-reader` to open `?dataset=weekday-sleep-hours`, move through the grid, open each top menu and the Summary Measures dialog, run summary measures and the histogram, run the binomial calculator, run a One Mean test, pause and resume a simulation, and check survey builder labels and errors. The checks assert phrases, not exact verbosity.
-- **Automated NVDA and VoiceOver runs:** `.github/workflows/screen-reader.yml` runs on demand, nightly, and on pull requests labeled `sr-check`. NVDA runs on Windows with Chrome. VoiceOver runs on macOS with Chrome and with Safari. Each flow writes a Markdown transcript artifact. These runs assert key phrases. They do not replace a human judgment of naturalness.
-- **Human follow-up:** `docs/manual-at-checklist.md` is a 10-minute review of the transcripts or of five or six live flows. The reviewer judges naturalness, verbosity, and student confusion. ChromeVox remains manual because it cannot be automated reliably. Chromebook testing is pending a borrowed device.
+- **Automated NVDA runs:** `.github/workflows/screen-reader.yml` runs NVDA on Windows with Chrome, on demand, nightly, and on pull requests labeled `sr-check`. Each flow writes a Markdown transcript artifact. The latest completed NVDA run passed 7 of 7 flows with 0 flakes. These runs assert key phrases. They do not replace a human judgment of naturalness.
+- **VoiceOver:** macOS VoiceOver jobs remain in the workflow for `workflow_dispatch` only, with `continue-on-error`. They are not nightly and they do not gate CI. The last `macos-latest` retry never received a runner, so no VoiceOver transcript was produced. An earlier Intel runner started, but VoiceOver could not mount its preferences. iPhone VoiceOver cannot be automated in CI. VoiceOver wording is part of the human check in `docs/manual-at-checklist.md`.
+- **Human follow-up:** `docs/manual-at-checklist.md` is a 10-minute review. It covers NVDA transcripts, iPhone VoiceOver, and ChromeVox once a Chromebook is borrowed. The reviewer judges naturalness, verbosity, and student confusion.
 - **Institutional review:** Ventura College accessibility office. [TBD: review outcome]
 
 ## Applicable standards / guidelines
@@ -50,7 +51,7 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 | 1.2.1 Audio-only and Video-only (Prerecorded) | Not Applicable | The app and the bundled simulation pages have no audio or video elements. |
 | 1.2.2 Captions (Prerecorded) | Not Applicable | No synchronized media. |
 | 1.2.3 Audio Description or Media Alternative (Prerecorded) | Not Applicable | No prerecorded video. |
-| 1.3.1 Info and Relationships | Partially Supports | Landmarks, labels, table headers, and the ARIA grid are in the code. Each grid cell is named with the column, row, column position, and value. Automated virtual screen-reader checks, and the NVDA and VoiceOver workflow, confirm those phrases. A human review of whether the wording is natural is still pending. |
+| 1.3.1 Info and Relationships | Partially Supports | Landmarks, labels, table headers, and the ARIA grid are in the code. Each grid cell is named with the column, row, column position, and value. Automated virtual screen-reader checks and the NVDA workflow confirm those phrases. VoiceOver confirmation is pending the iPhone check. A human review of whether the wording is natural is still pending. |
 | 1.3.2 Meaningful Sequence | Partially Supports | The desktop layout and the narrow-screen tabs follow the visual order. A manual reading-order check is pending at Gate 2. |
 | 1.3.3 Sensory Characteristics | Partially Supports | Instructions use text labels. A manual review of every help string is pending at Gate 2. |
 | 1.4.1 Use of Color | Partially Supports | Pie slices and legend swatches use patterns. Other graphs use labels or separate panels. Color-blindness filter checks are pending at Gate 2. |
@@ -75,7 +76,7 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 | 3.3.1 Error Identification | Partially Supports | Dialog and calculator errors use text, and dialog errors use `role="alert"`. Zero variance, n under 2, p0 of 0 or 1, and a standard deviation of 0 produce a sentence that says what to fix. Screen-reader announcement is pending at Gate 2. |
 | 3.3.2 Labels or Instructions | Partially Supports | Inputs have labels, including the known-σ fields and the simulation seed field. Manual review of every dialog instruction is pending at Gate 2. |
 | 4.1.1 Parsing | Partially Supports | The app is built from React components. A full HTML validation pass is pending at Gate 2. WCAG 2.2 treats this criterion as always satisfied; this report uses WCAG 2.1. |
-| 4.1.2 Name, Role, Value | Partially Supports | Menus, the grid, and dialogs expose names and roles. The grid sets `role="grid"`, `aria-rowcount`, `aria-colcount`, `aria-multiselectable`, and `aria-selected`. Automated NVDA and VoiceOver runs check that the focused cell, menus, and dialog are spoken. Human review of verbosity is still pending. |
+| 4.1.2 Name, Role, Value | Partially Supports | Menus, the grid, and dialogs expose names and roles. The grid sets `role="grid"`, `aria-rowcount`, `aria-colcount`, `aria-multiselectable`, and `aria-selected`. Automated NVDA runs check that the focused cell, menus, and dialog are spoken. VoiceOver confirmation is pending the iPhone check. Human review of verbosity is still pending. |
 
 ### Table 2: Success Criteria, Level AA
 
@@ -112,7 +113,7 @@ Not evaluated. Level AAA is outside the target standards.
 
 | Criteria | Conformance Level | Remarks and Explanations |
 |---|---|---|
-| 302.1 Without Vision | Partially Supports | Automated NVDA and VoiceOver runs cover the core flows and save transcripts. A human listen for naturalness is still pending. ChromeVox is pending a borrowed Chromebook. |
+| 302.1 Without Vision | Partially Supports | Automated NVDA runs cover the core flows and save transcripts. A human listen for naturalness is still pending. iPhone VoiceOver is pending. ChromeVox is pending a borrowed Chromebook. |
 | 302.2 With Limited Vision | Partially Supports | Reflow and zoom checks are partly automated. Manual zoom and contrast checks are pending at Gate 2. |
 | 302.3 Without Perception of Color | Partially Supports | Pie patterns are present. Color-blindness checks are pending at Gate 2. |
 | 302.4 Without Hearing | Not Applicable | No audio content. |
