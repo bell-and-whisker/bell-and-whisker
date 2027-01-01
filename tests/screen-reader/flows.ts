@@ -40,6 +40,7 @@ export async function flowDatasetAndGrid(page: Page, reader: SpokenReader) {
     phrases.push(cell);
     expect(heard(phrases, /Sleep/i)).toBeTruthy();
     expect(heard(phrases, /row 1/i)).toBeTruthy();
+    expect(heard(phrases, /case 1/i)).toBeTruthy();
     expect(heard(phrases, /\b5\b|five/i)).toBeTruthy();
     expect(cell).not.toMatch(/row 2/i);
     expect(joined(phrases)).not.toMatch(/number, column 1/i);

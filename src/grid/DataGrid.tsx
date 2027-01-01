@@ -283,6 +283,14 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
         data-density={density}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       >
+        <div className="grid-row header-row" aria-hidden="true">
+          <div className="grid-cell rowhead">Case</div>
+          {columns.map((col, c) => (
+            <div key={col + c} className="grid-cell colhead">
+              {col}
+            </div>
+          ))}
+        </div>
         <div
           role="grid"
           aria-label={caption}
@@ -294,14 +302,6 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
           onPaste={onPaste}
           onCopy={onCopy}
         >
-          <div role="row" className="grid-row header-row">
-            <div role="columnheader" aria-colindex={1} className="grid-cell rowhead">Case</div>
-            {columns.map((col, c) => (
-              <div key={col + c} role="columnheader" aria-colindex={c + 2} className="grid-cell colhead">
-                {col}
-              </div>
-            ))}
-          </div>
           <div className="grid-spacer" style={{ height: rowCount * rowH }}>
             {visibleRows.map((r) => (
               <div
@@ -322,7 +322,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                       role="gridcell"
                       aria-colindex={c + 2}
                       aria-selected={inRange(r, c)}
-                      aria-label={spokenValue}
+                      aria-label={`${col}, ${spokenValue}`}
                       data-r={r}
                       data-c={c}
                       tabIndex={selected ? 0 : -1}

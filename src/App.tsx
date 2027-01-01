@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart,
   BoxplotChart,
@@ -143,11 +143,12 @@ export function App() {
     const target = dialogReturnFocus.current;
     window.setTimeout(() => target?.focus(), 0);
   };
-  const focusResults = () => {
-    const move = () => document.getElementById("results-h")?.focus();
-    window.setTimeout(move, 80);
-    window.setTimeout(move, 160);
-  };
+  const [resultsFocusTicket, setResultsFocusTicket] = useState(0);
+  const focusResults = () => setResultsFocusTicket((ticket) => ticket + 1);
+  useLayoutEffect(() => {
+    if (!resultsFocusTicket) return;
+    document.getElementById("results-h")?.focus();
+  }, [resultsFocusTicket]);
   const announceAfterDialog = (message: string) => {
     // Announce after the modal closes so the status change is not lost with the dialog.
     window.setTimeout(() => announce(message), 0);

@@ -39,7 +39,7 @@ test("dataset link, grid speech, menus, and a dialog", async ({ page }) => {
   await expect(grid).toHaveAttribute("aria-rowcount", "15");
   await expect(page.locator('[role="row"][aria-rowindex="1"]')).toHaveCount(1);
   await expect(page.getByRole("rowheader", { name: "case 1", exact: true })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Case" })).toBeVisible();
+  await expect(page.locator(".header-row").getByText("Case", { exact: true })).toBeVisible();
 
   await clearSpokenLog(page);
   await page.locator('[data-r="0"][data-c="0"]').focus();
