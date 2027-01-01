@@ -11,7 +11,9 @@ for (const locale of LOCALES) {
     const dialog = page.getByRole("dialog", { name: UI.oneMean });
     await expect(dialog.getByLabel(/I confirm the sample is random|Confirmo que la muestra es aleatoria/)).toBeVisible();
     await dialog.getByLabel(/With summary|Con resumen/).check();
-    await dialog.getByLabel(/Summary values|Valores de resumen/).fill("15, 7.9, 1.82");
+    await dialog.getByLabel(/Sample size|Tamaño de muestra/).fill("15");
+    await dialog.getByLabel(/Sample mean|Media muestral/).fill("7.9");
+    await dialog.getByLabel(/Sample SD|Desviación estándar muestral/).fill("1.82");
     await dialog.getByLabel(/Null value|Valor nulo/).fill("7.9");
     await expect(dialog.getByRole("status")).toContainText(/same as your sample mean|mismo que la media/);
     await expect(dialog.getByLabel(/Null value|Valor nulo/)).toHaveAttribute("aria-describedby", "null-match-warn");
