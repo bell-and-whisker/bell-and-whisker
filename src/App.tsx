@@ -1969,6 +1969,29 @@ function ResultView(props: {
             </tbody>
           </table>
         </div>
+        <div className="btnrow">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"];
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)));
+              void navigator.clipboard.writeText([headers.join(","), cells.join(",")].join("\n"));
+            }}
+          >
+            {t("Copy table as CSV")}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
+              void navigator.clipboard.writeText(cells.join("\t"));
+            }}
+          >
+            {t("Copy plain numbers")}
+          </button>
+        </div>
         {sample.n > 0 && <PercentileBox column={result.column} values={sample.values} />}
         {sample.n > 0 && (
           <HistogramPanel
