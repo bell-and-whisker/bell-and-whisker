@@ -14,6 +14,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Chi-Square Goodness-of-Fit can use claimed proportions, expected counts, or a column of expected proportions. Menu labels did not change.
 - Summary Measures shows variance, range, sum, mode, and coefficient of variation, and can summarize several columns in one run. Menu labels did not change.
 - Tab from the last grid cell leaves the grid even when the next cell focus was still pending. Menu labels did not change.
+- Correlation and Linear Fit can predict Y at a chosen X, with the mean-response and prediction intervals. Graphs can use an edited title and axis labels. Menu labels did not change.
 
 Current labels:
 
