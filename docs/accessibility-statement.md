@@ -101,4 +101,4 @@ If you have trouble using any part of Bell and Whisker, please tell us. Include:
 ## Technical details and disclaimer
 
 - This draft was prepared on December 31, 2026, from the app on `main` after Sprint 2A and the Pages preview, plus the Sprint 2B embed checks. Automated axe results in Chromium showed zero violations on the screens listed above. That is not a conformance claim.
-- Bell and Whisker is an independent open-source educational tool. It is not affiliated with or endorsed by Pearson or StatCrunch.
+- Bell and Whisker is an independent open-source educational tool. It is not affiliated with or endorsed by Pearson.
