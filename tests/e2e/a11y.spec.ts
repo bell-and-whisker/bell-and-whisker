@@ -60,11 +60,11 @@ test.describe("accessibility gate", () => {
     await expect(page.getByText(/This dataset was replaced\. Open nhts-trips/).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Open nhts-trips" }).first()).toBeVisible();
     await expect(page.getByRole("grid")).toBeVisible();
-    await expect(page.getByText("12 rows × 3 cols")).toBeVisible();
+    await expect(page.locator(".pill").filter({ hasText: "12 rows, 3 columns" })).toBeVisible();
     await expectNoAxeViolations(page, "replaced bikeshare notice");
     await page.getByRole("link", { name: "Open nhts-trips" }).first().click();
     await expect(page.getByRole("grid", { name: /Household Travel Trips data grid/ })).toBeVisible();
-    await expect(page.getByText("60 rows × 5 cols")).toBeVisible();
+    await expect(page.locator(".pill").filter({ hasText: "60 rows, 5 columns" })).toBeVisible();
   });
 
   test("old chick-weights slug shows a replacement notice", async ({ page }) => {

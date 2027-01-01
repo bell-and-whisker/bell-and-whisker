@@ -18,6 +18,7 @@ import {
 } from "../stats/probability-calc";
 import { formatFixed } from "../stats/format";
 import { DisplayDigits } from "./InferencePanel";
+import { spokenProbability } from "./a11y-text";
 
 export type ProbProc = "normal" | "t" | "chisq" | "f" | "binomial" | "custom";
 
@@ -54,7 +55,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [digits]);
 
-  function computeNow() {
+  function computeNow(moveFocus = false) {
     try {
       if (lookup === "inverse") {
         const target = Number(prob);
@@ -94,6 +95,8 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       setComputed({ text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability });
     } catch (err) {
       setComputed({ text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN });
+    } finally {
+      if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
     }
   }
 
@@ -223,9 +226,12 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
         </>
       )}
       <div className="btnrow">
-        <button type="button" onClick={computeNow}>Compute</button>
+        <button type="button" onClick={() => computeNow(true)}>Compute</button>
       </div>
-      <p className="note stat-math" role="status">{result.text}</p>
+      <p className="note stat-math" role="status">
+        <span aria-hidden="true">{result.text}</span>
+        <span className="vh">{spokenProbability(result.text)}</span>
+      </p>
       {chart.xs.length > 1 && (
         <DistributionChart
           title={TITLES[proc]}

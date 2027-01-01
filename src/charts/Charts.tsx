@@ -176,7 +176,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
   const clipId = `clip-hist-${props.column.replace(/\W/g, "")}`;
   const title = `Histogram of ${axisTitle(props.column)}`;
-  const desc = `Histogram of ${props.n} values of ${axisTitle(props.column)} in ${props.bins.length} bins. Bar height is frequency. The tallest bin is ${Math.max(...props.bins.map((b) => b.count))}.`;
+  const desc = `${props.n} values in ${props.bins.length} bins. Bars show frequency. Tallest bar is ${Math.max(...props.bins.map((b) => b.count))}.`;
   return (
     <ChartFrame
       title={title}

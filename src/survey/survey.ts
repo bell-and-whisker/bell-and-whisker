@@ -73,13 +73,19 @@ export function validateDefinition(raw: unknown): SurveyDefinition {
   if (!raw || typeof raw !== "object") throw new Error("The survey file is not a JSON object.");
   const d = raw as SurveyDefinition;
   if (d.format !== "bw-survey" || d.schemaVersion !== 1) throw new Error("This is not a Bell and Whisker survey definition.");
-  if (!d.surveyId || !d.title || !d.salt || !Array.isArray(d.questions) || d.questions.length === 0) {
-    throw new Error("The survey definition is missing required fields.");
+  const missing: string[] = [];
+  if (!d.surveyId) missing.push("Survey id");
+  if (!d.title) missing.push("Survey title");
+  if (!d.salt) missing.push("Survey salt");
+  if (!Array.isArray(d.questions) || d.questions.length === 0) missing.push("at least one question");
+  if (missing.length) {
+    throw new Error(`The survey definition is missing required fields: ${missing.join(", ")}.`);
   }
   const ids = new Set<string>();
   for (const q of d.questions) {
     if (!q.id || !q.label || !["number", "choice", "text"].includes(q.type)) {
-      throw new Error("A survey question is missing an id, label, or valid type.");
+      const missingQuestion = [!q.id ? "id" : "", !q.label ? "label" : "", !["number", "choice", "text"].includes(q.type) ? "valid type" : ""].filter(Boolean);
+      throw new Error(`A survey question is missing required fields: ${missingQuestion.join(", ")}.`);
     }
     if (ids.has(q.id)) throw new Error(`Duplicate question id “${q.id}”.`);
     ids.add(q.id);

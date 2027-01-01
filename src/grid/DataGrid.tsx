@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { tableSizeLabel } from "../ui/a11y-text";
 
 const OVERSCAN = 8;
 
@@ -82,7 +83,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
         const c0 = Math.min(start.c, nc);
         const c1 = Math.max(start.c, nc);
         const cols = c0 === c1 ? columns[c0] : `${columns[c0]} to ${columns[c1]}`;
-        onAnnounce(`Selected ${cols}, rows ${r0} to ${r1}.`);
+        onAnnounce(`Selected ${cols}, rows ${r0} to ${r1}`);
       }
     });
   };
@@ -280,15 +281,12 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
         ref={scrollerRef}
         className="grid-scroll"
         data-density={density}
-        role="region"
-        aria-label={`${caption}. Use arrow keys to move, Enter to edit, and paste to insert values.`}
-        tabIndex={0}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       >
         <div
           role="grid"
           aria-label={caption}
-          aria-rowcount={rowCount + 1}
+          aria-rowcount={rowCount}
           aria-colcount={colCount + 1}
           aria-multiselectable="true"
           className="aria-grid"
@@ -296,8 +294,8 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
           onPaste={onPaste}
           onCopy={onCopy}
         >
-          <div role="row" aria-rowindex={1} className="grid-row header-row">
-            <div role="columnheader" aria-colindex={1} className="grid-cell rowhead">#</div>
+          <div role="row" className="grid-row header-row">
+            <div role="columnheader" aria-colindex={1} className="grid-cell rowhead">Case</div>
             {columns.map((col, c) => (
               <div key={col + c} role="columnheader" aria-colindex={c + 2} className="grid-cell colhead">
                 {col}
@@ -309,11 +307,11 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
               <div
                 key={r}
                 role="row"
-                aria-rowindex={r + 2}
+                aria-rowindex={r + 1}
                 className="grid-row"
                 style={{ transform: `translateY(${r * rowH}px)` }}
               >
-                <div role="rowheader" aria-colindex={1} className="grid-cell rowhead">{r + 1}</div>
+                <div role="rowheader" aria-colindex={1} aria-label={`case ${r + 1}`} className="grid-cell rowhead">{r + 1}</div>
                 {columns.map((col, c) => {
                   const selected = focus.r === r && focus.c === c;
                   const value = rows[r]?.[c] ?? "";
@@ -324,7 +322,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                       role="gridcell"
                       aria-colindex={c + 2}
                       aria-selected={inRange(r, c)}
-                      aria-label={`${col}, row ${r + 1}, column ${c + 1}, ${spokenValue}`}
+                      aria-label={spokenValue}
                       data-r={r}
                       data-c={c}
                       tabIndex={selected ? 0 : -1}
@@ -365,7 +363,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
         </div>
       </div>
       <p className="meta-line">
-        {rows.length.toLocaleString()} rows × {columns.length} columns. Arrow keys move. Enter edits. Tab moves across cells and then leaves the grid.
+        {tableSizeLabel(rows.length, columns.length)}. Arrow keys move. Enter edits. Tab moves across cells and then leaves the grid.
       </p>
     </div>
   );

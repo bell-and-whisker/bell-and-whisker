@@ -71,7 +71,9 @@ test("keyboard walkthrough of every menu, dialog escape, and focus return", asyn
 test("grid editing, range selection, add row and column, and no keyboard trap", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
   const grid = page.getByRole("grid", { name: /data grid/ });
-  await expect(grid).toHaveAttribute("aria-rowcount", "16");
+  await expect(grid).toHaveAttribute("aria-rowcount", "15");
+  await expect(grid.locator('[role="row"][aria-rowindex="1"] [data-r="0"]')).toHaveCount(1);
+  await expect(grid.getByRole("rowheader", { name: "case 1", exact: true })).toBeVisible();
   await expect(grid).toHaveAttribute("aria-colcount", "2");
   await expect(grid).toHaveAttribute("aria-multiselectable", "true");
   await expect(grid.getByRole("columnheader", { name: "Sleep" })).toBeVisible();

@@ -1,5 +1,5 @@
 const SPOKEN: Array<[string, string]> = [
-  ["H₀", "H null"],
+  ["H₀", "H-naught"],
   ["Hₐ", "H alternative"],
   ["p̂₁", "p-hat 1"],
   ["p̂₂", "p-hat 2"],
@@ -32,9 +32,12 @@ export function spokenMath(text: string): string {
 }
 
 export function StatPhrase({ text }: { text: string }) {
+  const spoken = spokenMath(text);
+  if (spoken === text) return <p className="stat-math">{text}</p>;
   return (
-    <p className="stat-math" aria-label={spokenMath(text)}>
-      {text}
+    <p className="stat-math">
+      <span aria-hidden="true">{text}</span>
+      <span className="vh">{spoken}</span>
     </p>
   );
 }

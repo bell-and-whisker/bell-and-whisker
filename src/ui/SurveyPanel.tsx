@@ -60,6 +60,7 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
     { id: "commute", label: "Primary commute mode", type: "choice", options: ["Drive", "Bus", "Walk/Bike", "Remote"], required: true },
   ]);
   const [error, setError] = useState<string | null>(null);
+  const [invalidId, setInvalidId] = useState<string | null>(null);
 
   function update(i: number, patch: Partial<SurveyQuestion>) {
     setQuestions((qs) => qs.map((q, idx) => (idx === i ? { ...q, ...patch } : q)));
@@ -69,6 +70,23 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        const missing: Array<{ id: string; label: string }> = [];
+        if (!surveyId.trim()) missing.push({ id: "survey-id", label: "Survey id" });
+        if (!title.trim()) missing.push({ id: "survey-title", label: "Survey title" });
+        questions.forEach((q, i) => {
+          if (!q.id.trim()) missing.push({ id: `qid-${i}`, label: `Question ${i + 1} id` });
+          if (!q.label.trim()) missing.push({ id: `qlabel-${i}`, label: `Question ${i + 1} label` });
+          if (q.type === "choice" && (q.options ?? []).map((o) => o.trim()).filter(Boolean).length < 2) {
+            missing.push({ id: `qopt-${i}`, label: `Question ${i + 1} choices` });
+          }
+        });
+        if (missing.length) {
+          const message = `The survey definition is missing required fields: ${missing.map((item) => item.label).join(", ")}.`;
+          setError(message);
+          setInvalidId(missing[0].id);
+          window.setTimeout(() => document.getElementById(missing[0].id)?.focus(), 0);
+          return;
+        }
         try {
           const def = validateDefinition({
             format: "bw-survey",
@@ -90,6 +108,7 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
             onAnnounce(err instanceof DownloadBlockedError ? err.message : "The survey definition could not be saved.");
           });
           setError(null);
+          setInvalidId(null);
         } catch (err) {
           setError(err instanceof Error ? err.message : "The survey could not be saved.");
         }
@@ -97,22 +116,22 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
     >
       <div className="field">
         <label htmlFor="survey-id">Survey id</label>
-        <input id="survey-id" value={surveyId} onChange={(e) => setSurveyId(e.target.value)} />
+        <input id="survey-id" value={surveyId} aria-invalid={invalidId === "survey-id" || undefined} aria-describedby={invalidId === "survey-id" ? "survey-build-error" : undefined} onChange={(e) => setSurveyId(e.target.value)} />
       </div>
       <div className="field">
         <label htmlFor="survey-title">Survey title</label>
-        <input id="survey-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input id="survey-title" value={title} aria-invalid={invalidId === "survey-title" || undefined} aria-describedby={invalidId === "survey-title" ? "survey-build-error" : undefined} onChange={(e) => setTitle(e.target.value)} />
       </div>
       {questions.map((q, i) => (
         <fieldset key={i} className="survey-q">
           <legend>Question {i + 1}</legend>
           <div className="field">
             <label htmlFor={`qid-${i}`}>Question id</label>
-            <input id={`qid-${i}`} value={q.id} onChange={(e) => update(i, { id: e.target.value })} />
+            <input id={`qid-${i}`} value={q.id} aria-invalid={invalidId === `qid-${i}` || undefined} onChange={(e) => update(i, { id: e.target.value })} />
           </div>
           <div className="field">
             <label htmlFor={`qlabel-${i}`}>Question label</label>
-            <input id={`qlabel-${i}`} value={q.label} onChange={(e) => update(i, { label: e.target.value })} />
+            <input id={`qlabel-${i}`} value={q.label} aria-invalid={invalidId === `qlabel-${i}` || undefined} onChange={(e) => update(i, { label: e.target.value })} />
           </div>
           <div className="field">
             <label htmlFor={`qtype-${i}`}>Question type</label>
@@ -137,7 +156,7 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
           {q.type === "choice" && (
             <div className="field">
               <label htmlFor={`qopt-${i}`}>Choices, separated by commas</label>
-              <input id={`qopt-${i}`} value={(q.options ?? []).join(", ")} onChange={(e) => update(i, { options: e.target.value.split(",").map((s) => s.trim()) })} />
+              <input id={`qopt-${i}`} value={(q.options ?? []).join(", ")} aria-invalid={invalidId === `qopt-${i}` || undefined} onChange={(e) => update(i, { options: e.target.value.split(",").map((s) => s.trim()) })} />
             </div>
           )}
           <label className="check">
@@ -152,7 +171,7 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
         </button>
         <button type="submit">Export survey definition</button>
       </div>
-      {error && <p className="alert" role="alert">{error}</p>}
+      {error && <p id="survey-build-error" className="alert" role="alert">{error}</p>}
       <p className="meta-line">The definition file includes a random salt used only to detect damaged or casually edited response files. A no-server app cannot stop a determined student from forging a file.</p>
     </form>
   );

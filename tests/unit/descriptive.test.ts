@@ -9,6 +9,7 @@ import {
 } from "../../src/stats/descriptive";
 import { formatPValue } from "../../src/stats/format";
 import { spokenMath } from "../../src/ui/stat-text";
+import { spokenProbability, statusSpeech, tableSizeLabel } from "../../src/ui/a11y-text";
 import refs from "../fixtures/r-reference.json";
 import { expectRel } from "./helpers";
 
@@ -108,9 +109,22 @@ describe("P-value display", () => {
 
 describe("Spoken math labels", () => {
   it("reads hypothesis symbols in words", () => {
-    expect(spokenMath("H₀: μ = 8. Hₐ: μ ≠ 8.")).toBe("H null: mu = 8. H alternative: mu not equal to 8.");
+    expect(spokenMath("H₀: μ = 8. Hₐ: μ ≠ 8.")).toBe("H-naught: mu = 8. H alternative: mu not equal to 8.");
     expect(spokenMath("x̄")).toBe("x-bar");
     expect(spokenMath("p̂")).toBe("p-hat");
     expect(spokenMath("χ²")).toBe("chi-square");
+  });
+});
+
+describe("Spoken probability and table size", () => {
+  it("reads probability notation in words", () => {
+    expect(spokenProbability("P(X < 5) = 0.3770")).toBe("P of X less than 5 equals 0.3770");
+    expect(spokenProbability("P(X ≤ 1) = 0.8413")).toBe("P of X less than or equal to 1 equals 0.8413");
+    expect(spokenProbability("P(X > 2) = 0.1000")).toBe("P of X greater than 2 equals 0.1000");
+    expect(spokenProbability("P(1 ≤ X ≤ 2) = 0.1359")).toBe("P of X between 1 and 2 equals 0.1359");
+    expect(tableSizeLabel(15, 1)).toBe("15 rows, 1 column");
+    expect(tableSizeLabel(1, 1)).toBe("1 row, 1 column");
+    expect(statusSpeech("Selected Sleep, rows 2 to 3.")).toBe("Selected Sleep, rows 2 to 3");
+    expect(statusSpeech("   ")).toBe("");
   });
 });

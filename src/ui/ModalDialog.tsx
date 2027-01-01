@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+
+const FOCUSABLE = "select, input, textarea, button, [href], [tabindex]:not([tabindex='-1'])";
 
 export function ModalDialog(props: {
   labelledBy: string;
@@ -12,11 +14,11 @@ export function ModalDialog(props: {
   const returnRef = useRef(props.returnFocus ?? null);
   returnRef.current = props.returnFocus ?? returnRef.current;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = ref.current;
     const previous = returnRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (node && !node.open) node.showModal();
-    const focusable = node?.querySelector<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+    const focusable = node?.querySelector<HTMLElement>(FOCUSABLE);
     focusable?.focus();
     const onCancel = (event: Event) => {
       event.preventDefault();
@@ -42,7 +44,7 @@ export function ModalDialog(props: {
         if (event.key !== "Tab") return;
         const node = ref.current;
         if (!node) return;
-        const items = [...node.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")]
+        const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)]
           .filter((el) => !el.hasAttribute("disabled") && el.tabIndex !== -1);
         if (items.length === 0) return;
         const first = items[0];
