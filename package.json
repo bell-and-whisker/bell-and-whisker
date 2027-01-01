@@ -20,6 +20,7 @@
     "budget": "node scripts/bundle-budget.mjs",
     "contrast": "node scripts/verify-contrast.mjs",
     "check:statcrunch": "node scripts/check-statcrunch.mjs",
+    "check:canvas-csv": "node scripts/check-canvas-csv.mjs",
     "pages-base": "node scripts/check-pages-base.mjs"
   },
   "dependencies": {

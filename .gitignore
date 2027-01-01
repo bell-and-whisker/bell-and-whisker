@@ -7,6 +7,10 @@ test-results/
 coverage/
 .vite/
 *.zip
+*survey*.csv
+*student_analysis*.csv
+*quiz*report*.csv
+!tests/fixtures/*.csv
 !public/surveys/stat-c1000-class-survey-qti.zip
 202401-capitalbikeshare-tripdata.csv
 trippub.csv
