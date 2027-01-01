@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart,
   BoxplotChart,
@@ -28,8 +28,8 @@ import {
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
-import { ModalDialog } from "./ui/ModalDialog";
-import { InferenceDialog, InferenceResult, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
+import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
+import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
 import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
 import { SimulateHub } from "./ui/SimulateHub";
 import { SurveyPanel } from "./ui/SurveyPanel";
@@ -39,6 +39,8 @@ import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } fr
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace, storageAvailable } from "./workspace/persist";
 import { assetUrl } from "./base-url";
+import { spokenMath } from "./ui/stat-text";
+import { statusSpeech, tableSizeLabel } from "./ui/a11y-text";
 
 interface ManifestEntry {
   slug: string;
@@ -119,7 +121,11 @@ export function App() {
   const dialogReturnFocus = useRef<HTMLElement | null>(null);
   const loadStarted = useRef(performance.now());
 
-  const announce = (message: string) => setStatus(message);
+  const announce = (message: string) => {
+    const next = statusSpeech(message);
+    if (!next) return;
+    setStatus(next);
+  };
   const saveExport = async (name: string, text: string, mime: string, ok: string, cancelled: string) => {
     try {
       await saveTextFile(name, text, mime);
@@ -135,7 +141,17 @@ export function App() {
   };
   const restoreFocus = () => {
     const target = dialogReturnFocus.current;
-    requestAnimationFrame(() => target?.focus());
+    window.setTimeout(() => target?.focus(), 0);
+  };
+  const [resultsFocusTicket, setResultsFocusTicket] = useState(0);
+  const focusResults = () => setResultsFocusTicket((ticket) => ticket + 1);
+  useLayoutEffect(() => {
+    if (!resultsFocusTicket) return;
+    document.getElementById("results-h")?.focus();
+  }, [resultsFocusTicket]);
+  const announceAfterDialog = (message: string) => {
+    // Announce after the modal closes so the status change is not lost with the dialog.
+    window.setTimeout(() => announce(message), 0);
   };
 
   useEffect(() => {
@@ -174,7 +190,7 @@ export function App() {
         setRows(table.rows);
         setDatasetName("Shared table");
         setDatasetSlug(undefined);
-        announce(`Loaded a shared table: ${table.rows.length} rows, ${table.columns.length} columns. Do not share personal information in a link.`);
+        announce(`Loaded a shared table: ${tableSizeLabel(table.rows.length, table.columns.length)}. Do not share personal information in a link.`);
       }).catch(() => {
         setLoadError("The share link could not be read.");
         announce("The share link could not be read.");
@@ -187,7 +203,7 @@ export function App() {
       setColumns(inline.columns);
       setRows(inline.rows);
       setDatasetName("Inline data");
-      announce(`Loaded inline data: ${inline.rows.length} rows, ${inline.columns.length} columns.`);
+      announce(`Loaded inline data: ${tableSizeLabel(inline.rows.length, inline.columns.length)}.`);
       if (state.proc) openProc(state.proc, inline.columns, state.x, state.y);
       return;
     }
@@ -284,7 +300,7 @@ export function App() {
       setLoadError(null);
       setResult((prev) => (prev?.replacedBy ? null : prev));
       const ms = performance.now() - t0;
-      announce(`Loaded ${entry.name}: ${table.rows.length} rows, ${table.columns.length} columns.`);
+      announce(`Loaded ${entry.name}: ${tableSizeLabel(table.rows.length, table.columns.length)}.`);
       (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = {
         loadMs: ms,
         rows: table.rows.length,
@@ -309,6 +325,7 @@ export function App() {
     if (proc === "summary" || proc === "histogram" || proc === "boxplot" || proc === "dotplot" || proc === "frequency" || proc === "bar" || proc === "pie" || proc === "stem" || proc === "qq" || proc === "timeseries") {
       setResult({ kind: proc, title: procTitle(proc), column: x && cols.includes(x) ? x : first });
       setMobileTab("results");
+      focusResults();
     } else if (proc === "scatter" || proc === "regression") {
       setResult({
         kind: proc,
@@ -317,9 +334,11 @@ export function App() {
         y: y && cols.includes(y) ? y : second,
       });
       setMobileTab("results");
+      focusResults();
     } else if (proc === "contingency") {
       setResult({ kind: "contingency", title: "Contingency Table", x: cols[0], y: cols[1] ?? cols[0] });
       setMobileTab("results");
+      focusResults();
     }
   }
 
@@ -331,7 +350,9 @@ export function App() {
 
   function onMenuItem(item: MenuItem) {
     const menuId = MENUS.find((menu) => menu.items.some((entry) => entry.id === item.id))?.id;
-    dialogReturnFocus.current = menuId ? menuButtonRefs.current[menuId] : null;
+    const opener = menuId ? menuButtonRefs.current[menuId] : null;
+    dialogReturnFocus.current = opener;
+    opener?.focus();
     setOpenMenu(null);
     if (item.sprint2) {
       setSurveyOpen(false);
@@ -342,6 +363,7 @@ export function App() {
       });
       setMobileTab("results");
       announce(`${item.label} is scheduled for the next sprint.`);
+      focusResults();
       return;
     }
     if (item.proc && ["normal", "t", "chisq", "f", "binomial", "custom"].includes(item.proc)) {
@@ -352,6 +374,7 @@ export function App() {
       setResult({ kind: "notice", title: item.label, message: item.label });
       setMobileTab("results");
       announce(`${item.label} calculator is open.`);
+      focusResults();
       return;
     }
     if (item.proc === "hub") {
@@ -361,6 +384,7 @@ export function App() {
       setResult({ kind: "notice", title: "Simulations Hub", message: "Hub" });
       setMobileTab("results");
       announce("Simulations hub is open.");
+      focusResults();
       return;
     }
     if (item.proc === "transform") {
@@ -379,6 +403,7 @@ export function App() {
       setResult({ kind: "notice", title: "Survey Builder & Merger", message: "Survey" });
       setMobileTab("results");
       announce("Survey builder, response form, and merger are open.");
+      focusResults();
       return;
     }
     if (item.proc === "open-dataset") {
@@ -477,7 +502,7 @@ export function App() {
       setDatasetName(file.name);
       setDatasetSlug(undefined);
       setLoadError(null);
-      announce(`Imported ${file.name}: ${table.rows.length} rows, ${table.columns.length} columns. Header ${table.headerDetected ? "detected" : "not detected"}.`);
+      announce(`Imported ${file.name}: ${tableSizeLabel(table.rows.length, table.columns.length)}. Header ${table.headerDetected ? "detected" : "not detected"}.`);
     } catch (err) {
       const msg = err instanceof CsvError ? err.message : "The CSV could not be imported.";
       setLoadError(msg);
@@ -499,7 +524,7 @@ export function App() {
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">BW</div>
           <div>
-            <h1>Bell and Whisker <span className="badge">ui-v1</span></h1>
+            <h1>Bell and Whisker <span className="badge" aria-hidden="true">ui-v1</span></h1>
             <p className="eyebrow">Introduction to Statistics · STAT C1000</p>
           </div>
         </div>
@@ -602,7 +627,7 @@ export function App() {
         <section className={`card pane-data${mobileTab === "data" ? " show" : ""}`} aria-labelledby="data-h">
           <div className="card-head">
             <h2 id="data-h">Dataset: {datasetName}</h2>
-            <span className="pill">{rows.length.toLocaleString()} rows × {columns.length} cols</span>
+            <span className="pill">{tableSizeLabel(rows.length, columns.length)}</span>
           </div>
           <div className="btnrow">
             <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>Course sets</button>
@@ -628,6 +653,7 @@ export function App() {
                 setResult({ kind: "summary", title: "Summary Measures", column: col });
                 setMobileTab("results");
                 announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
+                focusResults();
               }}
             >
               Quick summary
@@ -675,7 +701,7 @@ export function App() {
 
         <section className={`card pane-results${mobileTab !== "data" ? " show" : ""}`} aria-labelledby="results-h">
           <div className="card-head">
-            <h2 id="results-h">{result?.title ?? "Analysis"}</h2>
+            <h2 id="results-h" tabIndex={-1}>{result?.title ?? "Analysis"}</h2>
             {result && <span className="pill">{result.title}</span>}
           </div>
           {!result && (
@@ -716,7 +742,7 @@ export function App() {
         </div>
       )}
 
-      <div className="live" aria-live="polite">{status}</div>
+      <div className="live" role="status" aria-live="polite">{status}</div>
 
       <footer className="site">
         <p>Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.</p>
@@ -805,13 +831,14 @@ export function App() {
           returnFocus={dialogReturnFocus.current}
           onClose={() => { setInferenceProc(null); restoreFocus(); }}
           onResult={(card) => {
+            focusResultsHeading();
             setInferenceProc(null);
             setSurveyOpen(false);
             setInferenceCard(card);
             setResult({ kind: "notice", title: card.title, message: card.title });
             setMobileTab("results");
-            announce(`${card.title} computed.`);
-            restoreFocus();
+            announceAfterDialog(`${card.title} computed. ${spokenMath(inferenceDecision(card, displayDigits))}`);
+            focusResults();
           }}
         />
       )}
@@ -824,13 +851,14 @@ export function App() {
           numericColumns={numericColumns}
           onClose={() => { setDialog(null); restoreFocus(); }}
           onCompute={(next) => {
+            focusResultsHeading();
             setDialog(null);
-            restoreFocus();
             setSurveyOpen(false);
             setInferenceCard(null);
             setResult(next);
             setMobileTab("results");
-            announce(`${next.title} computed.`);
+            announceAfterDialog(`${next.title} computed.`);
+            focusResults();
           }}
         />
       )}

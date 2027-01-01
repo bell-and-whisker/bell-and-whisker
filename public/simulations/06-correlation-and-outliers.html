@@ -263,7 +263,7 @@ const COL={navy:"#1F4E79",teal:"#00695C",amber:"#9A5B00",crimson:"#B71C1C",slate
 const $=id=>document.getElementById(id);
 function el(tag,attrs,text){const e=document.createElementNS(SVGNS,tag);for(const k in (attrs||{}))e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e;}
 function clear(node){for(const c of Array.from(node.childNodes)){const t=(c.localName||"").toLowerCase();if(c.nodeType===1&&(t==="title"||t==="desc"))continue;node.removeChild(c);}}
-function announce(msg){const l=$("live");l.textContent="";setTimeout(()=>{l.textContent=msg;},40);}
+function announce(msg){const l=$("live");if(!l)return;const text=String(msg||"").trim().replace(/\.+$/,"");if(!text)return;l.textContent=text;}
 const f=(x,d)=>Number.isFinite(x)?x.toFixed(d==null?2:d):"—";
 const XR=[0,12], YR=[0,100];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

@@ -1,0 +1,106 @@
+name: Screen readers
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 8 * * *"
+  pull_request:
+    types: [labeled, synchronize, opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  nvda-chrome:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'sr-check')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: guidepup/setup-action@0.21.0
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npx @guidepup/setup install nvda
+      - name: Run NVDA with Chrome
+        run: npx playwright test --config playwright.screen-reader.config.ts
+        env:
+          CI: true
+          SR_READER: nvda
+          SR_BROWSER: chromium
+      - name: Upload NVDA transcripts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nvda-chrome-transcripts
+          path: screen-reader-transcripts
+          retention-days: 14
+
+  voiceover-chrome:
+    # macOS VoiceOver is manual-only for now. Keep the job for an on-demand try.
+    if: github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: guidepup/setup-action@0.21.0
+        with:
+          record: true
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npx @guidepup/setup setup --ci
+      - run: npx @guidepup/setup install voiceover
+      - name: Run VoiceOver with Chrome
+        run: npx playwright test --config playwright.screen-reader.config.ts
+        env:
+          CI: true
+          SR_READER: voiceover
+          SR_BROWSER: chromium
+      - name: Upload VoiceOver Chrome transcripts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: voiceover-chrome-transcripts
+          path: screen-reader-transcripts
+          retention-days: 14
+
+  voiceover-safari:
+    needs: voiceover-chrome
+    if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+    continue-on-error: true
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: guidepup/setup-action@0.21.0
+        with:
+          record: true
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npx @guidepup/setup setup --ci
+      - run: npx @guidepup/setup install voiceover
+      - name: Run VoiceOver with Safari
+        run: npx playwright test --config playwright.screen-reader.config.ts
+        env:
+          CI: true
+          SR_READER: voiceover
+          SR_BROWSER: webkit
+      - name: Upload VoiceOver Safari transcripts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: voiceover-safari-transcripts
+          path: screen-reader-transcripts
+          retention-days: 14

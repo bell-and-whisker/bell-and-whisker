@@ -8,7 +8,7 @@ test("50k NHTS grid meets Gate 1 timing under 4x CPU throttle", async ({ page, b
   const t0 = Date.now();
   await page.goto("/?dataset=nhts-trips-50k");
   await expect(page.getByRole("grid")).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".live")).toContainText("50000", { timeout: 15_000 });
+  await expect(page.locator(".live")).toContainText("50,000 rows, 5 columns", { timeout: 15_000 });
   const loadMs = Date.now() - t0;
 
   const perf = await page.evaluate(() => (window as unknown as { __bwPerf?: { loadMs: number; rows: number } }).__bwPerf);

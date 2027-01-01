@@ -245,12 +245,23 @@ thead th { background: var(--navy); color: #fff; }
 .grid-scroll[data-density="comfortable"] .grid-cell input { min-height: 44px; height: 44px; }
 .grid-toolbar, .rename-form, .bin-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; margin: 0.4rem 0; }
 .bin-controls .field { margin: 0; min-width: 8rem; flex: 1 1 8rem; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 35, 52, 0.45);
+  z-index: 20;
+}
 .modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   border: 2px solid var(--navy);
   border-radius: 10px;
   padding: 1rem;
   max-width: min(36rem, calc(100vw - 1.5rem));
   width: 100%;
+  z-index: 21;
 }
 .modal::backdrop { background: rgba(17, 35, 52, 0.45); }
 .survey-q { border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.7rem; margin: 0.5rem 0; }

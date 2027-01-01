@@ -71,10 +71,13 @@ test("keyboard walkthrough of every menu, dialog escape, and focus return", asyn
 test("grid editing, range selection, add row and column, and no keyboard trap", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
   const grid = page.getByRole("grid", { name: /data grid/ });
-  await expect(grid).toHaveAttribute("aria-rowcount", "16");
+  await expect(grid).toHaveAttribute("aria-rowcount", "15");
+  await expect(grid.locator('[role="row"][aria-rowindex="1"] [data-r="0"]')).toHaveCount(1);
+  await expect(grid.getByRole("rowheader", { name: "case 1", exact: true })).toBeVisible();
   await expect(grid).toHaveAttribute("aria-colcount", "2");
   await expect(grid).toHaveAttribute("aria-multiselectable", "true");
-  await expect(grid.getByRole("columnheader", { name: "Sleep" })).toBeVisible();
+  await expect(page.locator(".header-row").getByText("Sleep", { exact: true })).toBeVisible();
+  await expect(grid.locator('[data-r="0"][data-c="0"]')).toHaveAttribute("aria-label", "Sleep, 5");
 
   const first = grid.locator('[data-r="0"][data-c="0"]');
   await first.focus();
@@ -94,7 +97,7 @@ test("grid editing, range selection, add row and column, and no keyboard trap", 
   await page.getByRole("button", { name: "Add row" }).click();
   await expect(page.locator(".meta-line").filter({ hasText: "16 rows" })).toBeVisible();
   await page.getByRole("button", { name: "Add column" }).click();
-  await expect(grid.getByRole("columnheader", { name: "Column 2" })).toBeVisible();
+  await expect(page.locator(".header-row").getByText("Column 2", { exact: true })).toBeVisible();
 
   const last = grid.locator('[data-r="15"][data-c="1"]');
   await last.focus();
