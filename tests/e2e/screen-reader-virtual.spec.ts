@@ -136,7 +136,7 @@ test("probability result is spoken only after Compute", async ({ page }) => {
   await startVirtualScreenReader(page);
   await page.getByRole("button", { name: "Probability", exact: true }).click();
   await page.getByRole("menuitem", { name: "Binomial Distribution" }).click();
-  await expect(page.getByRole("heading", { name: "Binomial Distribution", exact: true, level: 3 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Binomial Distribution", exact: true, level: 2 })).toBeVisible();
   await page.getByLabel("x", { exact: true }).fill("4");
   await expect(page.getByRole("status").filter({ hasText: /P\(X ≤ 4\)/ })).toBeVisible();
   await page.waitForTimeout(200);
