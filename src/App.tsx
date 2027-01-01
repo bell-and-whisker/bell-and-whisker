@@ -1983,6 +1983,7 @@ function ProcedureDialog(props: {
                 title: props.item.label,
                 x,
                 countColumns,
+                where: whereFromDraft(whereDraft) ?? undefined,
               });
               return;
             }
@@ -2002,6 +2003,7 @@ function ProcedureDialog(props: {
                 column,
                 columns: group ? undefined : chosen,
                 group: group || undefined,
+                where: whereFromDraft(whereDraft) ?? undefined,
               });
               return;
             }
