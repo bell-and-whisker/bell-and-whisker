@@ -28,7 +28,7 @@ import {
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
-import { ModalDialog } from "./ui/ModalDialog";
+import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
 import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
 import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
 import { SimulateHub } from "./ui/SimulateHub";
@@ -831,6 +831,7 @@ export function App() {
           returnFocus={dialogReturnFocus.current}
           onClose={() => { setInferenceProc(null); restoreFocus(); }}
           onResult={(card) => {
+            focusResultsHeading();
             setInferenceProc(null);
             setSurveyOpen(false);
             setInferenceCard(card);
@@ -850,6 +851,7 @@ export function App() {
           numericColumns={numericColumns}
           onClose={() => { setDialog(null); restoreFocus(); }}
           onCompute={(next) => {
+            focusResultsHeading();
             setDialog(null);
             setSurveyOpen(false);
             setInferenceCard(null);

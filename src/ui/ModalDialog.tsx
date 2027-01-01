@@ -2,6 +2,13 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 const FOCUSABLE = "select, input, textarea, button, [href], [tabindex]:not([tabindex='-1'])";
 
+/** Close the modal and land on the results heading in the same turn, before NVDA reads the document. */
+export function focusResultsHeading() {
+  const dialog = document.querySelector("dialog[open]");
+  if (dialog instanceof HTMLDialogElement) dialog.close();
+  document.getElementById("results-h")?.focus();
+}
+
 export function ModalDialog(props: {
   labelledBy: string;
   onClose: () => void;
