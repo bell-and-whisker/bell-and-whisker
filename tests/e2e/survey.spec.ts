@@ -4,7 +4,7 @@ import { expectNoAxeViolations, expectNoPageOverflow } from "./helpers";
 test("survey builder, hosted form, and merger pass axe", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+  await page.getByRole("menuitem", { name: "Survey Builder & Merger (legacy)" }).click();
   await expect(page.getByRole("tab", { name: "Survey builder" })).toBeVisible();
   await expect(page.getByText(/Your instructor sees who submitted/)).toBeVisible();
   await expectNoAxeViolations(page, "survey builder");

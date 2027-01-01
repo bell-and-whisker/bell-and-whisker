@@ -1,0 +1,3 @@
+OverallScore,Name,ID,SISID,SectionID,SectionSISID,Attempt,ElapsedTime,Submitted,Typical hours of sleep per night (hours),EarnedPoints,ItemType,ItemID,Primary commute mode,EarnedPoints,ItemType,ItemID,numberOfCorrect,numberOfIncorrect,NoResponse
+0,Synthetic Student A,9001,SYN-A,11,SEC-1,1,120,2027-03-02T18:00:00Z,7,0,fill_in_blank,item-sleep,Drive,0,multiple_choice,item-commute,0,0,0
+0,Synthetic Student B,9002,SYN-B,11,SEC-1,1,90,2027-03-02T18:05:00Z,6.5 hours,0,fill_in_blank,item-sleep,bus,0,multiple_choice,item-commute,0,0,0

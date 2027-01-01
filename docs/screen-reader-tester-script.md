@@ -66,7 +66,7 @@ What should happen: you can find the copy control, and the app confirms that the
 
 ### 8. The survey form error
 
-Open the Workspace menu and choose Survey Builder & Merger. Clear the Survey title if it has any text. Choose Export survey definition.
+Open the Workspace menu and choose Survey Builder & Merger (legacy). Clear the Survey title if it has any text. Choose Export survey definition.
 
 What should happen: the app says which required field is missing, including Survey title. Focus moves to that field so you can fix it.
 

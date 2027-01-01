@@ -18,6 +18,7 @@ export const MENUS: MenuDef[] = [
     items: [
       { id: "open-dataset", label: "Open Course Dataset", proc: "open-dataset" },
       { id: "import-csv", label: "Import CSV", proc: "import-csv" },
+      { id: "import-canvas-survey", label: "Import Canvas survey results", proc: "import-canvas-survey" },
       { id: "export-csv", label: "Export CSV", proc: "export-csv" },
       { id: "add-column", label: "Add Column", proc: "add-column" },
       { id: "rename-column", label: "Rename Column", proc: "rename-column" },
@@ -29,7 +30,7 @@ export const MENUS: MenuDef[] = [
       { id: "transform", label: "Transform & Generate", proc: "transform" },
       { id: "sort", label: "Sort", proc: "transform" },
       { id: "filter", label: "Filter", proc: "transform" },
-      { id: "survey", label: "Survey Builder & Merger", proc: "survey" },
+      { id: "survey", label: "Survey Builder & Merger (legacy)", proc: "survey" },
       { id: "help-load", label: "Help: Loading a Data File", proc: "help-load" },
       { id: "help-save", label: "Help: Saving a File", proc: "help-save" },
       { id: "help-install", label: "Help: Installing the App", proc: "help-install" },

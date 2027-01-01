@@ -1,0 +1,18 @@
+{
+  "title": "STAT C1000 Class Survey",
+  "quizType": "graded_survey",
+  "points": 2,
+  "questions": [
+    { "id": "sleep_hrs", "label": "Typical hours of sleep per night (hours)", "type": "number", "units": "hours" },
+    { "id": "commute", "label": "Primary commute mode", "type": "choice", "options": ["Drive", "Bus", "Walk/Bike", "Remote"] },
+    { "id": "commute_min", "label": "One-way commute time (minutes)", "type": "number", "units": "minutes" },
+    { "id": "height_in", "label": "Height (inches)", "type": "number", "units": "inches" },
+    { "id": "major", "label": "Declared or intended major", "type": "choice", "options": ["STEM", "Business", "Health", "Arts", "Undeclared", "Other"] },
+    { "id": "study_time", "label": "Preferred study time", "type": "choice", "options": ["Morning", "Afternoon", "Evening", "Late night"] },
+    { "id": "work_hrs", "label": "Hours worked per week (hours)", "type": "number", "units": "hours" },
+    { "id": "units", "label": "Units enrolled this term (units)", "type": "number", "units": "units" },
+    { "id": "first_gen", "label": "First-generation college student", "type": "choice", "options": ["Yes", "No", "Prefer not to say"] },
+    { "id": "stats_before", "label": "Taken a statistics course before", "type": "choice", "options": ["Yes", "No"] },
+    { "id": "device", "label": "Device used most for coursework", "type": "choice", "options": ["Phone", "Laptop", "Tablet", "Desktop"] }
+  ]
+}

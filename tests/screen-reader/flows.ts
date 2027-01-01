@@ -190,7 +190,7 @@ export async function flowSurvey(page: Page, reader: SpokenReader) {
     await reader.navigateToWebContent();
     await remember(reader, phrases, async () => {
       await page.getByRole("button", { name: "Workspace", exact: true }).click();
-      await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+      await page.getByRole("menuitem", { name: "Survey Builder & Merger (legacy)" }).click();
     });
     await expect(page.getByLabel("Survey id")).toBeVisible();
     phrases.push(...(await collect(reader, 20)));

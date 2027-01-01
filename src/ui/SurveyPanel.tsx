@@ -26,6 +26,7 @@ export function SurveyPanel(props: {
   const [tab, setTab] = useState<Tab>(props.initialTab ?? "build");
   return (
     <div>
+      <p className="note"><strong>Legacy option.</strong> The recommended class survey is a Canvas graded survey. Use Workspace &gt; Import Canvas survey results for the Student Analysis CSV.</p>
       <p className="note"><strong>Privacy notice:</strong> {PRIVACY_NOTICE}</p>
       <div className="btnrow" role="tablist" aria-label="Survey tools">
         {([

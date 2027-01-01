@@ -64,7 +64,7 @@ test("survey rehearsal builds, collects synthetic responses, and merges a Canvas
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+  await page.getByRole("menuitem", { name: "Survey Builder & Merger (legacy)" }).click();
   await page.getByLabel("Survey id").fill("rehearsal-synth");
   await page.getByLabel("Survey title").fill("Synthetic rehearsal survey");
   const definition = await downloadText(page, () => page.getByRole("button", { name: "Export survey definition" }).click());
@@ -87,7 +87,7 @@ test("survey rehearsal builds, collects synthetic responses, and merges a Canvas
   for (const student of students) {
     await page.goto("/");
     await page.getByRole("button", { name: "Workspace", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+    await page.getByRole("menuitem", { name: "Survey Builder & Merger (legacy)" }).click();
     await page.getByRole("tab", { name: "Take survey" }).click();
     await page.getByLabel("Open a survey definition").setInputFiles({
       name: "rehearsal-synth.bw-survey.json",
@@ -112,7 +112,7 @@ test("survey rehearsal builds, collects synthetic responses, and merges a Canvas
 
   await page.goto("/");
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+  await page.getByRole("menuitem", { name: "Survey Builder & Merger (legacy)" }).click();
   await page.getByRole("tab", { name: "Merge submissions" }).click();
   await page.getByLabel("Survey definition").setInputFiles({
     name: "rehearsal-synth.bw-survey.json",
