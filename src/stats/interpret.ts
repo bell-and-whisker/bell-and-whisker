@@ -88,20 +88,32 @@ export function interpret(input: InterpretInput): string[] {
         : `We are ${level}% confident the mean ${a} is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
     } else if (input.kind === "one-prop") {
       const what = input.success ? `the proportion of ${input.success}` : `the proportion for ${a}`;
-      lines.push(`We are ${level}% confident ${what} is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
+      lines.push(es
+        ? `Tenemos un ${level}% de confianza de que ${input.success ? `la proporción de ${input.success}` : `la proporción de ${a}`} está entre ${num(input.lower, digits)} y ${num(input.upper, digits)}.`
+        : `We are ${level}% confident ${what} is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
     } else if (input.kind === "two-means") {
-      lines.push(`We are ${level}% confident the difference in means, ${a} minus ${b}, is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
+      lines.push(es
+        ? `Tenemos un ${level}% de confianza de que la diferencia de medias, ${a} menos ${b}, está entre ${num(input.lower, digits)} y ${num(input.upper, digits)}.`
+        : `We are ${level}% confident the difference in means, ${a} minus ${b}, is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
     } else if (input.kind === "paired") {
-      lines.push(`We are ${level}% confident the mean difference for ${a} is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
+      lines.push(es
+        ? `Tenemos un ${level}% de confianza de que la diferencia media de ${a} está entre ${num(input.lower, digits)} y ${num(input.upper, digits)}.`
+        : `We are ${level}% confident the mean difference for ${a} is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
     } else if (input.kind === "two-prop") {
-      lines.push(`We are ${level}% confident the difference in proportions, ${a} minus ${b}, is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
+      lines.push(es
+        ? `Tenemos un ${level}% de confianza de que la diferencia de proporciones, ${a} menos ${b}, está entre ${num(input.lower, digits)} y ${num(input.upper, digits)}.`
+        : `We are ${level}% confident the difference in proportions, ${a} minus ${b}, is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
     } else if (input.kind === "slope") {
-      lines.push(`We are ${level}% confident the slope of ${b} on ${a} is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
+      lines.push(es
+        ? `Tenemos un ${level}% de confianza de que la pendiente de ${b} sobre ${a} está entre ${num(input.lower, digits)} y ${num(input.upper, digits)}.`
+        : `We are ${level}% confident the slope of ${b} on ${a} is between ${num(input.lower, digits)} and ${num(input.upper, digits)}.`);
     }
   }
 
   if (input.kind === "correlation" && input.r != null) {
-    lines.push(`The sample correlation between ${a} and ${b} is r = ${num(input.r, digits)}.`);
+    lines.push(es
+      ? `La correlación muestral entre ${a} y ${b} es r = ${num(input.r, digits)}.`
+      : `The sample correlation between ${a} and ${b} is r = ${num(input.r, digits)}.`);
   }
 
   if (input.pValue == null) return lines;

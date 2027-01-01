@@ -13,6 +13,8 @@ import {
 } from "../survey/survey";
 import { readZip, zipTextFiles } from "../survey/zip";
 import { DownloadBlockedError, saveTextFile } from "../workspace/persist";
+import { Phrase } from "../i18n/Phrase";
+import { t } from "../i18n/runtime";
 
 type Tab = "build" | "take" | "merge";
 
@@ -26,9 +28,9 @@ export function SurveyPanel(props: {
   const [tab, setTab] = useState<Tab>(props.initialTab ?? "build");
   return (
     <div>
-      <p className="note"><strong>Legacy option.</strong> The recommended class survey is a Canvas graded survey. Use Workspace &gt; Import Canvas survey results for the Student Analysis CSV.</p>
-      <p className="note"><strong>Privacy notice:</strong> {PRIVACY_NOTICE}</p>
-      <div className="btnrow" role="tablist" aria-label="Survey tools">
+      <p className="note"><Phrase text="Legacy option. The recommended class survey is a Canvas graded survey. Use Workspace > Import Canvas survey results for the Student Analysis CSV." /></p>
+      <p className="note"><strong><Phrase text="Privacy notice:" /></strong> <Phrase text={PRIVACY_NOTICE} /></p>
+      <div className="btnrow" role="tablist" aria-label={t("Survey tools")}>
         {([
           ["build", "Survey builder"],
           ["take", "Take survey"],
@@ -42,7 +44,7 @@ export function SurveyPanel(props: {
             className={tab === id ? undefined : "secondary"}
             onClick={() => setTab(id)}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -116,47 +118,47 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
       }}
     >
       <div className="field">
-        <label htmlFor="survey-id">Survey id</label>
+        <label htmlFor="survey-id">{t("Survey id")}</label>
         <input id="survey-id" value={surveyId} aria-invalid={invalidId === "survey-id" || undefined} aria-describedby={invalidId === "survey-id" ? "survey-build-error" : undefined} onChange={(e) => setSurveyId(e.target.value)} />
       </div>
       <div className="field">
-        <label htmlFor="survey-title">Survey title</label>
+        <label htmlFor="survey-title">{t("Survey title")}</label>
         <input id="survey-title" value={title} aria-invalid={invalidId === "survey-title" || undefined} aria-describedby={invalidId === "survey-title" ? "survey-build-error" : undefined} onChange={(e) => setTitle(e.target.value)} />
       </div>
       {questions.map((q, i) => (
         <fieldset key={i} className="survey-q">
-          <legend>Question {i + 1}</legend>
+          <legend><Phrase text={`Question ${i + 1}`} /></legend>
           <div className="field">
-            <label htmlFor={`qid-${i}`}>Question id</label>
+            <label htmlFor={`qid-${i}`}>{t("Question id")}</label>
             <input id={`qid-${i}`} value={q.id} aria-invalid={invalidId === `qid-${i}` || undefined} onChange={(e) => update(i, { id: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor={`qlabel-${i}`}>Question label</label>
+            <label htmlFor={`qlabel-${i}`}>{t("Question label")}</label>
             <input id={`qlabel-${i}`} value={q.label} aria-invalid={invalidId === `qlabel-${i}` || undefined} onChange={(e) => update(i, { label: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor={`qtype-${i}`}>Question type</label>
+            <label htmlFor={`qtype-${i}`}>{t("Question type")}</label>
             <select id={`qtype-${i}`} value={q.type} onChange={(e) => update(i, { type: e.target.value as SurveyQuestion["type"] })}>
-              <option value="number">Number</option>
-              <option value="choice">Choice</option>
-              <option value="text">Text</option>
+              <option value="number"><Phrase text="Number" /></option>
+              <option value="choice"><Phrase text="Choice" /></option>
+              <option value="text"><Phrase text="Text" /></option>
             </select>
           </div>
           {q.type === "number" && (
             <>
               <div className="field">
-                <label htmlFor={`qmin-${i}`}>Minimum</label>
+                <label htmlFor={`qmin-${i}`}>{t("Minimum")}</label>
                 <input id={`qmin-${i}`} type="number" value={q.min ?? ""} onChange={(e) => update(i, { min: e.target.value === "" ? undefined : Number(e.target.value) })} />
               </div>
               <div className="field">
-                <label htmlFor={`qmax-${i}`}>Maximum</label>
+                <label htmlFor={`qmax-${i}`}>{t("Maximum")}</label>
                 <input id={`qmax-${i}`} type="number" value={q.max ?? ""} onChange={(e) => update(i, { max: e.target.value === "" ? undefined : Number(e.target.value) })} />
               </div>
             </>
           )}
           {q.type === "choice" && (
             <div className="field">
-              <label htmlFor={`qopt-${i}`}>Choices, separated by commas</label>
+              <label htmlFor={`qopt-${i}`}>{t("Choices, separated by commas")}</label>
               <input id={`qopt-${i}`} value={(q.options ?? []).join(", ")} aria-invalid={invalidId === `qopt-${i}` || undefined} onChange={(e) => update(i, { options: e.target.value.split(",").map((s) => s.trim()) })} />
             </div>
           )}
@@ -170,10 +172,10 @@ function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
         <button type="button" className="secondary" onClick={() => setQuestions((qs) => [...qs, { id: `q${qs.length + 1}`, label: "New question", type: "text", required: false }])}>
           Add question
         </button>
-        <button type="submit">Export survey definition</button>
+        <button type="submit">{t("Export survey definition")}</button>
       </div>
       {error && <p id="survey-build-error" className="alert" role="alert">{error}</p>}
-      <p className="meta-line">The definition file includes a random salt used only to detect damaged or casually edited response files. A no-server app cannot stop a determined student from forging a file.</p>
+      <p className="meta-line"><Phrase text="The definition file includes a random salt used only to detect damaged or casually edited response files. A no-server app cannot stop a determined student from forging a file." /></p>
     </form>
   );
 }
@@ -204,10 +206,10 @@ function TakeSurvey({ hosted, onAnnounce }: { hosted: SurveyDefinition | null; o
   return (
     <div>
       <div className="field">
-        <label htmlFor="survey-def-file">Open a survey definition</label>
+        <label htmlFor="survey-def-file">{t("Open a survey definition")}</label>
         <input id="survey-def-file" type="file" accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onDefFile(f); }} />
       </div>
-      {!def && <p>Open the survey file from your instructor, or use the survey link they posted.</p>}
+      {!def && <p><Phrase text="Open the survey file from your instructor, or use the survey link they posted." /></p>}
       {def && (
         <form
           onSubmit={(e) => {
@@ -231,13 +233,13 @@ function TakeSurvey({ hosted, onAnnounce }: { hosted: SurveyDefinition | null; o
           }}
         >
           <h3>{def.title}</h3>
-          <p className="note"><strong>Privacy notice:</strong> {PRIVACY_NOTICE}</p>
+          <p className="note"><strong><Phrase text="Privacy notice:" /></strong> <Phrase text={PRIVACY_NOTICE} /></p>
           {fields.map((q) => (
             <div className="field" key={q.id}>
-              <label htmlFor={`ans-${q.id}`}>{q.label}{q.required ? " (required)" : ""}</label>
+              <label htmlFor={`ans-${q.id}`} lang="en">{q.label}{q.required ? " (required)" : ""}</label>
               {q.type === "choice" ? (
                 <select id={`ans-${q.id}`} value={answers[q.id] ?? ""} onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}>
-                  <option value="">Choose one</option>
+                  <option value=""><Phrase text="Choose one" /></option>
                   {(q.options ?? []).map((o) => <option key={o}>{o}</option>)}
                 </select>
               ) : (
@@ -255,7 +257,7 @@ function TakeSurvey({ hosted, onAnnounce }: { hosted: SurveyDefinition | null; o
               <ul>{errors.map((err) => <li key={err}>{err}</li>)}</ul>
             </div>
           )}
-          <button type="submit">Download response file</button>
+          <button type="submit">{t("Download response file")}</button>
         </form>
       )}
     </div>
@@ -309,13 +311,13 @@ function Merger({ onAnnounce }: { onAnnounce: (m: string) => void }) {
 
   return (
     <div>
-      <p>Drop the Canvas submissions ZIP here. Merging stays in this browser. Do not share the raw ZIP.</p>
+      <p><Phrase text="Drop the Canvas submissions ZIP here. Merging stays in this browser. Do not share the raw ZIP." /></p>
       <div className="field">
-        <label htmlFor="merge-def">Survey definition</label>
+        <label htmlFor="merge-def">{t("Survey definition")}</label>
         <input id="merge-def" type="file" accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onDef(f); }} />
       </div>
       <div className="field">
-        <label htmlFor="merge-zip">Canvas submissions ZIP</label>
+        <label htmlFor="merge-zip">{t("Canvas submissions ZIP")}</label>
         <input id="merge-zip" type="file" accept=".zip,application/zip" onChange={(e) => { const f = e.target.files?.[0]; if (f) void onZip(f); }} />
       </div>
       {error && <p className="alert" role="alert">{error}</p>}
@@ -323,7 +325,7 @@ function Merger({ onAnnounce }: { onAnnounce: (m: string) => void }) {
         <div>
           <p className="meta-line">Accepted {result.accepted}. Rejected {result.rejected.length}. Older duplicates dropped: {result.duplicatesDropped}. Canvas names and IDs are not included in the export.</p>
           {result.rejected.length > 0 && (
-            <div className="tablewrap" tabIndex={0} role="region" aria-label="Rejected response files">
+            <div className="tablewrap" tabIndex={0} role="region" aria-label={t("Rejected response files")}>
               <table>
                 <caption>Rejected files</caption>
                 <thead><tr><th scope="col">File</th><th scope="col">Reason</th></tr></thead>
@@ -341,7 +343,7 @@ function Merger({ onAnnounce }: { onAnnounce: (m: string) => void }) {
           ) : (
             <p className="note">k-anonymity check: every choice value and pair has at least 5 responses.</p>
           )}
-          <div className="tablewrap" tabIndex={0} role="region" aria-label="Anonymized survey preview">
+          <div className="tablewrap" tabIndex={0} role="region" aria-label={t("Anonymized survey preview")}>
             <table>
               <caption>Anonymized responses</caption>
               <thead><tr>{result.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>

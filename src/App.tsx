@@ -48,6 +48,8 @@ import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type Ana
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
 import { applyDocumentLanguage, readLanguage, saveLanguage, TRANSLATION_REVIEWED, type Language } from "./i18n/language";
+import { setSpanishModule, t } from "./i18n/runtime";
+import { Data, Phrase } from "./i18n/Phrase";
 import { interpret } from "./stats/interpret";
 import { analysisSteps, decodeAnalysisLink, encodeAnalysisLink } from "./workspace/share-recipe";
 import { statusSpeech, tableSizeLabel } from "./ui/a11y-text";
@@ -165,7 +167,7 @@ export function App() {
   const loadStarted = useRef(performance.now());
 
   const announce = (message: string) => {
-    const next = statusSpeech(message);
+    const next = statusSpeech(t(message));
     if (!next) return;
     setStatus(next);
   };
@@ -314,18 +316,26 @@ export function App() {
     saveLanguage(language);
     if (language !== "es") {
       setSpanish(null);
+      setSpanishModule(null);
       return;
     }
     let cancelled = false;
     void import("./i18n/es").then((mod) => {
-      if (!cancelled) setSpanish(mod);
+      if (!cancelled) {
+        setSpanishModule(mod);
+        setSpanish(mod);
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [language]);
 
-  const tx = (text: string) => (language === "es" && spanish ? spanish.ES[text] ?? text : text);
+  const tx = (text: string) => (language === "es" && spanish ? spanish.translate(text) : text);
+
+  useEffect(() => {
+    if (language === "es" && spanish) setStatus((current) => statusSpeech(spanish.translate(current)));
+  }, [language, spanish]);
 
   useEffect(() => {
     if (!projector) {
@@ -905,13 +915,13 @@ export function App() {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to main content</a>
+      <a className="skip" href="#main">{tx("Skip to main content")}</a>
       {language === "es" && spanish && !TRANSLATION_REVIEWED && !bannerHidden && (
         <div className="note" role="status">
           <p>
             <span title={spanish.REVIEW_BANNER_EN} aria-describedby="spanish-review-en">{spanish.REVIEW_BANNER}</span>
           </p>
-          <p id="spanish-review-en" className="sr-only">{spanish.REVIEW_BANNER_EN}</p>
+          <p id="spanish-review-en" className="sr-only" lang="en">{spanish.REVIEW_BANNER_EN}</p>
           <button type="button" className="secondary" onClick={() => setBannerHidden(true)}>Cerrar aviso</button>
         </div>
       )}
@@ -919,21 +929,21 @@ export function App() {
         <div className="brand">
           <img className="brand-mark" src={assetUrl("icon.svg")} alt="" aria-hidden="true" width={36} height={36} />
           <div>
-            <h1>Bell and Whisker <span className="badge" aria-hidden="true">ui-v1</span></h1>
-            <p className="eyebrow">Introduction to Statistics · STAT C1000</p>
+            <h1><span lang="en">Bell and Whisker</span> <span className="badge" aria-hidden="true">ui-v1</span></h1>
+            <p className="eyebrow">{tx("Introduction to Statistics · STAT C1000")}</p>
           </div>
         </div>
         <div className="header-actions">
           <button type="button" className="secondary" aria-pressed={present} onClick={() => setPresent((v) => !v)}>
-            {present ? "Exit presentation mode" : "Presentation mode"}
+            {tx(present ? "Exit presentation mode" : "Presentation mode")}
           </button>
           {present && (
             <button type="button" className="secondary" aria-pressed={gridCollapsed} onClick={() => setGridCollapsed((v) => !v)}>
-              {gridCollapsed ? "Show data grid" : "Hide data grid"}
+              {tx(gridCollapsed ? "Show data grid" : "Hide data grid")}
             </button>
           )}
         </div>
-        <nav className="menu-bar" aria-label="Main task menus">
+        <nav className="menu-bar" aria-label={tx("Main task menus")}>
           {MENUS.map((menu) => (
             <div key={menu.id} className="menu-wrap">
               <button
@@ -1004,7 +1014,7 @@ export function App() {
         </nav>
       </header>
 
-      <div className="mobile-tabs" role="tablist" aria-label="Workbench sections">
+      <div className="mobile-tabs" role="tablist" aria-label={tx("Workbench sections")}>
         {(["data", "analyze", "results"] as const).map((tab) => (
           <button
             key={tab}
@@ -1013,7 +1023,7 @@ export function App() {
             aria-selected={mobileTab === tab}
             onClick={() => setMobileTab(tab)}
           >
-            {tab === "data" ? "Data" : tab === "analyze" ? "Analyze" : "Results"}
+            {tx(tab === "data" ? "Data" : tab === "analyze" ? "Analyze" : "Results")}
           </button>
         ))}
       </div>
@@ -1030,16 +1040,16 @@ export function App() {
         }}
       >
           <div className="card-head">
-            <h2 id="data-h">Dataset: {datasetName}</h2>
-            <span className="pill">{tableSizeLabel(rows.length, columns.length)}</span>
+            <h2 id="data-h">{tx("Dataset:")} <Data>{datasetName}</Data></h2>
+            <span className="pill">{tx(tableSizeLabel(rows.length, columns.length))}</span>
           </div>
           {canvasSurveyActive && canvasShareFlags().length > 0 && (
-            <p className="alert" role="alert">Privacy check: some categories have fewer than 5 responses. You can keep working here. Saving or sharing asks you to merge small categories into Other, suppress them, or confirm.</p>
+            <p className="alert" role="alert"><Phrase text="Privacy check: some categories have fewer than 5 responses. You can keep working here. Saving or sharing asks you to merge small categories into Other, suppress them, or confirm." /></p>
           )}
           <div className="btnrow">
-            <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>Course sets</button>
-            <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Import CSV</button>
-            <button type="button" className="secondary" onClick={() => canvasFileRef.current?.click()}>Import Canvas survey</button>
+            <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Course sets")}</button>
+            <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>{tx("Import CSV")}</button>
+            <button type="button" className="secondary" onClick={() => canvasFileRef.current?.click()}>{tx("Import Canvas survey")}</button>
             {cleanedCsv && (
               <button
                 type="button"
@@ -1050,7 +1060,7 @@ export function App() {
                   });
                 }}
               >
-                Save cleaned CSV
+                {tx("Save cleaned CSV")}
               </button>
             )}
             {canvasSurveyActive && canvasShareFlags().length > 0 && (
@@ -1062,7 +1072,7 @@ export function App() {
                   setCleanedCsv(tableToCsv(columns, next));
                   setCanvasShareOk(false);
                   announce("Merged small categories into Other.");
-                }}>Merge small categories into Other</button>
+                }}>{tx("Merge small categories into Other")}</button>
                 <button type="button" className="secondary" onClick={() => {
                   const categorical = columns.map((_, index) => rows.some((row) => row[index] && !Number.isFinite(Number(row[index]))));
                   const next = suppressSmallCategories(columns, rows, categorical);
@@ -1070,7 +1080,7 @@ export function App() {
                   setCleanedCsv(tableToCsv(columns, next));
                   setCanvasShareOk(false);
                   announce("Suppressed small categories.");
-                }}>Suppress small categories</button>
+                }}>{tx("Suppress small categories")}</button>
               </>
             )}
             {canvasSharePrompt && canvasShareFlags().length > 0 && !canvasShareOk && (
@@ -1104,7 +1114,7 @@ export function App() {
                 focusResults();
               }}
             >
-              Quick summary
+              {tx("Quick summary")}
             </button>
           </div>
           <input
@@ -1112,7 +1122,7 @@ export function App() {
             className="vh"
             type="file"
             accept=".csv,text/csv"
-            aria-label="Import Canvas survey results file"
+            aria-label={tx("Import Canvas survey results file")}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void onCanvasSurvey(f);
@@ -1124,7 +1134,7 @@ export function App() {
             className="vh"
             type="file"
             accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
-            aria-label="Import CSV file"
+            aria-label={tx("Import CSV file")}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void onFile(f);
@@ -1136,24 +1146,24 @@ export function App() {
             className="vh"
             type="file"
             accept=".json,.bwproj.json,application/json"
-            aria-label="Open project file"
+            aria-label={tx("Open project file")}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void onProject(f);
               e.target.value = "";
             }}
           />
-          {loadError && <p className="alert" role="alert">{loadError}</p>}
+          {loadError && <p className="alert" role="alert"><Phrase text={loadError} /></p>}
           {result?.kind === "notice" && result.replacedBy && (
             <p className="note">
-              This dataset was replaced. Open {result.replacedBy}.{" "}
-              <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>Open {result.replacedBy}</a>
+              <Phrase text={`This dataset was replaced. Open ${result.replacedBy}.`} />{" "}
+              <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>{tx(`Open ${result.replacedBy}`)}</a>
             </p>
           )}
           <DataGrid
             columns={columns}
             rows={rows}
-            caption={`${datasetName} data grid`}
+            caption={tx(`${datasetName} data grid`)}
             onChange={(c, r) => { setColumns(c); setRows(r); setCanvasShareOk(false); }}
             onAnnounce={announce}
           />
@@ -1161,15 +1171,15 @@ export function App() {
 
         <section className={`card pane-results${mobileTab !== "data" ? " show" : ""}`} aria-labelledby="results-h">
           <div className="card-head">
-            <h2 id="results-h" tabIndex={-1}>{result?.title ?? "Analysis"}</h2>
-            {result && <span className="pill">{result.title}</span>}
+            <h2 id="results-h" tabIndex={-1}>{tx(result?.title ?? "Analysis")}</h2>
+            {result && <span className="pill">{tx(result.title)}</span>}
           </div>
           {!result && (
-            <p>Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.</p>
+            <p>{tx("Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.")}</p>
           )}
           {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
-          {projector && resultsHidden && <p className="note">Results hidden, press R to reveal.</p>}
+          {projector && resultsHidden && <p className="note">{tx("Results hidden, press R to reveal.")}</p>}
           {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
           {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
           {surveyOpen && surveyUi && (
@@ -1180,11 +1190,11 @@ export function App() {
               <p>{result.message}</p>
               {result.replacedBy && (
                 <p>
-                  <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>Open {result.replacedBy}</a>
+                  <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>{tx(`Open ${result.replacedBy}`)}</a>
                 </p>
               )}
               {lastSim && (
-                <button type="button" onClick={() => { void runSimulation(lastSim, true); }}>Run Again</button>
+                <button type="button" onClick={() => { void runSimulation(lastSim, true); }}>{tx("Run Again")}</button>
               )}
             </div>
           )}
@@ -1217,16 +1227,16 @@ export function App() {
       {updateReady && (
         <div className="note" role="status">
           New version ready.{" "}
-          <button type="button" onClick={() => window.location.reload()}>Reload</button>
+          <button type="button" onClick={() => window.location.reload()}><Phrase text="Reload" /></button>
         </div>
       )}
 
       <div className="live" role="status" aria-live="polite">{status}</div>
 
       <footer className="site">
-        <p>Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.</p>
+        <p><Phrase text="Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch." /></p>
         <p>UI ui-v1 · Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
-        <p>Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed.</p>
+        <p><Phrase text="Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed." /></p>
       </footer>
 
       {canvasReview && canvasUi && (
@@ -1269,28 +1279,28 @@ export function App() {
 
       {exportFallback && (
         <ModalDialog labelledBy="export-blocked-h" returnFocus={dialogReturnFocus.current} onClose={() => { setExportFallback(null); restoreFocus(); }}>
-          <h2 id="export-blocked-h">Download blocked</h2>
+          <h2 id="export-blocked-h">{tx("Download blocked")}</h2>
           <p className="alert" role="alert">{exportFallback.message}</p>
-          <p><a href={window.location.href} target="_blank" rel="noreferrer">Open Bell and Whisker in a new tab</a></p>
+          <p><a href={window.location.href} target="_blank" rel="noreferrer">{tx("Open Bell and Whisker in a new tab")}</a></p>
           <div className="field">
-            <label htmlFor="export-fallback-text">File text for {exportFallback.name}</label>
+            <label htmlFor="export-fallback-text">{tx(`File text for ${exportFallback.name}`)}</label>
             <textarea id="export-fallback-text" readOnly rows={8} value={exportFallback.text} />
           </div>
-          <button type="button" onClick={() => { setExportFallback(null); restoreFocus(); }}>Close</button>
+          <button type="button" onClick={() => { setExportFallback(null); restoreFocus(); }}>{tx("Close")}</button>
         </ModalDialog>
       )}
 
       {helpTopic && (
         <ModalDialog labelledBy="help-h" returnFocus={dialogReturnFocus.current} onClose={() => { setHelpTopic(null); restoreFocus(); }}>
-          <h2 id="help-h">{helpTopic === "save" ? "Help: Saving a File" : helpTopic === "install" ? "Help: Installing the App" : "Help: Loading a Data File"}</h2>
+          <h2 id="help-h">{tx(helpTopic === "save" ? "Help: Saving a File" : helpTopic === "install" ? "Help: Installing the App" : "Help: Loading a Data File")}</h2>
           {helpUi && <helpUi.HelpPage topic={helpTopic} />}
-          <button type="button" onClick={() => { setHelpTopic(null); restoreFocus(); }}>Close</button>
+          <button type="button" onClick={() => { setHelpTopic(null); restoreFocus(); }}>{tx("Close")}</button>
         </ModalDialog>
       )}
 
       {pickerOpen && (
         <ModalDialog labelledBy="picker-h" returnFocus={dialogReturnFocus.current} onClose={() => { setPickerOpen(false); restoreFocus(); }}>
-          <h2 id="picker-h">Open Course Dataset</h2>
+          <h2 id="picker-h">{tx("Open Course Dataset")}</h2>
           <ul className="dataset-list">
             {manifest.filter((d) => !d.benchmark && !d.replacedBy).map((d) => (
               <li key={d.slug}>
@@ -1302,7 +1312,7 @@ export function App() {
                     void loadDataset(d.slug);
                   }}
                 >
-                  {d.name} ({d.rows} rows)
+                  <Data>{d.name}</Data> ({d.rows} <Phrase text="rows" />)
                 </button>
               </li>
             ))}
@@ -1315,11 +1325,11 @@ export function App() {
                   void loadDataset("nhts-trips-50k");
                 }}
               >
-                NHTS household trips, 50,000-row benchmark
+                <Phrase text="NHTS household trips, 50,000-row benchmark" />
               </button>
             </li>
           </ul>
-          <button type="button" onClick={() => { setPickerOpen(false); restoreFocus(); }}>Close</button>
+          <button type="button" onClick={() => { setPickerOpen(false); restoreFocus(); }}>{tx("Close")}</button>
         </ModalDialog>
       )}
 
@@ -1570,48 +1580,48 @@ function ProcedureDialog(props: {
 
   return (
     <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
-      <h2 id="proc-h">{props.item.label}</h2>
+      <h2 id="proc-h">{t(props.item.label)}</h2>
       {needsTwo ? (
         <>
           <div className="field">
-            <label htmlFor="x-col">{proc === "contingency" || proc === "bar" ? "Row variable" : "X variable"}</label>
+            <label htmlFor="x-col">{t(proc === "contingency" || proc === "bar" ? "Row variable" : "X variable")}</label>
             <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
-              {choices.map((c) => <option key={c}>{c}</option>)}
+              {choices.map((c) => <option key={c} lang="en">{c}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="y-col">{proc === "contingency" || proc === "bar" ? "Column variable" : "Y variable"}</label>
+            <label htmlFor="y-col">{t(proc === "contingency" || proc === "bar" ? "Column variable" : "Y variable")}</label>
             <select id="y-col" value={y} onChange={(e) => setY(e.target.value)}>
-              {choices.map((c) => <option key={c}>{c}</option>)}
+              {choices.map((c) => <option key={c} lang="en">{c}</option>)}
             </select>
           </div>
         </>
       ) : (
         <div className="field">
-          <label htmlFor="one-col">Column</label>
+          <label htmlFor="one-col">{t("Column")}</label>
           <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
-            {choices.map((c) => <option key={c}>{c}</option>)}
+            {choices.map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
       )}
       {(proc === "summary" || proc === "boxplot" || proc === "scatter" || proc === "regression") && (
         <div className="field">
-          <label htmlFor="group-col">Group by (optional)</label>
+          <label htmlFor="group-col">{t("Group by (optional)")}</label>
           <select id="group-col" value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">No grouping</option>
-            {props.columns.map((c) => <option key={c}>{c}</option>)}
+            <option value="">{t("No grouping")}</option>
+            {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
       )}
       {proc === "bar" && (
-        <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> Stacked bars</label>
+        <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> {t("Stacked bars")}</label>
       )}
       {proc === "timeseries" && (
         <div className="field">
-          <label htmlFor="time-col">Time or index column (optional)</label>
+          <label htmlFor="time-col">{t("Time or index column (optional)")}</label>
           <select id="time-col" value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">Row index</option>
-            {props.columns.map((c) => <option key={c}>{c}</option>)}
+            <option value="">{t("Row index")}</option>
+            {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
       )}
@@ -1621,11 +1631,11 @@ function ProcedureDialog(props: {
           type="button"
           onClick={() => {
             if (needsTwo && (!x || !y)) {
-              setError("Choose both variables.");
+              setError(t("Choose both variables."));
               return;
             }
             if (!needsTwo && !column) {
-              setError("Choose a column.");
+              setError(t("Choose a column."));
               return;
             }
             props.onCompute({
@@ -1639,9 +1649,9 @@ function ProcedureDialog(props: {
             });
           }}
         >
-          Compute
+          {t("Compute")}
         </button>
-        <button type="button" className="secondary" onClick={props.onClose}>Cancel</button>
+        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
       </div>
     </ModalDialog>
   );
@@ -1679,12 +1689,12 @@ function ResultView(props: {
     return (
       <>
         <p className="meta-line">n = {s.n} · missing = {s.missing} · quartiles use the textbook locator method · SD uses n − 1</p>
-        {s.n === 0 && <p className="alert" role="alert">No numeric values were found in {result.column}. Blank cells, NA, and non-numeric text are skipped. Enter numbers, then compute again.</p>}
-        {s.n === 1 && <p className="note">Only 1 numeric value is present. The mean, median, and quartiles equal that value. SD, SE, and variance need at least 2 values, so those cells show an em dash.</p>}
-        {s.n >= 2 && s.sd === 0 && <p className="note">Every numeric value is the same, so the SD and variance are 0.</p>}
-        <div className="tablewrap" tabIndex={0} role="region" aria-label="Summary measures">
+        {s.n === 0 && <p className="alert" role="alert"><Phrase text={`No numeric values were found in ${result.column}. Blank cells, NA, and non-numeric text are skipped. Enter numbers, then compute again.`} /></p>}
+        {s.n === 1 && <p className="note"><Phrase text="Only 1 numeric value is present. The mean, median, and quartiles equal that value. SD, SE, and variance need at least 2 values, so those cells show an em dash." /></p>}
+        {s.n >= 2 && s.sd === 0 && <p className="note"><Phrase text="Every numeric value is the same, so the SD and variance are 0." /></p>}
+        <div className="tablewrap" tabIndex={0} role="region" aria-label={t("Summary measures")}>
           <table>
-            <caption>Summary measures for {result.column}</caption>
+            <caption>{t(`Summary measures for ${result.column}`)}</caption>
             <thead>
               <tr>
                 {["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"].map((h) => <th key={h} scope="col">{h}</th>)}
@@ -1727,20 +1737,20 @@ function ResultView(props: {
     return (
       <>
         <div className="field">
-          <label htmlFor="other-rule">Other bucket</label>
+          <label htmlFor="other-rule">{t("Other bucket")}</label>
           <select
             id="other-rule"
             value={rule}
             onChange={(e) => props.onChange({ ...result, otherRule: e.target.value as ResultState["otherRule"] })}
           >
-            <option value="none">No Other bucket</option>
-            <option value="below">Group categories below a frequency</option>
-            <option value="top">Keep the top categories</option>
+            <option value="none"><Phrase text="No Other bucket" /></option>
+            <option value="below"><Phrase text="Group categories below a frequency" /></option>
+            <option value="top"><Phrase text="Keep the top categories" /></option>
           </select>
         </div>
         {rule !== "none" && (
           <div className="field">
-            <label htmlFor="other-value">{rule === "top" ? "Number of categories to keep" : "Frequency threshold"}</label>
+            <label htmlFor="other-value">{t(rule === "top" ? "Number of categories to keep" : "Frequency threshold")}</label>
             <input
               id="other-value"
               type="number"
@@ -1789,7 +1799,7 @@ function ResultView(props: {
     return (
       <>
         <p className="meta-line">{stem.note}</p>
-        <p className="note">Stem-and-leaf of {collectNumeric(cells(result.column)).n} values of {result.column}. {stem.rows.length} stems. {stem.note}</p>
+        <p className="note"><Phrase text={`Stem-and-leaf of ${collectNumeric(cells(result.column)).n} values of ${result.column}. ${stem.rows.length} stems. ${stem.note}`} /></p>
         <OutputTable caption={`Stem-and-leaf for ${result.column}`} columns={["Stem", "Leaves", "Count"]} rows={stem.rows.map((r) => [r.stem, r.leaves, r.count])} />
       </>
     );
@@ -1883,11 +1893,11 @@ function ResultView(props: {
                     />
                   )}
                   <div className="field">
-                    <label htmlFor="reg-alpha">Significance level α</label>
+                    <label htmlFor="reg-alpha">{t("Significance level α")}</label>
                     <input id="reg-alpha" value={regressionAlpha} onChange={(e) => setRegressionAlpha(e.target.value)} />
                   </div>
                   <div className="note">
-                    <h3>Interpretation</h3>
+                    <h3>{t("Interpretation")}</h3>
                     {interpret({
                       kind: "slope",
                       variable: result.x!,
@@ -1899,6 +1909,7 @@ function ResultView(props: {
                       upper: slopeInterval(fit).upper,
                       alternative: "two",
                       digits: 4,
+                      language: document.documentElement.lang === "es" ? "es" : "en",
                     }).map((line) => <p key={line}>{line}</p>)}
                     {interpret({
                       kind: "correlation",
@@ -1908,6 +1919,7 @@ function ResultView(props: {
                       alpha: 0.05,
                       r: fit.r,
                       digits: 4,
+                      language: document.documentElement.lang === "es" ? "es" : "en",
                     }).map((line) => <p key={line}>{line}</p>)}
                   </div>
                   <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
@@ -1920,39 +1932,39 @@ function ResultView(props: {
     );
   }
   if (result.kind === "contingency" && result.x && result.y) {
-    const t = contingencyTable(cells(result.x), cells(result.y));
+    const table = contingencyTable(cells(result.x), cells(result.y));
     const mode = result.percent ?? "count";
     const cell = (i: number, j: number) => {
-      const count = t.counts[i][j];
-      if (mode === "row") return t.rowTotals[i] ? `${((count / t.rowTotals[i]) * 100).toFixed(1)}%` : "—";
-      if (mode === "col") return t.colTotals[j] ? `${((count / t.colTotals[j]) * 100).toFixed(1)}%` : "—";
-      if (mode === "total") return t.total ? `${((count / t.total) * 100).toFixed(1)}%` : "—";
+      const count = table.counts[i][j];
+      if (mode === "row") return table.rowTotals[i] ? `${((count / table.rowTotals[i]) * 100).toFixed(1)}%` : "—";
+      if (mode === "col") return table.colTotals[j] ? `${((count / table.colTotals[j]) * 100).toFixed(1)}%` : "—";
+      if (mode === "total") return table.total ? `${((count / table.total) * 100).toFixed(1)}%` : "—";
       return count;
     };
     return (
       <>
         <div className="field">
-          <label htmlFor="pct-mode">Show</label>
+          <label htmlFor="pct-mode">{t("Show")}</label>
           <select id="pct-mode" value={mode} onChange={(e) => props.onChange({ ...result, percent: e.target.value as ResultState["percent"] })}>
-            <option value="count">Counts</option>
-            <option value="row">Row percents</option>
-            <option value="col">Column percents</option>
-            <option value="total">Total percents</option>
+            <option value="count"><Phrase text="Counts" /></option>
+            <option value="row"><Phrase text="Row percents" /></option>
+            <option value="col"><Phrase text="Column percents" /></option>
+            <option value="total"><Phrase text="Total percents" /></option>
           </select>
         </div>
         <OutputTable
           caption={`Contingency table: ${result.x} by ${result.y}`}
-          columns={[result.x, ...t.colLabels, "Total"]}
+          columns={[result.x, ...table.colLabels, "Total"]}
           rows={[
-            ...t.rowLabels.map((lab, i) => [lab, ...t.colLabels.map((_, j) => cell(i, j)), mode === "count" ? t.rowTotals[i] : ""]),
-            ["Total", ...t.colTotals, t.total],
+            ...table.rowLabels.map((lab, i) => [lab, ...table.colLabels.map((_, j) => cell(i, j)), mode === "count" ? table.rowTotals[i] : ""]),
+            ["Total", ...table.colTotals, table.total],
           ]}
-          note={`n = ${t.total}, missing pairs = ${t.missing}. Expected counts and chi-square contributions are available from Inference > Chi-Square Independence.`}
+          note={`n = ${table.total}, missing pairs = ${table.missing}. Expected counts and chi-square contributions are available from Inference > Chi-Square Independence.`}
         />
       </>
     );
   }
-  return <p>Choose a column to continue.</p>;
+  return <p><Phrase text="Choose a column to continue." /></p>;
 }
 
 function PercentileBox(props: { column: string; values: number[] }) {
@@ -1973,10 +1985,10 @@ function PercentileBox(props: { column: string; values: number[] }) {
       }}
     >
       <div className="field">
-        <label htmlFor="percentile-p">Percentile from 0 to 100</label>
+        <label htmlFor="percentile-p">{t("Percentile from 0 to 100")}</label>
         <input id="percentile-p" type="number" min="0" max="100" step="any" value={draft} onChange={(e) => setDraft(e.target.value)} />
       </div>
-      <button type="submit">Show percentile</button>
+      <button type="submit"><Phrase text="Show percentile" /></button>
       {message && <p className="note" role="status">{message}</p>}
     </form>
   );
@@ -2004,11 +2016,11 @@ function HistogramPanel(props: {
   return (
     <>
       <div className="field">
-        <label htmlFor="hist-scale">Histogram scale</label>
+        <label htmlFor="hist-scale">{t("Histogram scale")}</label>
         <select id="hist-scale" value={scale} onChange={(e) => props.onScale(e.target.value as "frequency" | "relative" | "density")}>
-          <option value="frequency">Frequency</option>
-          <option value="relative">Relative frequency</option>
-          <option value="density">Density</option>
+          <option value="frequency">{t("Frequency")}</option>
+          <option value="relative">{t("Relative frequency")}</option>
+          <option value="density">{t("Density")}</option>
         </select>
       </div>
       <form
@@ -2021,14 +2033,14 @@ function HistogramPanel(props: {
         }}
       >
         <div className="field">
-          <label htmlFor="bin-start">Bin start</label>
+          <label htmlFor="bin-start">{t("Bin start")}</label>
           <input id="bin-start" type="number" step="any" value={startDraft} onChange={(e) => setStartDraft(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="bin-width">Bin width</label>
+          <label htmlFor="bin-width">{t("Bin width")}</label>
           <input id="bin-width" type="number" step="any" min="0" value={widthDraft} onChange={(e) => setWidthDraft(e.target.value)} />
         </div>
-        <button type="submit">Update bins</button>
+        <button type="submit"><Phrase text="Update bins" /></button>
       </form>
       <MarkerChecks
         result={{ kind: "histogram", title: "Histogram", markMean: props.markMean, markMedian: props.markMedian }}
@@ -2055,11 +2067,11 @@ function MarkerChecks(props: { result: ResultState; onChange: (result: ResultSta
     <div className="btnrow">
       <label className="check">
         <input type="checkbox" checked={!!props.result.markMean} onChange={(e) => props.onChange({ ...props.result, markMean: e.target.checked })} />
-        Mark mean
+        {t("Mark mean")}
       </label>
       <label className="check">
         <input type="checkbox" checked={!!props.result.markMedian} onChange={(e) => props.onChange({ ...props.result, markMedian: e.target.checked })} />
-        Mark median
+        {t("Mark median")}
       </label>
     </div>
   );
@@ -2099,7 +2111,7 @@ function OutputTable(props: { caption: string; columns: string[]; rows: Array<Ar
 function Gaise({ text }: { text: string }) {
   return (
     <div className="gaise-box">
-      <strong>Conditions &amp; Scope (GAISE):</strong> {text}
+      <strong><Phrase text="Conditions & Scope (GAISE):" /></strong> <Phrase text={text} />
     </div>
   );
 }

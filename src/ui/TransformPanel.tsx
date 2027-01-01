@@ -12,6 +12,8 @@ import {
   unstackColumns,
 } from "../stats/transform";
 import { ModalDialog } from "./ModalDialog";
+import { Phrase } from "../i18n/Phrase";
+import { t } from "../i18n/runtime";
 
 export function TransformPanel(props: {
   columns: string[];
@@ -80,84 +82,84 @@ export function TransformPanel(props: {
 
   return (
     <ModalDialog labelledBy="xf-h" returnFocus={props.returnFocus} onClose={props.onClose}>
-      <h2 id="xf-h">Transform &amp; Generate</h2>
+      <h2 id="xf-h">{t("Transform & Generate")}</h2>
       <div className="field">
-        <label htmlFor="xf-tool">Tool</label>
+        <label htmlFor="xf-tool">{t("Tool")}</label>
         <select id="xf-tool" value={tool} onChange={(e) => setTool(e.target.value)}>
-          <option value="compute">Compute expression</option>
-          <option value="bin">Bin column</option>
-          <option value="sample">Draw random sample</option>
-          <option value="sequence">Sequence</option>
-          <option value="random">Random data</option>
-          <option value="sort">Sort</option>
-          <option value="filter">Filter</option>
-          <option value="recode">Recode column</option>
-          <option value="stack">Stack columns</option>
-          <option value="unstack">Unstack column</option>
+          <option value="compute"><Phrase text="Compute expression" /></option>
+          <option value="bin"><Phrase text="Bin column" /></option>
+          <option value="sample"><Phrase text="Draw random sample" /></option>
+          <option value="sequence"><Phrase text="Sequence" /></option>
+          <option value="random"><Phrase text="Random data" /></option>
+          <option value="sort">{t("Sort")}</option>
+          <option value="filter">{t("Filter")}</option>
+          <option value="recode"><Phrase text="Recode column" /></option>
+          <option value="stack"><Phrase text="Stack columns" /></option>
+          <option value="unstack"><Phrase text="Unstack column" /></option>
         </select>
       </div>
       {tool === "compute" && (
         <div className="field">
-          <label htmlFor="xf-formula">Expression</label>
+          <label htmlFor="xf-formula">{t("Expression")}</label>
           <input id="xf-formula" value={formula} onChange={(e) => setFormula(e.target.value)} />
-          <p className="meta-line">Use column names, comb(n, k), perm(n, k), and zscore(column).</p>
+          <p className="meta-line"><Phrase text="Use column names, comb(n, k), perm(n, k), and zscore(column)." /></p>
         </div>
       )}
       {(tool === "bin" || tool === "sort" || tool === "filter" || tool === "recode" || tool === "unstack") && (
         <div className="field">
-          <label htmlFor="xf-col">Column</label>
+          <label htmlFor="xf-col">{t("Column")}</label>
           <select id="xf-col" value={column} onChange={(e) => setColumn(e.target.value)}>
-            {props.columns.map((c) => <option key={c}>{c}</option>)}
+            {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
       )}
       {(tool === "compute" || tool === "bin" || tool === "sequence" || tool === "random" || tool === "recode") && (
         <div className="field">
-          <label htmlFor="xf-name">New column name</label>
+          <label htmlFor="xf-name">{t("New column name")}</label>
           <input id="xf-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
       )}
       {(tool === "bin" || tool === "sequence" || tool === "random") && (
         <>
           <div className="field">
-            <label htmlFor="xf-start">{tool === "random" ? "Mean" : "Start"}</label>
+            <label htmlFor="xf-start">{t(tool === "random" ? "Mean" : "Start")}</label>
             <input id="xf-start" value={start} onChange={(e) => setStart(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="xf-width">{tool === "bin" ? "Bin width" : tool === "random" ? "Standard deviation" : "Step"}</label>
+            <label htmlFor="xf-width">{t(tool === "bin" ? "Bin width" : tool === "random" ? "Standard deviation" : "Step")}</label>
             <input id="xf-width" value={width} onChange={(e) => setWidth(e.target.value)} />
           </div>
         </>
       )}
       {(tool === "sample" || tool === "sequence" || tool === "random") && (
         <div className="field">
-          <label htmlFor="xf-count">Count</label>
+          <label htmlFor="xf-count">{t("Count")}</label>
           <input id="xf-count" value={count} onChange={(e) => setCount(e.target.value)} />
         </div>
       )}
       {(tool === "sample" || tool === "random") && (
         <div className="field">
-          <label htmlFor="xf-seed">Seed</label>
+          <label htmlFor="xf-seed">{t("Seed")}</label>
           <input id="xf-seed" value={seed} onChange={(e) => setSeed(e.target.value)} />
         </div>
       )}
       {(tool === "sort" || tool === "filter") && (
         <div className="field">
-          <label htmlFor="xf-op">{tool === "sort" ? "Order" : "Comparison"}</label>
+          <label htmlFor="xf-op">{t(tool === "sort" ? "Order" : "Comparison")}</label>
           <select id="xf-op" value={op} onChange={(e) => setOp(e.target.value)}>
             {tool === "sort" ? (
               <>
-                <option value="asc">Ascending</option>
-                <option value="desc">Descending</option>
+                <option value="asc"><Phrase text="Ascending" /></option>
+                <option value="desc"><Phrase text="Descending" /></option>
               </>
             ) : (
               <>
-                <option value="eq">Equals</option>
-                <option value="neq">Does not equal</option>
-                <option value="lt">Less than</option>
-                <option value="le">Less than or equal</option>
-                <option value="gt">Greater than</option>
-                <option value="ge">Greater than or equal</option>
+                <option value="eq"><Phrase text="Equals" /></option>
+                <option value="neq"><Phrase text="Does not equal" /></option>
+                <option value="lt">{t("Less than")}</option>
+                <option value="le"><Phrase text="Less than or equal" /></option>
+                <option value="gt">{t("Greater than")}</option>
+                <option value="ge"><Phrase text="Greater than or equal" /></option>
               </>
             )}
           </select>
@@ -165,35 +167,35 @@ export function TransformPanel(props: {
       )}
       {tool === "recode" && (
         <div className="field">
-          <label htmlFor="xf-rules">Recode rules</label>
+          <label htmlFor="xf-rules">{t("Recode rules")}</label>
           <input id="xf-rules" value={rules} onChange={(e) => setRules(e.target.value)} />
-          <p className="meta-line">Write old=new pairs separated by semicolons. Unlisted values stay the same.</p>
+          <p className="meta-line"><Phrase text="Write old=new pairs separated by semicolons. Unlisted values stay the same." /></p>
         </div>
       )}
       {tool === "stack" && (
         <div className="field">
-          <label htmlFor="xf-stack">Columns to stack, separated by commas</label>
+          <label htmlFor="xf-stack">{t("Columns to stack, separated by commas")}</label>
           <input id="xf-stack" value={stackCols} onChange={(e) => setStackCols(e.target.value)} />
         </div>
       )}
       {tool === "unstack" && (
         <div className="field">
-          <label htmlFor="xf-value-col">Value column</label>
+          <label htmlFor="xf-value-col">{t("Value column")}</label>
           <select id="xf-value-col" value={valueCol} onChange={(e) => setValueCol(e.target.value)}>
-            {props.columns.map((c) => <option key={c}>{c}</option>)}
+            {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
       )}
       {tool === "filter" && (
         <div className="field">
-          <label htmlFor="xf-value">Value</label>
+          <label htmlFor="xf-value">{t("Value")}</label>
           <input id="xf-value" value={value} onChange={(e) => setValue(e.target.value)} />
         </div>
       )}
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="btnrow">
-        <button type="button" onClick={apply}>Apply</button>
-        <button type="button" className="secondary" onClick={props.onClose}>Cancel</button>
+        <button type="button" onClick={apply}>{t("Apply")}</button>
+        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
       </div>
     </ModalDialog>
   );

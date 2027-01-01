@@ -39,6 +39,8 @@ import {
 import { tukeyHsd } from "../stats/tukey";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
+import { t } from "../i18n/runtime";
+import { Data, Phrase } from "../i18n/Phrase";
 import { assessConditions, sampleStatisticForNullCheck, type ConditionItem } from "../stats/conditions";
 import { hypothesizedMatchesSample, nullMatchWarning } from "../stats/null-match";
 import { ModalDialog } from "./ModalDialog";
@@ -503,25 +505,25 @@ export function InferenceDialog(props: {
 
   return (
     <ModalDialog labelledBy="inf-h" returnFocus={props.returnFocus} onClose={props.onClose}>
-      <h2 id="inf-h">{title}</h2>
+      <h2 id="inf-h">{t(title)}</h2>
       {usesSummary && (
         <fieldset className="survey-q">
-          <legend>Input</legend>
-          <label className="check"><input type="radio" name="inf-mode" checked={mode === "data"} onChange={() => setMode("data")} /> With data</label>
-          <label className="check"><input type="radio" name="inf-mode" checked={mode === "summary"} onChange={() => setMode("summary")} /> With summary</label>
+          <legend>{t("Input")}</legend>
+          <label className="check"><input type="radio" name="inf-mode" checked={mode === "data"} onChange={() => setMode("data")} /> {t("With data")}</label>
+          <label className="check"><input type="radio" name="inf-mode" checked={mode === "summary"} onChange={() => setMode("summary")} /> {t("With summary")}</label>
         </fieldset>
       )}
       {mode === "data" && props.proc !== "anova" && props.proc !== "independence" && props.proc !== "gof" && (
         <div className="field">
-          <label htmlFor="inf-col">{props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop" ? "First column" : "Column"}</label>
+          <label htmlFor="inf-col">{t(props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop" ? "First column" : "Column")}</label>
           <select id="inf-col" value={column} onChange={(e) => setColumn(e.target.value)}>
-            {(props.proc.includes("prop") ? props.columns : numeric).map((c) => <option key={c}>{c}</option>)}
+            {(props.proc.includes("prop") ? props.columns : numeric).map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
       )}
       {mode === "data" && (props.proc === "two-means" || props.proc === "paired" || props.proc === "two-prop") && (
         <div className="field">
-          <label htmlFor="inf-col2">Second column</label>
+          <label htmlFor="inf-col2">{t("Second column")}</label>
           <select id="inf-col2" value={column2} onChange={(e) => setColumn2(e.target.value)}>
             {(props.proc === "two-prop" ? props.columns : numeric).map((c) => <option key={c}>{c}</option>)}
           </select>
@@ -529,7 +531,7 @@ export function InferenceDialog(props: {
       )}
       {mode === "data" && (props.proc === "gof") && (
         <div className="field">
-          <label htmlFor="inf-gof">Column of categories</label>
+          <label htmlFor="inf-gof">{t("Column of categories")}</label>
           <select id="inf-gof" value={column} onChange={(e) => setColumn(e.target.value)}>
             {props.columns.map((c) => <option key={c}>{c}</option>)}
           </select>
@@ -538,13 +540,13 @@ export function InferenceDialog(props: {
       {mode === "data" && (props.proc === "independence" || props.proc === "anova") && (
         <>
           <div className="field">
-            <label htmlFor="inf-resp">{props.proc === "anova" ? "Response column" : "Row variable"}</label>
+            <label htmlFor="inf-resp">{t(props.proc === "anova" ? "Response column" : "Row variable")}</label>
             <select id="inf-resp" value={column} onChange={(e) => setColumn(e.target.value)}>
               {(props.proc === "anova" ? numeric : props.columns).map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="inf-group">{props.proc === "anova" ? "Group column" : "Column variable"}</label>
+            <label htmlFor="inf-group">{t(props.proc === "anova" ? "Group column" : "Column variable")}</label>
             <select id="inf-group" value={group} onChange={(e) => setGroup(e.target.value)}>
               {props.columns.map((c) => <option key={c}>{c}</option>)}
             </select>
@@ -553,83 +555,83 @@ export function InferenceDialog(props: {
       )}
       {mode === "data" && (props.proc === "one-prop" || props.proc === "two-prop") && (
         <div className="field">
-          <label htmlFor="inf-success">Success value</label>
+          <label htmlFor="inf-success">{t("Success value")}</label>
           <input id="inf-success" value={success} onChange={(e) => setSuccess(e.target.value)} placeholder={successChoices[0] ?? "Yes"} />
         </div>
       )}
       {mode === "summary" && usesSummary && (
         <div className="field">
-          <label htmlFor="inf-sum">Summary values</label>
+          <label htmlFor="inf-sum">{t("Summary values")}</label>
           <input id="inf-sum" value={summary} onChange={(e) => setSummary(e.target.value)} />
           <p className="meta-line">{summaryHint(props.proc)}</p>
         </div>
       )}
       {props.proc === "gof" && (
         <div className="field">
-          <label htmlFor="inf-gof-sum">Or enter observed counts, separated by commas</label>
+          <label htmlFor="inf-gof-sum">{t("Or enter observed counts, separated by commas")}</label>
           <input id="inf-gof-sum" value={summary} onChange={(e) => { setSummary(e.target.value); setMode("summary"); }} />
         </div>
       )}
       {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (
         <div className="field">
-          <label htmlFor="inf-null">{props.proc === "one-prop" ? "Null proportion p0" : "Null value"}</label>
+          <label htmlFor="inf-null">{t(props.proc === "one-prop" ? "Null proportion p0" : "Null value")}</label>
           <input id="inf-null" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
         </div>
       )}
-      {liveNullWarning && <p id="null-match-warn" className="note" role="status">{liveNullWarning}</p>}
+      {liveNullWarning && <p id="null-match-warn" className="note" role="status">{t(liveNullWarning)}</p>}
       <label className="check">
         <input type="checkbox" checked={affirmed} onChange={(e) => setAffirmed(e.target.checked)} />
-        I confirm the sample is random or the treatments were randomly assigned
+        {t("I confirm the sample is random or the treatments were randomly assigned")}
       </label>
       {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
         <div className="field">
-          <label htmlFor="inf-alt">Alternative</label>
+          <label htmlFor="inf-alt">{t("Alternative")}</label>
           <select id="inf-alt" value={alt} onChange={(e) => setAlt(e.target.value as Alternative)}>
-            <option value="two">Two-sided</option>
-            <option value="less">Less than</option>
-            <option value="greater">Greater than</option>
+            <option value="two">{t("Two-sided")}</option>
+            <option value="less">{t("Less than")}</option>
+            <option value="greater">{t("Greater than")}</option>
           </select>
         </div>
       )}
       <div className="field">
-        <label htmlFor="inf-level">Confidence level</label>
+        <label htmlFor="inf-level">{t("Confidence level")}</label>
         <input id="inf-level" value={level} onChange={(e) => setLevel(e.target.value)} />
       </div>
       <div className="field">
-        <label htmlFor="inf-alpha">Significance level α</label>
+        <label htmlFor="inf-alpha">{t("Significance level α")}</label>
         <input id="inf-alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
       </div>
       {(props.proc === "one-mean" || props.proc === "two-means") && (
-        <label className="check"><input type="checkbox" checked={useZ} onChange={(e) => setUseZ(e.target.checked)} /> Use z with known population SD</label>
+        <label className="check"><input type="checkbox" checked={useZ} onChange={(e) => setUseZ(e.target.checked)} /> {t("Use z with known population SD")}</label>
       )}
       {useZ && props.proc === "one-mean" && mode === "data" && (
         <div className="field">
-          <label htmlFor="inf-sigma">Known population SD σ</label>
+          <label htmlFor="inf-sigma">{t("Known population SD σ")}</label>
           <input id="inf-sigma" value={sigma} onChange={(e) => setSigma(e.target.value)} />
         </div>
       )}
       {useZ && props.proc === "two-means" && mode === "data" && (
         <>
           <div className="field">
-            <label htmlFor="inf-sigma">Known population SD σ₁</label>
+            <label htmlFor="inf-sigma">{t("Known population SD σ₁")}</label>
             <input id="inf-sigma" value={sigma} onChange={(e) => setSigma(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="inf-sigma2">Known population SD σ₂</label>
+            <label htmlFor="inf-sigma2">{t("Known population SD σ₂")}</label>
             <input id="inf-sigma2" value={sigma2} onChange={(e) => setSigma2(e.target.value)} />
           </div>
         </>
       )}
       {props.proc === "two-means" && !useZ && (
-        <label className="check"><input type="checkbox" checked={pooled} onChange={(e) => setPooled(e.target.checked)} /> Use pooled variance</label>
+        <label className="check"><input type="checkbox" checked={pooled} onChange={(e) => setPooled(e.target.checked)} /> {t("Use pooled variance")}</label>
       )}
       {props.proc === "anova" && (
-        <label className="check"><input type="checkbox" checked={tukey} onChange={(e) => setTukey(e.target.checked)} /> Tukey HSD</label>
+        <label className="check"><input type="checkbox" checked={tukey} onChange={(e) => setTukey(e.target.checked)} /> {t("Tukey HSD")}</label>
       )}
       {error && <p className="alert" role="alert">{error}</p>}
       <div className="btnrow">
-        <button type="button" onClick={compute}>Compute</button>
-        <button type="button" className="secondary" onClick={props.onClose}>Cancel</button>
+        <button type="button" onClick={compute}>{t("Compute")}</button>
+        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
       </div>
     </ModalDialog>
   );
@@ -684,39 +686,39 @@ export function InferenceResult({ card, digits, onDigits }: { card: InferenceCar
   ].join("\n");
   return (
     <div>
-      <p className="stat-math"><strong>Variable:</strong> {card.variable}</p>
+      <p className="stat-math"><strong><Phrase text="Variable:" /></strong> <Data>{card.variable}</Data></p>
       <StatPhrase text={card.hypotheses} />
       <DisplayDigits digits={digits} onDigits={onDigits} />
       {card.curve && (
         <label className="check">
           <input type="checkbox" checked={showCurve} onChange={(e) => setShowCurve(e.target.checked)} />
-          Show P-value curve
+          {t("Show P-value curve")}
         </label>
       )}
       {card.curve && showCurve && Curve && <Curve spec={card.curve} digits={digits} />}
-      <ResultTable caption={card.sampleCaption} columns={card.sampleColumns} rows={card.sampleRows.map((r) => r.map(show))} />
-      <ResultTable caption={card.testCaption} columns={card.testColumns} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
+      <ResultTable caption={t(card.sampleCaption)} columns={card.sampleColumns.map((c) => t(c))} rows={card.sampleRows.map((r) => r.map(show))} />
+      <ResultTable caption={t(card.testCaption)} columns={card.testColumns.map((c) => t(c))} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
       {card.intervalCaption && card.intervalColumns && card.intervalRows && (
-        <ResultTable caption={card.intervalCaption} columns={card.intervalColumns} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
+        <ResultTable caption={t(card.intervalCaption)} columns={card.intervalColumns.map((c) => t(c))} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
       )}
       <StatPhrase text={decision} />
       <div className="note">
-        <h3>Interpretation</h3>
+        <h3>{t("Interpretation")}</h3>
         {explainCard(card, digits, document.documentElement.lang === "es" ? "es" : "en").map((line) => <p key={line}>{line}</p>)}
       </div>
-      <p className="meta-line">{card.method}</p>
+      <p className="meta-line"><Phrase text={card.method} /></p>
       {card.conditions && card.conditions.length > 0 && (
         <section className="note" aria-labelledby="conditions-h">
-          <h3 id="conditions-h">Conditions</h3>
+          <h3 id="conditions-h">{t("Conditions")}</h3>
           <ul>
             {card.conditions.map((item) => (
-              <li key={item.id}>{item.tone === "warn" ? "Warning: " : item.tone === "ask" ? "Check: " : ""}{item.text}</li>
+              <li key={item.id}>{t(`${item.tone === "warn" ? "Warning: " : item.tone === "ask" ? "Check: " : ""}${item.text}`)}</li>
             ))}
           </ul>
         </section>
       )}
-      <div className="gaise-box"><strong>Conditions &amp; Scope (GAISE):</strong> {card.gaise}</div>
-      <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>Copy table</button>
+      <div className="gaise-box"><strong><Phrase text="Conditions &amp; Scope (GAISE):" /></strong> <Phrase text={card.gaise} /></div>
+      <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>{t("Copy table")}</button>
     </div>
   );
 }

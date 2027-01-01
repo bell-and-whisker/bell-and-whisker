@@ -18,6 +18,7 @@ import {
 } from "../stats/probability-calc";
 import { formatFixed } from "../stats/format";
 import { DisplayDigits } from "./DisplayDigits";
+import { t } from "../i18n/runtime";
 import { spokenProbability } from "./a11y-text";
 
 export type ProbProc = "normal" | "t" | "chisq" | "f" | "binomial" | "custom";
@@ -166,7 +167,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
 
   return (
     <div>
-      <h3>{TITLES[proc]}</h3>
+      <h3>{t(TITLES[proc])}</h3>
       <DisplayDigits digits={digits} onDigits={onDigits} />
       {proc === "normal" && (
         <>
@@ -184,29 +185,29 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       )}
       {proc === "custom" && (
         <div className="field">
-          <label htmlFor="p-custom">Values and probabilities, as value, probability pairs separated by semicolons</label>
+          <label htmlFor="p-custom">{t("Values and probabilities, as value, probability pairs separated by semicolons")}</label>
           <input id="p-custom" value={custom} onChange={(e) => setCustom(e.target.value)} />
         </div>
       )}
       <div className="field">
-        <label htmlFor="p-lookup">Lookup</label>
+        <label htmlFor="p-lookup">{t("Lookup")}</label>
         <select id="p-lookup" value={lookup} onChange={(e) => setLookup(e.target.value as "area" | "inverse")}>
-          <option value="area">Area from a value</option>
-          <option value="inverse">Value from an area</option>
+          <option value="area">{t("Area from a value")}</option>
+          <option value="inverse">{t("Value from an area")}</option>
         </select>
       </div>
       {lookup === "area" ? (
         <>
           <div className="field">
-            <label htmlFor="p-kind">Area</label>
+            <label htmlFor="p-kind">{t("Area")}</label>
             <select id="p-kind" value={kind} onChange={(e) => setKind(e.target.value as AreaKind)}>
-              <option value="left">Left: X ≤ a</option>
-              {(proc === "binomial" || proc === "custom") && <option value="left-strict">Left: X &lt; a</option>}
-              {(proc === "binomial" || proc === "custom") && <option value="equal">Equal: X = a</option>}
-              <option value="right">Right: X ≥ a</option>
-              {(proc === "binomial" || proc === "custom") && <option value="right-strict">Right: X &gt; a</option>}
-              <option value="between">Between a and b</option>
-              <option value="outside">Two-tailed: outside a and b</option>
+              <option value="left">{t("Left: X ≤ a")}</option>
+              {(proc === "binomial" || proc === "custom") && <option value="left-strict">{t("Left: X < a")}</option>}
+              {(proc === "binomial" || proc === "custom") && <option value="equal">{t("Equal: X = a")}</option>}
+              <option value="right">{t("Right: X ≥ a")}</option>
+              {(proc === "binomial" || proc === "custom") && <option value="right-strict">{t("Right: X > a")}</option>}
+              <option value="between">{t("Between a and b")}</option>
+              <option value="outside">{t("Two-tailed: outside a and b")}</option>
             </select>
           </div>
           <Field id="p-a" label="a" value={a} onChange={setA} />
@@ -215,18 +216,18 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       ) : (
         <>
           <div className="field">
-            <label htmlFor="p-tail">Tail</label>
+            <label htmlFor="p-tail">{t("Tail")}</label>
             <select id="p-tail" value={tail} onChange={(e) => setTail(e.target.value as "left" | "right" | "two")}>
-              <option value="left">Left</option>
-              <option value="right">Right</option>
-              {(proc === "normal" || proc === "t") && <option value="two">Two-tailed</option>}
+              <option value="left">{t("Left")}</option>
+              <option value="right">{t("Right")}</option>
+              {(proc === "normal" || proc === "t") && <option value="two">{t("Two-tailed")}</option>}
             </select>
           </div>
           <Field id="p-prob" label="Probability" value={prob} onChange={setProb} />
         </>
       )}
       <div className="btnrow">
-        <button type="button" onClick={() => computeNow(true)}>Compute</button>
+        <button type="button" onClick={() => computeNow(true)}>{t("Compute")}</button>
       </div>
       <p className="note stat-math" role="status">
         <span aria-hidden="true">{result.text}</span>
@@ -251,7 +252,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
 function Field(props: { id: string; label: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="field">
-      <label htmlFor={props.id}>{props.label}</label>
+      <label htmlFor={props.id}>{t(props.label)}</label>
       <input id={props.id} value={props.value} onChange={(e) => props.onChange(e.target.value)} />
     </div>
   );

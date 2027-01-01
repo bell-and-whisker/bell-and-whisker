@@ -136,6 +136,12 @@ body {
 .menu-list button:hover, .menu-list button:focus { background: var(--soft); }
 .soon { font-weight: 500; color: #52616B; }
 button, select, input, textarea { font: inherit; max-width: 100%; }
+button, label, .menu-bar button, .menu-list button, .mobile-tabs button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.menu-list { max-width: min(24rem, calc(100vw - 1rem)); }
+.menu-list button { white-space: normal; }
 button {
   min-height: 44px;
   padding: 0.35rem 0.75rem;

@@ -5,6 +5,7 @@ import type { LinearFit } from "../stats/regression";
 import { clipSegment, PLOT, PLOT_H, PLOT_W } from "./clip";
 import { axisTitle, formatTick, regressionEquation } from "./format";
 import { markerDescription, type MarkerStats } from "./markers";
+import { t } from "../i18n/runtime";
 
 const NAVY = "#1F4E79";
 const TEAL = "#00695C";
@@ -53,8 +54,9 @@ export function ChartFrame(props: {
   const descId = `${uid}-desc`;
   const svgRef = useRef<SVGSVGElement>(null);
   const [showTable, setShowTable] = useState(props.tableOpen ?? true);
-  const [alt, setAlt] = useState(props.alt);
-  useEffect(() => { setAlt(props.alt); }, [props.alt]);
+  const localizedAlt = t(props.alt);
+  const [alt, setAlt] = useState(localizedAlt);
+  useEffect(() => { setAlt(localizedAlt); }, [localizedAlt]);
 
   function download(name: string, blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -101,30 +103,30 @@ export function ChartFrame(props: {
   return (
     <figure className="chart-card">
       <svg ref={svgRef} className="chart" viewBox="0 0 640 372" role="img" aria-labelledby={`${titleId} ${descId}`}>
-        <title id={titleId}>{props.title}</title>
-        <desc id={descId}>{props.desc}</desc>
+        <title id={titleId}>{t(props.title)}</title>
+        <desc id={descId}>{t(props.desc)}</desc>
         {props.children}
       </svg>
       <div className="alt-box">
-        <label htmlFor={`${uid}-alt`}>Suggested alt text</label>
+        <label htmlFor={`${uid}-alt`}>{t("Suggested alt text")}</label>
         <textarea id={`${uid}-alt`} value={alt} onChange={(e) => setAlt(e.target.value)} rows={3} />
       </div>
       <div className="btnrow">
         <button type="button" className="secondary" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)}>
-          {showTable ? "Hide data table" : "View data table"}
+          {showTable ? t("Hide data table") : t("View data table")}
         </button>
-        <button type="button" className="secondary" onClick={exportSvg}>Export SVG</button>
-        <button type="button" className="secondary" onClick={() => exportPng(2)}>Export PNG 2x</button>
-        <button type="button" className="secondary" onClick={() => exportPng(3)}>Export PNG 3x</button>
+        <button type="button" className="secondary" onClick={exportSvg}>{t("Export SVG")}</button>
+        <button type="button" className="secondary" onClick={() => exportPng(2)}>{t("Export PNG 2x")}</button>
+        <button type="button" className="secondary" onClick={() => exportPng(3)}>{t("Export PNG 3x")}</button>
       </div>
       {showTable && (
-        <div className="tablewrap" tabIndex={0} role="region" aria-label={props.table.caption}>
+        <div className="tablewrap" tabIndex={0} role="region" aria-label={t(props.table.caption)}>
           <table>
-            <caption>{props.table.caption}</caption>
+            <caption>{t(props.table.caption)}</caption>
             <thead>
               <tr>
                 {props.table.columns.map((c) => (
-                  <th key={c} scope="col">{c}</th>
+                  <th key={c} scope="col">{t(c)}</th>
                 ))}
               </tr>
             </thead>

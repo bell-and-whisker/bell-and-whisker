@@ -1,20 +1,24 @@
 import { test, expect } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers";
+import { LOCALES, UI, useLocale } from "./locale";
 
-test("inference dialogs warn without blocking and show a conditions panel", async ({ page }) => {
-  await page.goto("/?dataset=weekday-sleep-hours");
-  await page.getByRole("button", { name: "Inference", exact: true }).click();
-  await page.getByRole("menuitem", { name: "One Mean" }).click();
-  const dialog = page.getByRole("dialog", { name: "One Mean" });
-  await expect(dialog.getByLabel("I confirm the sample is random or the treatments were randomly assigned")).toBeVisible();
-  await dialog.getByLabel("With summary").check();
-  await dialog.getByLabel("Summary values").fill("15, 7.9, 1.82");
-  await dialog.getByLabel("Null value").fill("7.9");
-  await expect(dialog.getByRole("status")).toContainText("same as your sample mean");
-  await expect(dialog.getByLabel("Null value")).toHaveAttribute("aria-describedby", "null-match-warn");
-  await dialog.getByRole("button", { name: "Compute" }).click();
-  await expect(page.getByRole("heading", { name: "Conditions" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Conditions" }).locator("xpath=..").getByText(/same as your sample mean/)).toBeVisible();
-  await expect(page.getByRole("table", { name: "One Mean test" })).toBeVisible();
-  await expectNoAxeViolations(page, "one mean conditions");
-});
+for (const locale of LOCALES) {
+  test(`inference dialogs warn without blocking and show a conditions panel (${locale})`, async ({ page }) => {
+    await useLocale(page, locale);
+    await page.goto("/?dataset=weekday-sleep-hours");
+    await page.getByRole("button", { name: UI.inference }).click();
+    await page.getByRole("menuitem", { name: UI.oneMean }).click();
+    const dialog = page.getByRole("dialog", { name: UI.oneMean });
+    await expect(dialog.getByLabel(/I confirm the sample is random|Confirmo que la muestra es aleatoria/)).toBeVisible();
+    await dialog.getByLabel(/With summary|Con resumen/).check();
+    await dialog.getByLabel(/Summary values|Valores de resumen/).fill("15, 7.9, 1.82");
+    await dialog.getByLabel(/Null value|Valor nulo/).fill("7.9");
+    await expect(dialog.getByRole("status")).toContainText(/same as your sample mean|mismo que la media/);
+    await expect(dialog.getByLabel(/Null value|Valor nulo/)).toHaveAttribute("aria-describedby", "null-match-warn");
+    await dialog.getByRole("button", { name: UI.compute }).click();
+    await expect(page.getByRole("heading", { name: /Conditions|Condiciones/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Conditions|Condiciones/ }).locator("xpath=..").getByText(/same as your sample mean|mismo que la media/)).toBeVisible();
+    await expect(page.getByRole("table", { name: /One Mean test|Prueba de una media/ })).toBeVisible();
+    await expectNoAxeViolations(page, `one mean conditions ${locale}`);
+  });
+}

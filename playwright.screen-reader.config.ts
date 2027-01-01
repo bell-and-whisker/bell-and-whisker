@@ -6,7 +6,11 @@ const browser = process.env.SR_BROWSER === "webkit" ? "webkit" : "chromium";
 export default withGuidepup(
   defineConfig({
     testDir: "tests/screen-reader",
-    testMatch: process.env.SR_READER === "voiceover" ? "voiceover.spec.ts" : "nvda.spec.ts",
+    testMatch: process.env.SR_READER === "voiceover"
+      ? "voiceover.spec.ts"
+      : process.env.SR_LANG === "es"
+        ? "nvda-es.spec.ts"
+        : "nvda.spec.ts",
     fullyParallel: false,
     workers: 1,
     retries: 2,

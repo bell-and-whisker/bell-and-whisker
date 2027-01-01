@@ -1,4 +1,6 @@
 import { assetUrl } from "../base-url";
+import { t } from "../i18n/runtime";
+import { Phrase } from "../i18n/Phrase";
 
 const SIMS = [
   { file: "07-formula-balance-scale.html", title: "Formula Balance Scale", topic: "Foundations" },
@@ -19,16 +21,16 @@ const SIMS = [
 export function SimulateHub() {
   return (
     <div>
-      <p>All 13 course simulations run from this site. Each page links back to Bell and Whisker. No outside host is used.</p>
+      <p>{t("All 13 course simulations run from this site. Each page links back to Bell and Whisker. No outside host is used.")}</p>
       <ul className="dataset-list">
         {SIMS.map((sim) => (
           <li key={sim.file}>
-            <a href={assetUrl(`simulations/${sim.file}`)}>{sim.title}</a>
-            <span className="meta-line"> {sim.topic}</span>
+            <a href={assetUrl(`simulations/${sim.file}`)} lang="en">{sim.title}</a>
+            <span className="meta-line"> <Phrase text={sim.topic} /></span>
           </li>
         ))}
       </ul>
-      <p><a href={assetUrl("simulations/index.html")}>Open the simulations index</a></p>
+      <p><a href={assetUrl("simulations/index.html")}>{t("Open the simulations index")}</a></p>
     </div>
   );
 }

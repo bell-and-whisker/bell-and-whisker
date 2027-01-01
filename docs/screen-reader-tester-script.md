@@ -76,6 +76,19 @@ After Summary Measures or One Mean, some screen readers first say the page name 
 
 Please tell us whether that extra opening bothers you, or whether you would want it removed.
 
+## Spanish mode (about 5 minutes)
+
+If you have time, switch the app to Spanish and repeat a short pass. Open Workspace, choose Spanish mode, and confirm the page language is Spanish. The review banner should be readable, and its English description should be available.
+
+Then:
+
+1. Open the weekday sleep hours table and move through a few cells. Column name Sleep may stay in English because it is a data name.
+2. Open Describe, choose Summary Measures, and choose Compute. Listen for the result and the histogram description.
+3. Open Inference, choose One Mean, set the null value to 8, and choose Compute. Listen for the decision sentence.
+4. If a word is still in English, note whether it was announced as English or read with Spanish pronunciation.
+
+Please say whether the Spanish labels, dialogs, and announcements were understandable.
+
 ## Feedback
 
 | Task | Could you do it? (Y/N) | What was confusing? | Severity (low, medium, or high) |
@@ -89,6 +102,7 @@ Please tell us whether that extra opening bothers you, or whether you would want
 | 7. Copy a result | | | |
 | 8. Survey form error | | | |
 | Dialog-close lead-in | | | |
+| Spanish mode | | | |
 
 Anything else you want us to know:
 
