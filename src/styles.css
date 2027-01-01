@@ -72,6 +72,7 @@
   --grid-row-h: 28px;
   --space-4: 0.85rem;
   --input-compact: 10ch;
+  --chart-pattern: #FFFFFF;
   --input-medium: 20ch;
   --radius-sm: 5px;
   --radius-md: 7px;
@@ -124,6 +125,7 @@
   --chart-4: #4ADE80;
   --chart-5: #A78BFA;
   --chart-6: #94A3B8;
+  --chart-pattern: #111622;
   --mean-mark: #FF4FD8;
   --median-mark: #FFB800;
   --shade-fill: rgba(0, 229, 255, 0.28);
@@ -353,6 +355,7 @@ caption { text-align: left; font-weight: 700; color: var(--navy); margin-bottom:
 th, td { border: 1px solid var(--line); padding: 0.28rem 0.4rem; text-align: left; }
 thead th { background: var(--navy); color: var(--on-primary); }
 .chart { width: 100%; height: auto; display: block; background: var(--chart-bg); border: 1px solid var(--grid); border-radius: 8px; }
+.chart text { font-variant-numeric: tabular-nums; }
 .chart-card { position: relative; overflow: visible; }
 .chart [data-tip]:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
 .chart-tooltip {
@@ -360,12 +363,13 @@ thead th { background: var(--navy); color: var(--on-primary); }
   z-index: 4;
   transform: translate(0, calc(-100% - 8px));
   max-width: 18rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--navy);
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface-raised);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
   pointer-events: auto;
 }
 .math-hat, .math-bar { font-style: normal; }
@@ -541,10 +545,11 @@ body.present.grid-collapsed .pane-results { display: block; }
   }
   button.secondary, .menu-bar button { background: ButtonFace; color: ButtonText; }
   .chart text { fill: CanvasText; forced-color-adjust: none; }
-  .chart rect, .chart circle, .chart line, .chart path, .chart polyline {
+  .chart rect, .chart circle, .chart line, .chart path, .chart polyline, .chart polygon {
     stroke: CanvasText;
     forced-color-adjust: none;
   }
+  .chart polygon[data-plot-mark="mean-cap"] { fill: CanvasText; }
   .chart rect[data-plot-mark], .chart circle[data-plot-mark] { fill: Canvas; stroke: CanvasText; stroke-width: 2px; }
   .chart path[data-plot-mark], .chart path { fill: Canvas; stroke: CanvasText; }
   .chart path[data-plot-mark="shade"] { fill: Highlight; stroke: none; }

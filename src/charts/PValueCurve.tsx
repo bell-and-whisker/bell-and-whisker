@@ -2,13 +2,10 @@ import { useId } from "react";
 import { ChartFrame, ticksInside } from "./Charts";
 import { PLOT, PLOT_H, PLOT_W } from "./clip";
 import { formatTick } from "./format";
+import { chart } from "./paint";
 import { curveDescription, curveXPixel, inShadedTail, sampleCurve, sampleShade, shadeRegions, type PValueCurveSpec } from "../stats/pvalue-curve";
 import { formatPValue } from "../stats/format";
 
-const NAVY = "#1F4E79";
-const TEAL = "#00695C";
-const AMBER = "#9A5B00";
-const SLATE = "#263238";
 
 function scale(value: number, min: number, max: number, start: number, end: number): number {
   if (max === min) return (start + end) / 2;
@@ -54,9 +51,9 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
         }),
       }}
     >
-      <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill="#fff" />
-      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
-      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={SLATE} strokeWidth={2} />
+      <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill={chart.bg} />
+      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
+      <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
       <clipPath id={clipId}>
         <rect x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} />
       </clipPath>
@@ -66,22 +63,22 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
           data-plot-mark="shade"
           data-shade-boundary={curveXPixel(spec, shade.boundary, PLOT.left, PLOT.right).toFixed(2)}
           d={shade.d}
-          fill={TEAL}
-          fillOpacity={0.35}
-          stroke="none"
+          fill={chart.shadeFill}
+          stroke={chart.shadeStroke}
+          strokeWidth={2.25}
           clipPath={`url(#${clipId})`}
         />
       ))}
-      <path d={line} fill="none" stroke={NAVY} strokeWidth={2.5} clipPath={`url(#${clipId})`} />
-      <line data-plot-mark="statistic" data-statistic-x={statPixel.toFixed(2)} x1={statPixel} x2={statPixel} y1={PLOT.top} y2={PLOT.bottom} stroke={AMBER} strokeWidth={2} />
+      <path d={line} fill="none" stroke={chart.series1} strokeWidth={2.5} clipPath={`url(#${clipId})`} />
+      <line data-plot-mark="statistic" data-statistic-x={statPixel.toFixed(2)} x1={statPixel} x2={statPixel} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.series3} strokeWidth={2.25} />
       {spec.family !== "chisq" && spec.family !== "f" && spec.alternative === "two" && spec.statistic !== 0 && (
-        <line data-plot-mark="statistic-mirror" x1={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} x2={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} y1={PLOT.top} y2={PLOT.bottom} stroke={AMBER} strokeWidth={2} />
+        <line data-plot-mark="statistic-mirror" x1={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} x2={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.series3} strokeWidth={2.25} />
       )}
       {ticksInside(xmin, xmax).map((tick, i, all) => (
-        <text key={tick} data-tick="x" x={xMap(tick)} y={PLOT.bottom + 20} textAnchor={i === 0 ? "start" : i === all.length - 1 ? "end" : "middle"} fontSize={16} fill={SLATE}>{formatTick(tick)}</text>
+        <text key={tick} data-tick="x" x={xMap(tick)} y={PLOT.bottom + 20} textAnchor={i === 0 ? "start" : i === all.length - 1 ? "end" : "middle"} fontSize={16} fill={chart.axis}>{formatTick(tick)}</text>
       ))}
-      <text x={PLOT.right} y={PLOT.top + 16} textAnchor="end" fontSize={16} fontWeight={700} fill={NAVY}>{pLabel}</text>
-      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={NAVY}>
+      <text x={PLOT.right} y={PLOT.top + 16} textAnchor="end" fontSize={16} fontWeight={700} fill={chart.text}>{pLabel}</text>
+      <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>
         {spec.family === "z" ? "z" : spec.family === "t" ? "t" : spec.family === "chisq" ? "Chi-square" : "F"}
       </text>
     </ChartFrame>

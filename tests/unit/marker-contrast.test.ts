@@ -18,6 +18,7 @@ describe("marker contrast", () => {
     expect(contrast("#C42B2B", "#ffffff")).toBeGreaterThanOrEqual(3);
     expect(contrast("#1B2A38", "#ffffff")).toBeGreaterThanOrEqual(3);
     expect(contrast("#ffffff", "#1D4B7A")).toBeGreaterThanOrEqual(3);
+    expect(contrast("#ffffff", "#007268")).toBeGreaterThanOrEqual(3);
     expect(contrast("#ffffff", "#006B5E")).toBeGreaterThanOrEqual(3);
     expect(contrast("#FF4FD8", "#111622")).toBeGreaterThanOrEqual(3);
     expect(contrast("#FFB800", "#111622")).toBeGreaterThanOrEqual(3);
