@@ -48,6 +48,7 @@ import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type Ana
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
 import { interpret } from "./stats/interpret";
+import { analysisSteps, decodeAnalysisLink, encodeAnalysisLink } from "./workspace/share-recipe";
 import { statusSpeech, tableSizeLabel } from "./ui/a11y-text";
 
 interface ManifestEntry {
@@ -302,6 +303,83 @@ export function App() {
     return () => window.removeEventListener("bw-update", onUpdate);
   }, []);
 
+  function currentAnalysisRecipe(): AnalysisRecipe | null {
+    if (recipes.length > 0) return recipes[recipes.length - 1] ?? null;
+    if (inferenceCard?.recipe) return { id: inferenceCard.recipe.proc, options: { ...inferenceCard.recipe } };
+    if (result && result.kind !== "notice") return { id: result.kind, options: recipeOptions(result) };
+    return null;
+  }
+
+  async function applySharedRecipe(token: string, cols: string[], dataRows: string[][]) {
+    const shared = decodeAnalysisLink(token);
+    if (!shared) {
+      announce("The analysis link could not be read.");
+      return;
+    }
+    const recipe = shared.recipes[0]!;
+    const missing = missingRecipeColumn(recipe, cols);
+    if (missing) {
+      announce(`The analysis link names column ${missing}, which is not in this data.`);
+      return;
+    }
+    try {
+      if (recipe.options.proc) {
+        const inference = await loadFeature("inference", () => import("./ui/InferencePanel"));
+        const card = inference.computeInference(inferenceRecipeFromOptions(recipe.options), cols, dataRows, cols.filter((name) => collectNumeric(columnCells(name, cols, dataRows)).n > 0));
+        setInferenceCard({ ...card, recipe: inferenceRecipeFromOptions(recipe.options) });
+        setResult({ kind: "notice", title: card.title, message: card.title });
+      } else {
+        setInferenceCard(null);
+        setResult({
+          kind: recipe.id as ResultState["kind"],
+          title: procTitle(recipe.id),
+          column: stringOption(recipe.options.column),
+          x: stringOption(recipe.options.x),
+          y: stringOption(recipe.options.y),
+          group: stringOption(recipe.options.group),
+          markMean: recipe.options.markMean === true,
+          markMedian: recipe.options.markMedian === true,
+        });
+      }
+      setRecipes([recipe]);
+      setMobileTab("results");
+      announce("Opened the analysis from the link.");
+      focusResults();
+    } catch (err) {
+      announce(err instanceof Error ? err.message : "The analysis link could not be run.");
+    }
+  }
+
+  function copyAnalysisLink() {
+    const recipe = currentAnalysisRecipe();
+    if (!recipe) {
+      announce("Run an analysis before copying a link.");
+      return;
+    }
+    const token = encodeAnalysisLink(recipe, datasetSlug);
+    const url = `${window.location.origin}${window.location.pathname}${datasetSlug ? `?dataset=${encodeURIComponent(datasetSlug)}&` : "?"}recipe=${token}`;
+    if (!datasetSlug) {
+      announce("This data is only on this device. The link names the analysis, but it does not include the local table. Open the same data before using the link.");
+    }
+    void navigator.clipboard.writeText(url).then(
+      () => announce(datasetSlug ? "Copied a link to this analysis." : "Copied a link to this analysis. The local data is not in the link."),
+      () => announce(url),
+    );
+  }
+
+  function copyAnalysisSteps() {
+    const recipe = currentAnalysisRecipe();
+    if (!recipe) {
+      announce("Run an analysis before copying the steps.");
+      return;
+    }
+    const text = analysisSteps(recipe, datasetName);
+    void navigator.clipboard.writeText(text).then(
+      () => announce("Copied the analysis steps."),
+      () => announce(text),
+    );
+  }
+
   async function loadDataset(slug: string, proc?: string, x?: string, y?: string) {
     const entry = manifest.find((d) => d.slug === slug || d.aliases?.includes(slug));
     if (!entry) {
@@ -355,6 +433,8 @@ export function App() {
         startedAt: loadStarted.current,
       };
       if (proc) openProc(proc, table.columns, x, y, table.rows);
+      const recipeToken = new URLSearchParams(window.location.search).get("recipe");
+      if (recipeToken) void applySharedRecipe(recipeToken, table.columns, table.rows);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "The dataset could not be loaded.";
       setLoadError(msg);
@@ -1019,6 +1099,12 @@ export function App() {
               {lastSim && (
                 <button type="button" onClick={() => { void runSimulation(lastSim, true); }}>Run Again</button>
               )}
+            </div>
+          )}
+          {(inferenceCard || (result && result.kind !== "notice")) && !surveyOpen && !probProc && !hubOpen && (
+            <div className="btnrow">
+              <button type="button" className="secondary" onClick={copyAnalysisLink}>Copy link to this analysis</button>
+              <button type="button" className="secondary" onClick={copyAnalysisSteps}>Copy steps</button>
             </div>
           )}
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result && result.kind !== "notice" && (
