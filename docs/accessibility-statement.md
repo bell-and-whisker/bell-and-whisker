@@ -1,6 +1,6 @@
 # Bell and Whisker Accessibility Statement
 
-**Draft, not published.** Prepared December 31, 2026 for review by Topher Frederick and the Ventura College accessibility office. Manual assistive-technology testing has not been done. Those items are marked **pending manual verification at Gate 2**.
+**Draft, not published.** Prepared December 31, 2026 for review by Topher Frederick and the Ventura College accessibility office. Automated NVDA runs cover the core flows. A review by an experienced assistive-technology user has not been done. Those items are marked **pending manual verification at Gate 2**.
 
 | | |
 |---|---|
@@ -43,7 +43,7 @@ Bell and Whisker runs in a current web browser. Nothing needs to be installed, a
 
 | Assistive technology | Platform | Status |
 |---|---|---|
-| NVDA (latest) | Windows, with Chrome and Firefox | Pending manual verification at Gate 2. |
+| NVDA (latest) | Windows, with Chrome and Firefox | Automated NVDA runs cover the core flows. A review by an experienced assistive-technology user is pending at Gate 2. |
 | VoiceOver | macOS, with Safari | Pending manual verification at Gate 2. |
 | VoiceOver | iOS and iPadOS, with Safari | Pending manual verification at Gate 2. |
 | ChromeVox | ChromeOS | Pending manual verification at Gate 2. |
@@ -57,7 +57,7 @@ These features are in the current code. "In the code" does not mean they have be
 
 - **Keyboard operation.** Menus, dialogs, grid cells, and buttons are built to work with Tab, Shift+Tab, the arrow keys, Enter, and Escape. A "Skip to main content" link is the first control keyboard focus reaches. The data grid moves with the arrow keys, Home, and End. Enter or F2 edits a cell. Tab leaves the grid. Menus open with ArrowDown, move with the arrow keys, Home, and End, and close with Escape, returning focus to the menu button. Dialogs use a modal dialog, move focus in, keep Tab inside, close on Escape, and return focus to the control that opened them. Automated tests cover these behaviors in Chromium.
 - **Visible focus.** Focused controls show a 3 px outline. Contrast of that outline on every background is pending manual verification at Gate 2.
-- **Screen reader support.** The page uses landmarks, one main heading, and labeled controls. The data grid is an ARIA grid with row and column headers and row and column counts. Status messages use a polite live region. Errors use alert messages. Result tables have captions and column headers. Hypothesis symbols have spoken labels. Pending manual verification with NVDA, VoiceOver, and ChromeVox at Gate 2.
+- **Screen reader support.** The page uses landmarks, one main heading, and labeled controls. The data grid is an ARIA grid with row and column headers and row and column counts. Status messages use a polite live region. Errors use alert messages. Result tables have captions and column headers. Hypothesis symbols have spoken labels. Automated NVDA runs cover the core flows. A review by an experienced assistive-technology user, plus VoiceOver and ChromeVox checks, is pending at Gate 2.
 - **Text descriptions and data tables for graphs.** Each graph is an SVG image with a title and a description, a suggested alt-text box, and a companion data table. This covers the histogram, boxplot, dotplot, bar chart, pie chart, scatterplot, grouped charts, QQ plot, time plot, and probability curves. Whether every description gives the key values a student needs is pending manual verification at Gate 2.
 - **Not relying on color alone.** Pie slices and legend swatches use distinct patterns. Other multi-series graphs use labels or separate panels. A color-blindness review is pending at Gate 2.
 - **Color contrast.** Text is designed for at least 4.5:1 contrast. axe checks contrast on the tested screens. SVG text and marks still need a manual measurement at Gate 2.
@@ -70,7 +70,7 @@ These features are in the current code. "In the code" does not mean they have be
 
 ## Known limitations
 
-- Manual screen-reader testing with NVDA, VoiceOver, and ChromeVox has not been done. Pending manual verification at Gate 2.
+- Automated NVDA runs have covered the core flows. A review by an experienced assistive-technology user has not been done. VoiceOver and ChromeVox checks are also pending at Gate 2.
 - Manual checks of 200% text zoom, 400% browser zoom, forced colors, and color-blindness filters have not been recorded. Pending manual verification at Gate 2.
 - The 13 course simulations are separate pages with their own controls. Automated axe, keyboard, and 320 px checks cover the back link and page reflow. A full simulation workflow with a screen reader is pending at Gate 2.
 - When the app is embedded and the host blocks downloads, students must copy the file text or open the app in a new tab.
@@ -80,7 +80,7 @@ These features are in the current code. "In the code" does not mean they have be
 
 1. **Automated checks on every change.** Every pull request runs axe-core through Playwright, using the WCAG 2.0 and 2.1 Level A and AA rules. The build fails if axe reports any violation. The checks cover the empty workspace, each open menu, a loaded course data set and graphs, procedure dialogs, help pages, inference results, probability calculators, the survey screens, Presentation Mode, the simulations hub and each simulation page, a 320 px screen, and the embedded harness view. Other automated tests check keyboard use of the grid and menus, dialog focus, the skip link, reflow, and graph titles, descriptions, and data tables. Automated tools find only some accessibility problems.
 2. **Manual keyboard and visual checks.** These cover a full lab workflow using only the keyboard, focus visibility, 200% text zoom, 400% browser zoom, forced colors, and color-blindness simulations. Pending manual verification at Gate 2.
-3. **Screen reader testing.** Scripts are planned for NVDA on Windows, VoiceOver on macOS and iOS, and ChromeVox on ChromeOS. Pending manual verification at Gate 2.
+3. **Screen reader testing.** Automated NVDA runs cover the core flows on Windows with Chrome. The remaining human check is a review by an experienced assistive-technology user, using `docs/screen-reader-tester-script.md`. VoiceOver and ChromeVox checks are pending at Gate 2.
 4. **Institutional review.** The app and the conformance report go to Ventura College's accessibility office before students are required to use the app. [TBD: review date and outcome]
 
 ## Reporting an accessibility barrier
