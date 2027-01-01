@@ -79,7 +79,9 @@ test("Spanish mode marks any remaining English UI with lang=en", async ({ page }
   await expect(page.getByLabel("Valor nulo")).toBeVisible();
   expect(await unmarkedEnglish(page)).toEqual([]);
   await page.getByLabel("Con resumen").check();
-  await page.getByLabel("Valores de resumen").fill("15, 7.9, 1.82");
+  await page.getByLabel("Tamaño de muestra").fill("15");
+  await page.getByLabel("Media muestral").fill("7.9");
+  await page.getByLabel("Desviación estándar muestral").fill("1.82");
   await page.getByLabel("Valor nulo").fill("7.9");
   await expect(page.locator("#null-match-warn")).toContainText("mismo que la media");
   await page.getByRole("button", { name: "Calcular" }).click();

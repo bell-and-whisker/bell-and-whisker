@@ -28,7 +28,15 @@ test("hypothesis tests show a shaded P-value curve that can be turned off", asyn
   await page.getByRole("button", { name: "Inference", exact: true }).click();
   await page.getByRole("menuitem", { name: "One-Way ANOVA" }).click();
   await page.getByLabel("With summary").check();
-  await page.getByLabel("Summary values").fill("8, 10, 2; 8, 14, 2; 8, 18, 2");
+  await page.getByLabel("Group 1 size").fill("8");
+  await page.getByLabel("Group 1 mean").fill("10");
+  await page.getByLabel("Group 1 SD").fill("2");
+  await page.getByLabel("Group 2 size").fill("8");
+  await page.getByLabel("Group 2 mean").fill("14");
+  await page.getByLabel("Group 2 SD").fill("2");
+  await page.getByLabel("Group 3 size").fill("8");
+  await page.getByLabel("Group 3 mean").fill("18");
+  await page.getByLabel("Group 3 SD").fill("2");
   await page.getByRole("button", { name: "Compute" }).click();
   await expect(page.locator("svg.chart desc")).toContainText("F curve");
   await expect(page.locator("svg.chart desc")).toContainText("right tail");

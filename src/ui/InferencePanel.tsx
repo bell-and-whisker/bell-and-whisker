@@ -419,23 +419,49 @@ export function InferenceDialog(props: {
   returnFocus?: HTMLElement | null;
   onClose: () => void;
   onResult: (card: InferenceCard) => void;
+  initial?: InferenceRecipe | null;
 }) {
   const numeric = props.numericColumns;
-  const [mode, setMode] = useState<"data" | "summary">("data");
-  const [column, setColumn] = useState(numeric[0] ?? props.columns[0] ?? "");
-  const [column2, setColumn2] = useState(numeric[1] ?? numeric[0] ?? "");
-  const [group, setGroup] = useState(props.columns.find((c) => !numeric.includes(c)) ?? props.columns[0] ?? "");
-  const [success, setSuccess] = useState("");
-  const [alt, setAlt] = useState<Alternative>("two");
-  const [level, setLevel] = useState("0.95");
-  const [nullValue, setNullValue] = useState(props.proc === "one-prop" ? "0.5" : "0");
-  const [pooled, setPooled] = useState(false);
-  const [useZ, setUseZ] = useState(false);
-  const [sigma, setSigma] = useState("1");
-  const [sigma2, setSigma2] = useState("1");
-  const [tukey, setTukey] = useState(false);
-  const [alpha, setAlpha] = useState("0.05");
-  const [summary, setSummary] = useState("15, 7.9, 1.82");
+  const start = props.initial;
+  const [mode, setMode] = useState<"data" | "summary">(start?.mode ?? "data");
+  const [column, setColumn] = useState(start?.column || numeric[0] || props.columns[0] || "");
+  const [column2, setColumn2] = useState(start?.column2 || numeric[1] || numeric[0] || "");
+  const [group, setGroup] = useState(start?.group || props.columns.find((c) => !numeric.includes(c)) || props.columns[0] || "");
+  const [success, setSuccess] = useState(start?.success ?? "");
+  const [alt, setAlt] = useState<Alternative>(start?.alt ?? "two");
+  const [level, setLevel] = useState(start?.level ?? "0.95");
+  const [nullValue, setNullValue] = useState(start?.nullValue ?? (props.proc === "one-prop" ? "0.5" : "0"));
+  const [pooled, setPooled] = useState(start?.pooled ?? false);
+  const [useZ, setUseZ] = useState(start?.useZ ?? false);
+  const [sigma, setSigma] = useState(start?.sigma ?? "1");
+  const [sigma2, setSigma2] = useState(start?.sigma2 ?? "1");
+  const [tukey, setTukey] = useState(start?.tukey ?? false);
+  const [alpha, setAlpha] = useState(start?.alpha ?? "0.05");
+  const [goal, setGoal] = useState<"test" | "interval">("test");
+  const parsed = (start?.summary ?? "").split(/[;,]/).map((part) => part.trim());
+  const [successes, setSuccesses] = useState(props.proc === "one-prop" ? parsed[0] || "15" : parsed[0] || "40");
+  const [observations, setObservations] = useState(props.proc === "one-prop" ? parsed[1] || "40" : parsed[1] || "100");
+  const [successes2, setSuccesses2] = useState(parsed[2] || "30");
+  const [observations2, setObservations2] = useState(parsed[3] || "100");
+  const [sampleN, setSampleN] = useState(props.proc === "paired" ? parsed[0] || "15" : parsed[0] || "15");
+  const [sampleMean, setSampleMean] = useState(parsed[1] || "7.9");
+  const [sampleSd, setSampleSd] = useState(parsed[2] || "1.82");
+  const [n2, setN2] = useState(parsed[3] || "15");
+  const [mean2, setMean2] = useState(parsed[4] || "8.4");
+  const [sd2, setSd2] = useState(parsed[5] || "1.5");
+  const [groupN, setGroupN] = useState(["8", "8", "8"]);
+  const [groupMean, setGroupMean] = useState(["10", "14", "18"]);
+  const [groupSd, setGroupSd] = useState(["2", "2", "2"]);
+  const [gofSummary, setGofSummary] = useState(start?.summary ?? "");
+  const summary = props.proc === "one-prop"
+    ? `${successes}, ${observations}, ${nullValue}`
+    : props.proc === "two-prop"
+      ? `${successes}, ${observations}, ${successes2}, ${observations2}`
+      : props.proc === "two-means"
+        ? `${sampleN}, ${sampleMean}, ${sampleSd}, ${n2}, ${mean2}, ${sd2}`
+        : props.proc === "anova"
+          ? groupN.map((n, i) => `${n}, ${groupMean[i]}, ${groupSd[i]}`).join("; ")
+          : `${sampleN}, ${sampleMean}, ${sampleSd}`;
   const [error, setError] = useState<string | null>(null);
   const [affirmed, setAffirmed] = useState(false);
   const title = TITLES[props.proc];
@@ -472,7 +498,7 @@ export function InferenceDialog(props: {
 
   function run(): InferenceCard {
     const recipe: InferenceRecipe = {
-      proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary,
+      proc: props.proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary: props.proc === "gof" ? gofSummary : summary,
     };
     const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
     const context = {
@@ -512,6 +538,27 @@ export function InferenceDialog(props: {
           <label className="check"><input type="radio" name="inf-mode" checked={mode === "data"} onChange={() => setMode("data")} /> {t("With data")}</label>
           <label className="check"><input type="radio" name="inf-mode" checked={mode === "summary"} onChange={() => setMode("summary")} /> {t("With summary")}</label>
         </fieldset>
+      )}
+      {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
+        <fieldset className="survey-q">
+          <legend>{t("Analysis")}</legend>
+          <label className="check"><input type="radio" name="inf-goal" checked={goal === "test"} onChange={() => setGoal("test")} /> {t("Hypothesis test")}</label>
+          <label className="check"><input type="radio" name="inf-goal" checked={goal === "interval"} onChange={() => setGoal("interval")} /> {t("Confidence interval")}</label>
+        </fieldset>
+      )}
+      {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
+        <div className="hypothesis-live">
+          <p>H₀: {hypothesisSymbol(props.proc)} = {hypothesisNull(props.proc, nullValue)}</p>
+          <p>
+            Hₐ: {hypothesisSymbol(props.proc)}{" "}
+            <select aria-label={t("Alternative sign")} value={alt} onChange={(e) => setAlt(e.target.value as Alternative)}>
+              <option value="two">≠</option>
+              <option value="less">&lt;</option>
+              <option value="greater">&gt;</option>
+            </select>{" "}
+            {hypothesisNull(props.proc, nullValue)}
+          </p>
+        </div>
       )}
       {mode === "data" && props.proc !== "anova" && props.proc !== "independence" && props.proc !== "gof" && (
         <div className="field">
@@ -560,22 +607,57 @@ export function InferenceDialog(props: {
         </div>
       )}
       {mode === "summary" && usesSummary && (
-        <div className="field">
-          <label htmlFor="inf-sum">{t("Summary values")}</label>
-          <input id="inf-sum" value={summary} onChange={(e) => setSummary(e.target.value)} />
-          <p className="meta-line">{summaryHint(props.proc)}</p>
+        <div className="summary-fields">
+          {props.proc === "one-prop" && (
+            <>
+              <label>{t("Number of successes")}<input className="compact-input" value={successes} onChange={(e) => setSuccesses(e.target.value)} /></label>
+              <label>{t("Number of observations")}<input className="compact-input" value={observations} onChange={(e) => setObservations(e.target.value)} /></label>
+            </>
+          )}
+          {props.proc === "two-prop" && (
+            <>
+              <label>{t("Sample 1 successes")}<input className="compact-input" value={successes} onChange={(e) => setSuccesses(e.target.value)} /></label>
+              <label>{t("Sample 1 observations")}<input className="compact-input" value={observations} onChange={(e) => setObservations(e.target.value)} /></label>
+              <label>{t("Sample 2 successes")}<input className="compact-input" value={successes2} onChange={(e) => setSuccesses2(e.target.value)} /></label>
+              <label>{t("Sample 2 observations")}<input className="compact-input" value={observations2} onChange={(e) => setObservations2(e.target.value)} /></label>
+            </>
+          )}
+          {(props.proc === "one-mean" || props.proc === "paired") && (
+            <>
+              <label>{t(props.proc === "paired" ? "Number of pairs" : "Sample size")}<input className="compact-input" value={sampleN} onChange={(e) => setSampleN(e.target.value)} /></label>
+              <label>{t(props.proc === "paired" ? "Mean difference" : "Sample mean")}<input className="compact-input" value={sampleMean} onChange={(e) => setSampleMean(e.target.value)} /></label>
+              <label>{t(props.proc === "paired" ? "SD of differences" : "Sample SD")}<input className="compact-input" value={sampleSd} onChange={(e) => setSampleSd(e.target.value)} /></label>
+            </>
+          )}
+          {props.proc === "two-means" && (
+            <>
+              <label>{t("Sample 1 size")}<input className="compact-input" value={sampleN} onChange={(e) => setSampleN(e.target.value)} /></label>
+              <label>{t("Sample 1 mean")}<input className="compact-input" value={sampleMean} onChange={(e) => setSampleMean(e.target.value)} /></label>
+              <label>{t("Sample 1 SD")}<input className="compact-input" value={sampleSd} onChange={(e) => setSampleSd(e.target.value)} /></label>
+              <label>{t("Sample 2 size")}<input className="compact-input" value={n2} onChange={(e) => setN2(e.target.value)} /></label>
+              <label>{t("Sample 2 mean")}<input className="compact-input" value={mean2} onChange={(e) => setMean2(e.target.value)} /></label>
+              <label>{t("Sample 2 SD")}<input className="compact-input" value={sd2} onChange={(e) => setSd2(e.target.value)} /></label>
+            </>
+          )}
+          {props.proc === "anova" && groupN.map((n, i) => (
+            <div key={i} className="summary-fields">
+              <label>{t("Group")} {i + 1} {t("size")}<input className="compact-input" value={n} onChange={(e) => setGroupN((cur) => cur.map((v, j) => j === i ? e.target.value : v))} /></label>
+              <label>{t("Group")} {i + 1} {t("mean")}<input className="compact-input" value={groupMean[i]} onChange={(e) => setGroupMean((cur) => cur.map((v, j) => j === i ? e.target.value : v))} /></label>
+              <label>{t("Group")} {i + 1} SD<input className="compact-input" value={groupSd[i]} onChange={(e) => setGroupSd((cur) => cur.map((v, j) => j === i ? e.target.value : v))} /></label>
+            </div>
+          ))}
         </div>
       )}
       {props.proc === "gof" && (
         <div className="field">
           <label htmlFor="inf-gof-sum">{t("Or enter observed counts, separated by commas")}</label>
-          <input id="inf-gof-sum" value={summary} onChange={(e) => { setSummary(e.target.value); setMode("summary"); }} />
+          <input id="inf-gof-sum" value={gofSummary} onChange={(e) => { setGofSummary(e.target.value); setMode("summary"); }} />
         </div>
       )}
       {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (
         <div className="field">
           <label htmlFor="inf-null">{t(props.proc === "one-prop" ? "Null proportion p0" : "Null value")}</label>
-          <input id="inf-null" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
+          <input id="inf-null" className="compact-input" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
         </div>
       )}
       {liveNullWarning && <p id="null-match-warn" className="note" role="status">{t(liveNullWarning)}</p>}
@@ -583,24 +665,32 @@ export function InferenceDialog(props: {
         <input type="checkbox" checked={affirmed} onChange={(e) => setAffirmed(e.target.checked)} />
         {t("I confirm the sample is random or the treatments were randomly assigned")}
       </label>
-      {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
+      {goal === "interval" && (
         <div className="field">
-          <label htmlFor="inf-alt">{t("Alternative")}</label>
-          <select id="inf-alt" value={alt} onChange={(e) => setAlt(e.target.value as Alternative)}>
-            <option value="two">{t("Two-sided")}</option>
-            <option value="less">{t("Less than")}</option>
-            <option value="greater">{t("Greater than")}</option>
-          </select>
+          <label htmlFor="inf-level">{t("Confidence level")}</label>
+          <input id="inf-level" className="compact-input" value={level} onChange={(e) => setLevel(e.target.value)} />
         </div>
       )}
-      <div className="field">
-        <label htmlFor="inf-level">{t("Confidence level")}</label>
-        <input id="inf-level" value={level} onChange={(e) => setLevel(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor="inf-alpha">{t("Significance level α")}</label>
-        <input id="inf-alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
-      </div>
+      {goal === "test" && (
+        <div className="field">
+          <label htmlFor="inf-alpha">{t("Significance level α")}</label>
+          <input
+            id="inf-alpha"
+            className="compact-input"
+            value={alpha}
+            onChange={(e) => {
+              const next = e.target.value;
+              setAlpha(next);
+              const a = Number(next);
+              if (a > 0 && a < 0.5) {
+                const matched = alt === "two" ? 1 - a : 1 - 2 * a;
+                if (matched > 0 && matched < 1) setLevel(String(Number(matched.toFixed(4))));
+              }
+            }}
+          />
+          <p className="meta-line">{t(alt === "two" ? "The matching confidence level is 1 − α." : "For a one-sided test, the matching confidence level is 1 − 2α.")}</p>
+        </div>
+      )}
       {(props.proc === "one-mean" || props.proc === "two-means") && (
         <label className="check"><input type="checkbox" checked={useZ} onChange={(e) => setUseZ(e.target.checked)} /> {t("Use z with known population SD")}</label>
       )}
@@ -658,7 +748,7 @@ export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">,
     : `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue, digits)}, which is not less than α, so we do not reject H₀.`;
 }
 
-export function InferenceResult({ card, digits, onDigits }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void }) {
+export function InferenceResult({ card, digits, onDigits, onEdit }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void; onEdit?: () => void }) {
   const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
   const decision = inferenceDecision(card, digits);
   const [showCurve, setShowCurve] = useState(true);
@@ -718,7 +808,10 @@ export function InferenceResult({ card, digits, onDigits }: { card: InferenceCar
         </section>
       )}
       <div className="gaise-box"><strong><Phrase text="Conditions &amp; Scope (GAISE):" /></strong> <Phrase text={card.gaise} /></div>
-      <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>{t("Copy table")}</button>
+      <div className="btnrow">
+        {onEdit && <button type="button" className="secondary" onClick={onEdit}>{t("Edit")}</button>}
+        <button type="button" className="secondary" onClick={() => void navigator.clipboard.writeText(text)}>{t("Copy table")}</button>
+      </div>
     </div>
   );
 }
@@ -754,14 +847,17 @@ function frequencyFromColumn(values: string[]): number[] {
   return [...counts.values()];
 }
 
-function summaryHint(proc: InferenceProc): string {
-  if (proc === "one-prop") return "Enter successes, n, p0.";
-  if (proc === "two-prop") return "Enter x1, n1, x2, n2.";
-  if (proc === "one-mean" || proc === "paired") return "Enter n, mean, SD.";
-  if (proc === "two-means") return "Enter n1, mean1, SD1, n2, mean2, SD2.";
-  if (proc === "anova") return "Enter each group as n, mean, SD, separated by semicolons.";
-  if (proc === "independence") return "Enter counts as rows separated by semicolons.";
-  return "Enter counts separated by commas.";
+function hypothesisSymbol(proc: InferenceProc): string {
+  if (proc === "one-prop") return "p";
+  if (proc === "two-prop") return "p₁ − p₂";
+  if (proc === "two-means") return "μ₁ − μ₂";
+  if (proc === "paired") return "μd";
+  return "μ";
+}
+
+function hypothesisNull(proc: InferenceProc, nullValue: string): string {
+  if (proc === "two-prop" || proc === "two-means") return "0";
+  return nullValue || "0";
 }
 
 function hypotheses(symbol: string, nullValue: number, alt: Alternative): string {

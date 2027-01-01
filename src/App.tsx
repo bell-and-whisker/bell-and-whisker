@@ -121,6 +121,8 @@ export function App() {
   const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
   const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
+  const [inferenceEdit, setInferenceEdit] = useState<import("./ui/InferencePanel").InferenceRecipe | null>(null);
+  const [editingInference, setEditingInference] = useState(false);
   const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
   const [recipes, setRecipes] = useState<AnalysisRecipe[]>([]);
   const [probProc, setProbProc] = useState<ProbProc | null>(null);
@@ -1181,7 +1183,7 @@ export function App() {
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
           {projector && resultsHidden && <p className="note">{tx("Results hidden, press R to reveal.")}</p>}
           {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
-          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} onEdit={() => { setInferenceEdit(inferenceCard.recipe ?? null); setEditingInference(true); setInferenceProc(inferenceCard.recipe?.proc ?? null); }} />}
           {surveyOpen && surveyUi && (
             <surveyUi.SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
@@ -1356,15 +1358,20 @@ export function App() {
           rows={rows}
           numericColumns={numericColumns}
           returnFocus={dialogReturnFocus.current}
-          onClose={() => { setInferenceProc(null); restoreFocus(); }}
+          initial={inferenceEdit}
+          onClose={() => { setInferenceProc(null); setInferenceEdit(null); setEditingInference(false); restoreFocus(); }}
           onResult={(card) => {
             focusResultsHeading();
             setInferenceProc(null);
+            setInferenceEdit(null);
             setSurveyOpen(false);
             setInferenceCard(card);
             if (card.recipe) {
-              setRecipes((current) => [...current, { id: card.recipe!.proc, options: { ...card.recipe } }]);
+              setRecipes((current) => editingInference && current.length > 0
+                ? current.map((recipe, index) => index === current.length - 1 ? { id: card.recipe!.proc, options: { ...card.recipe } } : recipe)
+                : [...current, { id: card.recipe!.proc, options: { ...card.recipe } }]);
             }
+            setEditingInference(false);
             setResult({ kind: "notice", title: card.title, message: card.title });
             setMobileTab("results");
             announceAfterDialog(`${card.title} computed. ${spokenMath(inferenceUi.inferenceDecision(card, displayDigits))}`);
