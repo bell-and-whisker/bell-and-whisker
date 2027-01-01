@@ -39,6 +39,16 @@ import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
 import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
 import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
 import { SimulateHub } from "./ui/SimulateHub";
+import { SimulatorDialog, type SimulatorRequest } from "./ui/SimulatorDialog";
+import {
+  diceSumProbability,
+  resolveSeed,
+  seededRandom,
+  simulateCards,
+  simulateCoins,
+  simulateDice,
+  type SimKind,
+} from "./stats/trial-sims";
 import { SurveyPanel } from "./ui/SurveyPanel";
 import { TransformPanel } from "./ui/TransformPanel";
 import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "./charts/MoreCharts";
@@ -117,6 +127,11 @@ export function App() {
   const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
   const [probProc, setProbProc] = useState<ProbProc | null>(null);
   const [hubOpen, setHubOpen] = useState(false);
+  const [simKind, setSimKind] = useState<SimKind | null>(null);
+  const [lastSim, setLastSim] = useState<SimulatorRequest | null>(null);
+  const simRand = useRef<(() => number) | null>(null);
+  const simSeed = useRef<number | null>(null);
+  const simColumns = useRef<string[]>([]);
   const [transformOpen, setTransformOpen] = useState(false);
   const [present, setPresent] = useState(() => readUrlState().present === true);
   const [displayDigits, setDisplayDigits] = useState(4);
@@ -403,6 +418,10 @@ export function App() {
       focusResults();
       return;
     }
+    if (item.proc === "coins" || item.proc === "dice" || item.proc === "cards") {
+      setSimKind(item.proc);
+      return;
+    }
     if (item.proc === "hub") {
       setSurveyOpen(false);
       setProbProc(null);
@@ -502,6 +521,61 @@ export function App() {
       setDialog(item);
       setMobileTab("analyze");
     }
+  }
+
+  function gridIsBlank(): boolean {
+    return rows.every((row) => row.every((cell) => cell.trim() === ""));
+  }
+
+  function runSimulation(request: SimulatorRequest, append: boolean) {
+    const seed = append && simSeed.current != null ? simSeed.current : resolveSeed(request.seedText);
+    if (!append || !simRand.current) {
+      simRand.current = seededRandom(seed);
+      simSeed.current = seed;
+    }
+    const rand = simRand.current;
+    const table = request.kind === "coins"
+      ? simulateCoins(request.coins!, rand)
+      : request.kind === "dice"
+        ? simulateDice(request.dice!, rand)
+        : simulateCards(request.cards!, rand);
+    const blank = gridIsBlank();
+    let nextColumns = columns;
+    let nextRows = rows;
+    if (!append && blank) {
+      nextColumns = table.columns;
+      nextRows = table.rows;
+      setDatasetName(request.kind === "coins" ? "Coin flips" : request.kind === "dice" ? "Dice rolls" : "Card draws");
+      setDatasetSlug(undefined);
+      simColumns.current = table.columns;
+    } else if (!append) {
+      const names = table.columns.map((name) => columns.includes(name) ? `${name}_sim` : name);
+      nextColumns = [...columns, ...names];
+      const height = Math.max(rows.length, table.rows.length);
+      nextRows = Array.from({ length: height }, (_, index) => [
+        ...(rows[index] ?? columns.map(() => "")),
+        ...(table.rows[index] ?? names.map(() => "")),
+      ]);
+      simColumns.current = names;
+    } else {
+      const start = columns.indexOf(simColumns.current[0] ?? "");
+      if (start < 0) throw new Error("Run the simulation once before Run Again.");
+      nextRows = [...rows, ...table.rows.map((row) => {
+        const full = columns.map(() => "");
+        row.forEach((cell, index) => { full[start + index] = cell; });
+        return full;
+      })];
+    }
+    setColumns(nextColumns);
+    setRows(nextRows);
+    setLastSim(request);
+    setSurveyOpen(false);
+    setHubOpen(false);
+    const summary = simulationSummary(request, simColumns.current, nextColumns, nextRows, seed, table.rows.length);
+    setResult({ kind: "notice", title: request.kind === "coins" ? "Coin Flips" : request.kind === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text });
+    setMobileTab("results");
+    announceAfterDialog(summary.spoken);
+    focusResults();
   }
 
   async function onProject(file: File) {
@@ -813,6 +887,9 @@ export function App() {
                   <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>Open {result.replacedBy}</a>
                 </p>
               )}
+              {lastSim && (
+                <button type="button" onClick={() => runSimulation(lastSim, true)}>Run Again</button>
+              )}
             </div>
           )}
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && result && result.kind !== "notice" && (
@@ -958,6 +1035,23 @@ export function App() {
         />
       )}
 
+      {simKind && (
+        <SimulatorDialog
+          kind={simKind}
+          returnFocus={dialogReturnFocus.current}
+          onClose={() => { setSimKind(null); restoreFocus(); }}
+          onRun={(request) => {
+            try {
+              runSimulation(request, false);
+              setSimKind(null);
+            } catch (err) {
+              announce(err instanceof Error ? err.message : "The simulation could not run.");
+              throw err;
+            }
+          }}
+        />
+      )}
+
       {dialog && (
         <ProcedureDialog
           returnFocus={dialogReturnFocus.current}
@@ -979,6 +1073,50 @@ export function App() {
       )}
     </>
   );
+}
+
+function simulationSummary(
+  request: SimulatorRequest,
+  simCols: string[],
+  columns: string[],
+  rows: string[][],
+  seed: number,
+  added: number,
+): { text: string; spoken: string } {
+  const trials = added;
+  const pct = (value: number) => `${Math.round(value * 100)} percent`;
+  let observed = 0;
+  let theoretical = 0;
+  let label = "Heads";
+  if (request.kind === "coins") {
+    const headsAt = columns.indexOf(simCols.find((name) => name === "heads" || name === "heads_sim") ?? "");
+    const coinCount = request.coins?.coins ?? 1;
+    let heads = 0;
+    let flips = 0;
+    for (const row of rows) {
+      const value = Number(row[headsAt]);
+      if (!Number.isFinite(value)) continue;
+      heads += value;
+      flips += coinCount;
+    }
+    observed = flips ? heads / flips : 0;
+    theoretical = request.coins?.pHeads ?? 0.5;
+  } else if (request.kind === "dice") {
+    label = "Sum of 7";
+    const sumAt = columns.indexOf(simCols.find((name) => name === "sum" || name === "sum_sim") ?? "");
+    const sums = rows.map((row) => Number(row[sumAt])).filter((value) => Number.isFinite(value));
+    observed = sums.length ? sums.filter((value) => value === 7).length / sums.length : 0;
+    theoretical = diceSumProbability(request.dice?.dice ?? 1, request.dice?.sides ?? 6, 7);
+  } else {
+    label = "Heart";
+    const suitAt = columns.indexOf(simCols.find((name) => name === "card_1_suit" || name === "card_1_suit_sim") ?? "");
+    const suits = rows.map((row) => row[suitAt]).filter((value) => value);
+    observed = suits.length ? suits.filter((value) => value === "hearts").length / suits.length : 0;
+    theoretical = 0.25;
+  }
+  const spoken = `${trials} trials added. ${label}: ${pct(observed)}, theoretical ${pct(theoretical)}.`;
+  const text = `${spoken} Seed ${seed}.`;
+  return { text, spoken };
 }
 
 function procTitle(proc: string): string {

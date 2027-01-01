@@ -91,6 +91,9 @@ export const MENUS: MenuDef[] = [
     id: "simulate",
     label: "Simulate",
     items: [
+      { id: "coins", label: "Coin Flips", proc: "coins" },
+      { id: "dice", label: "Dice Rolls", proc: "dice" },
+      { id: "cards", label: "Card Draws", proc: "cards" },
       { id: "hub", label: "Simulations Hub", proc: "hub" },
     ],
   },

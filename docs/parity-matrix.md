@@ -8,7 +8,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 
 | Status | Count |
 |---|---:|
-| Done | 44 |
+| Done | 45 |
 | Partial | 0 |
 | Missing | 0 |
 | Skipped, out of intro-stats scope | 8 |
@@ -75,6 +75,7 @@ Status is **done**, **partial**, or **missing**. Out-of-scope items are listed a
 | Optional Tukey HSD | ANOVA dialog checkbox | done | `tests/unit/sprint2-stats.test.ts` |
 | Normal, t, chi-square, F, binomial, custom calculators | Probability | done | `tests/e2e/a11y-deep.spec.ts` |
 | Simulations hub and 13 course simulations | Simulate > Simulations Hub | done | `tests/e2e/simulations.spec.ts` |
+| Coin flips, dice rolls, and card draws | Simulate > Coin Flips, Dice Rolls, Card Draws | done | `tests/e2e/simulators.spec.ts` |
 | Presentation mode, embed, 320 px reflow | App chrome | done | `tests/e2e/embed.spec.ts` |
 
 ## Partial items left as they are

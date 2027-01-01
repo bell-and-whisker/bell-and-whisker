@@ -181,6 +181,22 @@ test("simulation pause and resume are spoken", async ({ page }) => {
   expect(spokenText(log)).not.toMatch(/Status:\s*\./);
 });
 
+test("coin flips announce the observed and theoretical percent", async ({ page }) => {
+  await page.goto("/");
+  await startVirtualScreenReader(page);
+  await page.getByRole("button", { name: "Simulate", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Coin Flips" }).click();
+  await page.getByLabel("Number of trials").fill("10");
+  await page.getByLabel("Seed (optional)").fill("5");
+  await clearSpokenLog(page);
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByRole("status")).toContainText("10 trials added");
+  await page.waitForTimeout(200);
+  const log = await spokenLog(page);
+  expectPhrase(log, /10 trials added/, "coin flip announcement");
+  expectPhrase(log, /theoretical 50 percent/, "theoretical heads percent");
+});
+
 test("survey builder labels and errors are spoken", async ({ page }) => {
   await page.goto("/");
   await startVirtualScreenReader(page);
