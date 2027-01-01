@@ -17,6 +17,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Two Means and Two Proportions can use one value column and a group column. Menu labels did not change.
 - Tab from the last grid cell leaves the grid even when the next cell focus was still pending. Menu labels did not change.
 - Custom Discrete Distribution shows the mean and standard deviation of the entered distribution. Menu labels did not change.
+- Club theme uses the aggressive glow treatment. Headings stay real case in the page and are shown in capitals with CSS. Menu labels did not change.
 - Added `Workspace > New Table` and `Simulate > Sampling Distribution`. Frequency Table can bin numeric values. Bar and pie charts can use summary counts and Pareto order. Random data can simulate a normal or exponential distribution and store sample means. Two tables can stay open.
 - Label fingerprint: `3dda3b9834573f2a`
 

@@ -134,6 +134,13 @@
   --critical-stroke: #FF4FD8;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
   --shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 229, 255, 0.22);
+  --club-header-cyan: #06313A;
+  --club-header-magenta: #471B43;
+  --club-grid-line: rgba(0, 229, 255, 0.06);
+  --club-scanline: rgba(255, 255, 255, 0.018);
+  --club-glow-cyan: rgba(0, 229, 255, 0.38);
+  --club-glow-magenta: rgba(255, 79, 216, 0.45);
+  --club-card-edge: rgba(0, 229, 255, 0.75);
 }
 * { box-sizing: border-box; }
 html { font-size: 100%; }
@@ -188,8 +195,104 @@ body {
   justify-content: space-between;
   gap: 0.6rem 1rem;
 }
+[data-theme="club"] body {
+  background-color: var(--bg);
+  background-image:
+    repeating-linear-gradient(0deg, var(--club-scanline) 0 1px, transparent 1px 3px),
+    linear-gradient(var(--club-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--club-grid-line) 1px, transparent 1px),
+    radial-gradient(ellipse at 0% 0%, rgba(0, 229, 255, 0.10), transparent 55%),
+    radial-gradient(ellipse at 100% 0%, rgba(255, 79, 216, 0.10), transparent 55%);
+  background-size: auto, 32px 32px, 32px 32px, auto, auto;
+  background-attachment: fixed;
+}
 [data-theme="club"] .app-header {
-  box-shadow: 0 1px 0 rgba(0, 229, 255, 0.28);
+  position: relative;
+  background: linear-gradient(90deg, var(--club-header-cyan) 0%, var(--header-bg) 42%, var(--header-bg) 58%, var(--club-header-magenta) 100%);
+  border-bottom-color: transparent;
+  box-shadow: 0 2px 18px rgba(0, 229, 255, 0.35), 0 2px 18px rgba(255, 79, 216, 0.25);
+}
+[data-theme="club"] .app-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--navy) 0%, var(--teal) 100%);
+  box-shadow: 0 0 12px 1px rgba(255, 79, 216, 0.6), 0 0 12px 1px rgba(0, 229, 255, 0.6);
+  pointer-events: none;
+}
+[data-theme="club"] .card {
+  border-color: var(--club-card-edge);
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.25), 0 0 26px var(--club-glow-cyan), 0 0 40px rgba(255, 79, 216, 0.06);
+}
+[data-theme="club"] .modal {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal), 0 0 28px var(--club-glow-magenta), 0 0 60px rgba(0, 229, 255, 0.20), 0 10px 30px rgba(0, 0, 0, 0.65);
+}
+[data-theme="club"] .modal-backdrop,
+[data-theme="club"] .modal::backdrop {
+  background: rgba(4, 6, 12, 0.72);
+}
+[data-theme="club"] .menu-bar button[aria-expanded="true"],
+[data-theme="club"] .menu-bar button.current,
+[data-theme="club"] .mobile-tabs button[aria-selected="true"] {
+  box-shadow: 0 0 0 1px var(--teal), 0 0 14px 3px rgba(255, 79, 216, 0.75), 0 0 28px 6px rgba(0, 229, 255, 0.30);
+}
+[data-theme="club"] .menu-list {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.5), 0 0 24px rgba(0, 229, 255, 0.40), 0 10px 30px rgba(0, 0, 0, 0.65);
+}
+[data-theme="club"] button:not(.secondary):not(:disabled):not(.menu-list button) {
+  box-shadow: 0 0 12px 1px rgba(0, 229, 255, 0.60);
+}
+[data-theme="club"] .menu-bar .menu-wrap button:not([aria-expanded="true"]):not(.current) {
+  box-shadow: none;
+}
+[data-theme="club"] :focus-visible {
+  box-shadow: 0 0 0 3px var(--focus-halo), 0 0 0 5px rgba(255, 184, 0, 0.35), 0 0 16px 5px rgba(255, 184, 0, 0.70);
+}
+[data-theme="club"] .app-header :focus-visible {
+  box-shadow: 0 0 0 3px var(--header-bg), 0 0 0 5px rgba(255, 184, 0, 0.35), 0 0 16px 5px rgba(255, 184, 0, 0.70);
+}
+[data-theme="club"] svg.chart { overflow: visible; }
+[data-theme="club"] svg.chart rect[data-plot-mark="bar"] {
+  stroke: #C8FBFF;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 3px rgba(0, 229, 255, 1)) drop-shadow(0 0 8px rgba(0, 229, 255, 0.75));
+}
+[data-theme="club"] svg.chart line[data-plot-mark="mean"],
+[data-theme="club"] svg.chart polygon[data-plot-mark="mean-cap"] {
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px rgba(255, 79, 216, 0.95));
+}
+[data-theme="club"] svg.chart line[data-plot-mark="median"],
+[data-theme="club"] svg.chart circle[data-plot-mark="median-cap"] {
+  filter: drop-shadow(0 0 3px rgba(255, 184, 0, 0.85));
+}
+[data-theme="club"] svg.chart circle[data-plot-mark],
+[data-theme="club"] svg.chart path[data-plot-mark="curve"],
+[data-theme="club"] svg.chart rect[data-plot-mark="box"] {
+  filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.6));
+}
+[data-theme="club"] .chart-tooltip {
+  border-color: var(--navy);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.6);
+}
+[data-theme="club"] .brand h1 {
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-theme="club"] .card h2,
+[data-theme="club"] .modal h2 {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[data-theme="club"] .live {
+  box-shadow: 0 0 16px rgba(255, 79, 216, 0.25);
 }
 .brand { display: flex; align-items: center; gap: 0.6rem; min-width: 0; flex: 1 1 14rem; }
 .brand-mark {
@@ -556,7 +659,31 @@ body.embed, body.embed .layout-a, body.embed .card { max-width: 100%; overflow-x
   .chart line[data-plot-mark="mean"] { stroke: CanvasText; stroke-dasharray: none; }
   .chart line[data-plot-mark="median"] { stroke: CanvasText; stroke-dasharray: 6 4; }
   .chart-tooltip { background: Canvas; color: CanvasText; border-color: CanvasText; }
-  [data-theme="club"] .app-header,
+  [data-theme="club"] body { background-image: none; }
+  [data-theme="club"] .app-header { background: Canvas; box-shadow: none; }
+  [data-theme="club"] .app-header::after { display: none; }
   [data-theme="club"] .card,
-  [data-theme="club"] .menu-list { box-shadow: none; }
+  [data-theme="club"] .modal,
+  [data-theme="club"] .menu-list,
+  [data-theme="club"] .live,
+  [data-theme="club"] button,
+  [data-theme="club"] button:not(.secondary):not(:disabled):not(.menu-list button),
+  [data-theme="club"] .menu-bar button,
+  [data-theme="club"] .menu-bar button[aria-expanded="true"],
+  [data-theme="club"] .menu-bar button.current,
+  [data-theme="club"] .mobile-tabs button[aria-selected="true"],
+  [data-theme="club"] :focus-visible,
+  [data-theme="club"] .app-header :focus-visible,
+  [data-theme="club"] .chart-tooltip { box-shadow: none; }
+  [data-theme="club"] .brand h1,
+  [data-theme="club"] .card h2,
+  [data-theme="club"] .modal h2 { text-shadow: none; }
+  [data-theme="club"] svg.chart rect[data-plot-mark="bar"],
+  [data-theme="club"] svg.chart line[data-plot-mark="mean"],
+  [data-theme="club"] svg.chart polygon[data-plot-mark="mean-cap"],
+  [data-theme="club"] svg.chart line[data-plot-mark="median"],
+  [data-theme="club"] svg.chart circle[data-plot-mark="median-cap"],
+  [data-theme="club"] svg.chart circle[data-plot-mark],
+  [data-theme="club"] svg.chart path[data-plot-mark="curve"],
+  [data-theme="club"] svg.chart rect[data-plot-mark="box"] { filter: none; }
 }
