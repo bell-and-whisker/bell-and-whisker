@@ -4,13 +4,13 @@ import {
   computeColumn,
   filterRows,
   randomNormalColumn,
-  randomSampleRows,
   recodeColumn,
   sequenceColumn,
   sortRows,
   stackColumns,
   unstackColumns,
 } from "../stats/transform";
+import { drawSamples, freshSeed, type SampleStatistic } from "../stats/sampling";
 import { ModalDialog } from "./ModalDialog";
 import { Phrase } from "../i18n/Phrase";
 import { t } from "../i18n/runtime";
@@ -35,6 +35,13 @@ export function TransformPanel(props: {
   const [rules, setRules] = useState("M=Male; F=Female");
   const [stackCols, setStackCols] = useState(props.columns.slice(0, 2).join(", "));
   const [valueCol, setValueCol] = useState(props.columns[1] ?? props.columns[0] ?? "");
+  const [sampleCols, setSampleCols] = useState<string[]>(props.columns.slice());
+  const [samples, setSamples] = useState("1");
+  const [dynamicSeed, setDynamicSeed] = useState(false);
+  const [whereCol, setWhereCol] = useState("");
+  const [statistic, setStatistic] = useState<SampleStatistic>("mean");
+  const [statCol, setStatCol] = useState(props.columns[0] ?? "");
+  const [statName, setStatName] = useState("mean");
   const [error, setError] = useState<string | null>(null);
 
   function apply() {
@@ -47,8 +54,24 @@ export function TransformPanel(props: {
         const values = binColumn(props.rows.map((r) => r[col] ?? ""), Number(start), Number(width));
         props.onApply([...props.columns, name], props.rows.map((r, i) => [...r, values[i]]), `Binned ${column} into ${name}.`);
       } else if (tool === "sample") {
-        const next = randomSampleRows(props.rows, Number(count), Number(seed));
-        props.onApply(props.columns, next, `Drew a random sample of ${next.length} rows with seed ${seed}.`);
+        const usedSeed = dynamicSeed ? freshSeed() : Number(seed);
+        const whereIndex = whereCol ? props.columns.indexOf(whereCol) : -1;
+        const drawn = drawSamples({
+          columns: props.columns,
+          rows: props.rows,
+          sampleColumns: sampleCols.map((name) => props.columns.indexOf(name)).filter((i) => i >= 0),
+          size: Number(count),
+          samples: Number(samples),
+          seed: usedSeed,
+          where: whereIndex >= 0 ? { column: whereIndex, op, value } : null,
+          statistic,
+          statisticColumn: props.columns.indexOf(statCol),
+          statisticName: statName,
+        });
+        const message = Number(samples) === 1
+          ? `Added ${drawn.stored.join(", ")} from a random sample of ${count} rows. Seed ${drawn.seed}.`
+          : `Stored ${samples} sample statistics in ${drawn.stored[0]}. Seed ${drawn.seed}.`;
+        props.onApply(drawn.columns, drawn.rows, message);
       } else if (tool === "sequence") {
         const values = sequenceColumn(Number(start), Number(width), Number(count));
         const rows = props.rows.slice();
@@ -131,17 +154,99 @@ export function TransformPanel(props: {
           </div>
         </>
       )}
-      {(tool === "sample" || tool === "sequence" || tool === "random") && (
+      {(tool === "sequence" || tool === "random") && (
         <div className="field">
           <label htmlFor="xf-count">{t("Count")}</label>
           <input id="xf-count" value={count} onChange={(e) => setCount(e.target.value)} />
         </div>
       )}
-      {(tool === "sample" || tool === "random") && (
+      {tool === "random" && (
         <div className="field">
           <label htmlFor="xf-seed">{t("Seed")}</label>
           <input id="xf-seed" value={seed} onChange={(e) => setSeed(e.target.value)} />
         </div>
+      )}
+      {tool === "sample" && (
+        <>
+          <fieldset className="sample-cols">
+            <legend>{t("Columns to sample")}</legend>
+            {props.columns.map((c) => (
+              <label key={c} className="check">
+                <input
+                  type="checkbox"
+                  checked={sampleCols.includes(c)}
+                  onChange={(e) => setSampleCols((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
+                />
+                <span lang="en">{c}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className="field">
+            <label htmlFor="xf-count">{t("Sample size")}</label>
+            <input id="xf-count" value={count} onChange={(e) => setCount(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="xf-samples">{t("Number of samples")}</label>
+            <input id="xf-samples" value={samples} onChange={(e) => setSamples(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="xf-seed">{t("Seed")}</label>
+            <input id="xf-seed" value={seed} onChange={(e) => setSeed(e.target.value)} disabled={dynamicSeed} />
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={dynamicSeed} onChange={(e) => setDynamicSeed(e.target.checked)} />
+            <Phrase text="Use a new seed" />
+          </label>
+          <div className="field">
+            <label htmlFor="xf-where">{t("Where column")}</label>
+            <select id="xf-where" value={whereCol} onChange={(e) => setWhereCol(e.target.value)}>
+              <option value="">{t("No condition")}</option>
+              {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
+            </select>
+          </div>
+          {whereCol && (
+            <>
+              <div className="field">
+                <label htmlFor="xf-op">{t("Comparison")}</label>
+                <select id="xf-op" value={op} onChange={(e) => setOp(e.target.value)}>
+                  <option value="eq"><Phrase text="Equals" /></option>
+                  <option value="neq"><Phrase text="Does not equal" /></option>
+                  <option value="lt">{t("Less than")}</option>
+                  <option value="le"><Phrase text="Less than or equal" /></option>
+                  <option value="gt">{t("Greater than")}</option>
+                  <option value="ge"><Phrase text="Greater than or equal" /></option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="xf-value">{t("Value")}</label>
+                <input id="xf-value" value={value} onChange={(e) => setValue(e.target.value)} />
+              </div>
+            </>
+          )}
+          {Number(samples) > 1 && (
+            <>
+              <div className="field">
+                <label htmlFor="xf-stat">{t("Statistic")}</label>
+                <select id="xf-stat" value={statistic} onChange={(e) => setStatistic(e.target.value as SampleStatistic)}>
+                  <option value="mean">{t("Mean")}</option>
+                  <option value="median">{t("Median")}</option>
+                  <option value="sum">{t("Sum")}</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="xf-stat-col">{t("Statistic column")}</label>
+                <select id="xf-stat-col" value={statCol} onChange={(e) => setStatCol(e.target.value)}>
+                  {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="xf-stat-name">{t("Stored statistic column")}</label>
+                <input id="xf-stat-name" value={statName} onChange={(e) => setStatName(e.target.value)} />
+              </div>
+            </>
+          )}
+          <p className="meta-line"><Phrase text="The original rows stay. One sample writes Sample columns. Several samples store one statistic in each row." /></p>
+        </>
       )}
       {(tool === "sort" || tool === "filter") && (
         <div className="field">
@@ -192,7 +297,7 @@ export function TransformPanel(props: {
           <input id="xf-value" value={value} onChange={(e) => setValue(e.target.value)} />
         </div>
       )}
-      {error && <p className="alert" role="alert">{error}</p>}
+      {error && <p className="alert" role="alert">{t(error)}</p>}
       <div className="btnrow">
         <button type="button" onClick={apply}>{t("Apply")}</button>
         <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>

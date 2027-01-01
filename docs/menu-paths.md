@@ -18,6 +18,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Workspace > Comfortable rows
 - Workspace > Spanish mode
 - Workspace > Transform & Generate
+- Workspace > Transform & Generate > Draw random sample
 - Workspace > Sort
 - Workspace > Filter
 - Workspace > Survey Builder & Merger (legacy)
@@ -81,6 +82,11 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Column variable
 - Compute
 - Cancel
+- Sample size
+- Number of samples
+- Columns to sample
+- Where column
+- Use a new seed
 
 ## URL scheme
 
