@@ -49,6 +49,20 @@ test("keyboard walkthrough of every menu, dialog escape, and focus return", asyn
     await expect(button).toBeFocused();
   }
 
+  for (const name of MENUS) {
+    await page.getByRole("button", { name, exact: true }).click();
+    const item = page.getByRole("menu", { name }).getByRole("menuitem").first();
+    await item.click();
+    const dialog = page.getByRole("dialog");
+    if (await dialog.count()) {
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    } else {
+      await page.goto("/?dataset=weekday-sleep-hours");
+    }
+  }
+
   await page.getByRole("button", { name: "Describe", exact: true }).click();
   await page.getByRole("menuitem", { name: "Summary Measures" }).click();
   const dialog = page.getByRole("dialog", { name: "Summary Measures" });
@@ -204,6 +218,17 @@ test("reflow, zoom, and text spacing keep content and controls", async ({ page }
   await expect(page.getByRole("button", { name: "Describe", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Describe", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Summary Measures" })).toBeVisible();
+});
+
+test("portrait and landscape keep the workspace usable", async ({ page }) => {
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/?dataset=weekday-sleep-hours");
+    await expect(page.getByRole("heading", { level: 1, name: /Bell and Whisker/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Describe", exact: true })).toBeVisible();
+    await expect(page.getByRole("grid")).toBeVisible();
+    await expectNoPageOverflow(page);
+  }
 });
 
 test("contrast, presentation mode, forced colors, and reduced motion", async ({ page }) => {
