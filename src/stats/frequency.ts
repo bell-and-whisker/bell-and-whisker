@@ -42,6 +42,75 @@ export function frequencyTable(
   return { rows, n, missing };
 }
 
+function trimEdge(value: number): string {
+  return String(Number(value.toFixed(10)));
+}
+
+export function groupedFrequencyTable(
+  cells: Array<string | number | null | undefined>,
+  start: number,
+  width: number,
+): { rows: FrequencyRow[]; n: number; missing: number } {
+  if (!(width > 0) || !Number.isFinite(start)) throw new Error("Bin start and a positive bin width are required.");
+  const values: number[] = [];
+  let missing = 0;
+  for (const cell of cells) {
+    const raw = cell === null || cell === undefined ? "" : String(cell).trim();
+    if (raw === "") {
+      missing += 1;
+      continue;
+    }
+    const value = Number(raw);
+    if (!Number.isFinite(value)) {
+      missing += 1;
+      continue;
+    }
+    values.push(value);
+  }
+  if (values.length === 0) return { rows: [], n: 0, missing };
+  const bins: Array<{ start: number; end: number; count: number }> = [];
+  let edge = start;
+  const max = Math.max(...values);
+  while (edge <= max && bins.length < 500) {
+    bins.push({ start: edge, end: edge + width, count: 0 });
+    edge += width;
+  }
+  for (const value of values) {
+    if (value < start) {
+      missing += 1;
+      continue;
+    }
+    const index = Math.min(bins.length - 1, Math.floor((value - start) / width));
+    const bin = bins[index];
+    if (bin) bin.count += 1;
+  }
+  const n = bins.reduce((sum, bin) => sum + bin.count, 0);
+  let cumulative = 0;
+  const rows = bins.map((bin) => {
+    cumulative += bin.count;
+    return {
+      value: `[${trimEdge(bin.start)} to ${trimEdge(bin.end)})`,
+      frequency: bin.count,
+      relative: n === 0 ? 0 : bin.count / n,
+      cumulative,
+      cumulativeRelative: n === 0 ? 0 : cumulative / n,
+    };
+  });
+  return { rows, n, missing };
+}
+
+export function countsFromSummary(labels: string[], counts: string[], pareto = false): { labels: string[]; counts: number[] } {
+  const pairs: Array<{ label: string; count: number }> = [];
+  for (let i = 0; i < labels.length; i++) {
+    const label = (labels[i] ?? "").trim();
+    const count = Number(counts[i]);
+    if (!label || !Number.isFinite(count) || count < 0) continue;
+    pairs.push({ label, count });
+  }
+  if (pareto) pairs.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  return { labels: pairs.map((pair) => pair.label), counts: pairs.map((pair) => pair.count) };
+}
+
 export type OtherRule =
   | { kind: "none" }
   | { kind: "below"; threshold: number }

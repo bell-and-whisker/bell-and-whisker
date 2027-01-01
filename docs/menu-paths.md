@@ -5,6 +5,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 ## Workspace
 
 - Workspace > Open Course Dataset
+- Workspace > New Table
 - Workspace > Import CSV
 - Workspace > Import Canvas survey results
 - Workspace > Export CSV
@@ -77,6 +78,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Simulate > Dice Rolls
 - Simulate > Card Draws
 - Simulate > Outlier Demo
+- Simulate > Sampling Distribution
 - Simulate > Simulations Hub
 
 ## Dialog field names used in this sprint
@@ -108,6 +110,13 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Count columns
 - Expected
 - Claimed proportions
+- Open table
+- Bin numerical values
+- Start at
+- Width
+- Order by count descending
+- Distribution
+- Store sample means
 
 ## URL scheme
 
