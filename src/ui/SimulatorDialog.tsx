@@ -85,7 +85,8 @@ export function SimulatorDialog(props: {
         <input id="sim-seed" inputMode="numeric" value={seedText} onChange={(e) => setSeedText(e.target.value)} />
       </div>
       {error && <p className="alert" role="alert">{error}</p>}
-      <div className="btnrow">
+      <div className="btnrow dialog-actions">
+        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
         <button
           type="button"
           onClick={() => {
@@ -117,7 +118,6 @@ export function SimulatorDialog(props: {
         >
           {t("Run")}
         </button>
-        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
       </div>
     </ModalDialog>
   );
