@@ -258,6 +258,16 @@ const MORE: Record<string, string> = {
   Step: "Paso",
   "Bin width": "Ancho del intervalo",
   Count: "Conteo",
+  "Binomial counts": "Conteos binomiales",
+  "Discrete uniform": "Uniforme discreta",
+  "Random data": "Datos aleatorios",
+  "Count must be a whole number from 1 to 100000.": "El conteo debe ser un número entero de 1 a 100000.",
+  "Seed must be a number.": "La semilla debe ser un número.",
+  "Number of trials must be a whole number from 1 to 10000.": "El número de ensayos debe ser un número entero de 1 a 10000.",
+  "Success probability must be from 0 to 1.": "La probabilidad de éxito debe estar entre 0 y 1.",
+  "Minimum and maximum must be whole numbers.": "El mínimo y el máximo deben ser números enteros.",
+  "Maximum must be at least the minimum.": "El máximo debe ser al menos el mínimo.",
+  "The range from minimum to maximum is too large.": "El rango del mínimo al máximo es demasiado grande.",
   Seed: "Semilla",
   Order: "Orden",
   Comparison: "Comparación",
@@ -407,6 +417,7 @@ export function translate(text: string): string {
   const trimmed = text.replace(/\.+$/, "");
   if (trimmed !== text && ES[trimmed]) return ES[trimmed];
   const rules: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+    [/^Added (binomial|discrete uniform) column (.+) with seed (.+)\.$/, (m) => `Se agregó la columna ${m[1] === "binomial" ? "binomial" : "uniforme discreta"} ${m[2]} con semilla ${m[3]}.`],
     [/^Class (.+) to (.+): count (\d+), relative frequency (.+) \((.+)%\)\.$/, (m) => `Clase ${m[1]} a ${m[2]}: conteo ${m[3]}, frecuencia relativa ${m[4]} (${m[5]}%).`],
     [/^Five-number summary: minimum (.+), Q1 (.+), median (.+), Q3 (.+), maximum (.+)\. Outliers: (.+)\.$/, (m) => `Resumen de cinco números: mínimo ${m[1]}, Q1 ${m[2]}, mediana ${m[3]}, Q3 ${m[4]}, máximo ${m[5]}. Valores atípicos: ${m[6]}.`],
     [/^Outlier (.+)\. Five-number summary: minimum (.+), Q1 (.+), median (.+), Q3 (.+), maximum (.+)\.$/, (m) => `Valor atípico ${m[1]}. Resumen de cinco números: mínimo ${m[2]}, Q1 ${m[3]}, mediana ${m[4]}, Q3 ${m[5]}, máximo ${m[6]}.`],
