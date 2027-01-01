@@ -57,7 +57,7 @@ export function SurveyPanel(props: {
 
 function Builder({ onAnnounce }: { onAnnounce: (m: string) => void }) {
   const [surveyId, setSurveyId] = useState("sp27-60702-v1");
-  const [title, setTitle] = useState("STAT C1000 Spring 2027 V2 Class Survey");
+  const [title, setTitle] = useState("Introduction to Statistics Spring 2027 V2 Class Survey");
   const [questions, setQuestions] = useState<SurveyQuestion[]>([
     BLANK,
     { id: "commute", label: "Primary commute mode", type: "choice", options: ["Drive", "Bus", "Walk/Bike", "Remote"], required: true },

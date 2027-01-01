@@ -13,7 +13,7 @@ test("survey builder, hosted form, and merger pass axe", async ({ page }) => {
   await expectNoAxeViolations(page, "take survey empty");
 
   await page.goto("/?survey=sp27-60702");
-  await expect(page.getByRole("heading", { level: 3, name: /STAT C1000 Spring 2027/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: /Introduction to Statistics Spring 2027/ })).toBeVisible();
   await page.getByLabel(/Typical hours of sleep/).fill("7");
   await page.getByLabel(/Primary commute mode/).selectOption("Bus");
   await expectNoAxeViolations(page, "hosted survey form");
@@ -26,7 +26,7 @@ test("survey builder, hosted form, and merger pass axe", async ({ page }) => {
 test("survey screens reflow at 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/?survey=sp27-60702");
-  await expect(page.getByRole("heading", { level: 3, name: /STAT C1000 Spring 2027/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: /Introduction to Statistics Spring 2027/ })).toBeVisible();
   await expectNoPageOverflow(page);
   await expectNoAxeViolations(page, "survey 320");
 });

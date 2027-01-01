@@ -11,6 +11,7 @@ import {
   unstackColumns,
 } from "../stats/transform";
 import { drawSamples, freshSeed, type SampleStatistic } from "../stats/sampling";
+import { binomialColumn, discreteUniformColumn } from "../stats/simulate-counts";
 import { ModalDialog } from "./ModalDialog";
 import { Phrase } from "../i18n/Phrase";
 import { t } from "../i18n/runtime";
@@ -42,6 +43,8 @@ export function TransformPanel(props: {
   const [statistic, setStatistic] = useState<SampleStatistic>("mean");
   const [statCol, setStatCol] = useState(props.columns[0] ?? "");
   const [statName, setStatName] = useState("mean");
+  const [trials, setTrials] = useState("20");
+  const [prob, setProb] = useState("0.5");
   const [error, setError] = useState<string | null>(null);
 
   function apply() {
@@ -82,6 +85,14 @@ export function TransformPanel(props: {
         const rows = props.rows.slice();
         while (rows.length < values.length) rows.push(props.columns.map(() => ""));
         props.onApply([...props.columns, name], rows.map((r, i) => [...r, values[i] ?? ""]), `Added random normal column ${name} with seed ${seed}.`);
+      } else if (tool === "binomial" || tool === "uniform") {
+        const values = tool === "binomial"
+          ? binomialColumn(Number(count), Number(trials), Number(prob), Number(seed))
+          : discreteUniformColumn(Number(count), Number(start), Number(width), Number(seed));
+        const rows = props.rows.slice();
+        while (rows.length < values.length) rows.push(props.columns.map(() => ""));
+        const label = tool === "binomial" ? "binomial" : "discrete uniform";
+        props.onApply([...props.columns, name], rows.map((r, i) => [...r, values[i] ?? ""]), `Added ${label} column ${name} with seed ${seed}.`);
       } else if (tool === "sort") {
         props.onApply(props.columns, sortRows(props.rows, col, op !== "desc"), `Sorted by ${column}.`);
       } else if (tool === "filter") {
@@ -114,6 +125,8 @@ export function TransformPanel(props: {
           <option value="sample"><Phrase text="Draw random sample" /></option>
           <option value="sequence"><Phrase text="Sequence" /></option>
           <option value="random"><Phrase text="Random data" /></option>
+          <option value="binomial"><Phrase text="Binomial counts" /></option>
+          <option value="uniform"><Phrase text="Discrete uniform" /></option>
           <option value="sort">{t("Sort")}</option>
           <option value="filter">{t("Filter")}</option>
           <option value="recode"><Phrase text="Recode column" /></option>
@@ -136,31 +149,43 @@ export function TransformPanel(props: {
           </select>
         </div>
       )}
-      {(tool === "compute" || tool === "bin" || tool === "sequence" || tool === "random" || tool === "recode") && (
+      {(tool === "compute" || tool === "bin" || tool === "sequence" || tool === "random" || tool === "binomial" || tool === "uniform" || tool === "recode") && (
         <div className="field">
           <label htmlFor="xf-name">{t("New column name")}</label>
           <input id="xf-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
       )}
-      {(tool === "bin" || tool === "sequence" || tool === "random") && (
+      {(tool === "bin" || tool === "sequence" || tool === "random" || tool === "uniform") && (
         <>
           <div className="field">
-            <label htmlFor="xf-start">{t(tool === "random" ? "Mean" : "Start")}</label>
+            <label htmlFor="xf-start">{t(tool === "random" ? "Mean" : tool === "uniform" ? "Minimum" : "Start")}</label>
             <input id="xf-start" value={start} onChange={(e) => setStart(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor="xf-width">{t(tool === "bin" ? "Bin width" : tool === "random" ? "Standard deviation" : "Step")}</label>
+            <label htmlFor="xf-width">{t(tool === "bin" ? "Bin width" : tool === "random" ? "Standard deviation" : tool === "uniform" ? "Maximum" : "Step")}</label>
             <input id="xf-width" value={width} onChange={(e) => setWidth(e.target.value)} />
           </div>
         </>
       )}
-      {(tool === "sequence" || tool === "random") && (
+      {tool === "binomial" && (
+        <>
+          <div className="field">
+            <label htmlFor="xf-trials">{t("Number of trials")}</label>
+            <input id="xf-trials" value={trials} onChange={(e) => setTrials(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="xf-prob">{t("Success probability")}</label>
+            <input id="xf-prob" value={prob} onChange={(e) => setProb(e.target.value)} />
+          </div>
+        </>
+      )}
+      {(tool === "sequence" || tool === "random" || tool === "binomial" || tool === "uniform") && (
         <div className="field">
           <label htmlFor="xf-count">{t("Count")}</label>
           <input id="xf-count" value={count} onChange={(e) => setCount(e.target.value)} />
         </div>
       )}
-      {tool === "random" && (
+      {(tool === "random" || tool === "binomial" || tool === "uniform") && (
         <div className="field">
           <label htmlFor="xf-seed">{t("Seed")}</label>
           <input id="xf-seed" value={seed} onChange={(e) => setSeed(e.target.value)} />

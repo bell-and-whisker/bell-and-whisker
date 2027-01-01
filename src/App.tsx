@@ -1118,7 +1118,7 @@ export function App() {
           <img className="brand-mark" src={assetUrl("icon.svg")} alt="" aria-hidden="true" width={36} height={36} />
           <div>
             <h1><span lang="en">Bell and Whisker</span></h1>
-            <p className="eyebrow">{tx("Introduction to Statistics · STAT C1000")}</p>
+            <p className="eyebrow">{tx("Introduction to Statistics")}</p>
           </div>
         </div>
         <div className="header-actions">

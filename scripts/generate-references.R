@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Generate JSON reference fixtures from R for Bell and Whisker.
-# Locator quartiles match the STAT C1000 textbook method, not R type 7.
+# Locator quartiles match the Introduction to Statistics textbook method, not R type 7.
 
 args <- commandArgs(trailingOnly = FALSE)
 file_arg <- grep("^--file=", args, value = TRUE)

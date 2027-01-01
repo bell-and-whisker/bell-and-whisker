@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Canvas QTI 1.2 zip for the STAT C1000 class survey.
+"""Build a Canvas QTI 1.2 zip for the Introduction to Statistics class survey.
 
 Numeric items are fill-in-the-blank questions with a units hint, because
 New Quizzes surveys launched without a numeric type. The package asks for a
@@ -112,7 +112,7 @@ def assessment_meta(spec: dict) -> str:
       xmlns="http://canvas.instructure.com/xsd/cccv1p0"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <title>{escape(spec["title"])}</title>
-  <description>Class survey for STAT C1000. Completion credit only. Not scored by answer.</description>
+  <description>Class survey for Introduction to Statistics. Completion credit only. Not scored by answer.</description>
   <quiz_type>graded_survey</quiz_type>
   <points_possible>{spec.get("points", 2)}</points_possible>
   <anonymous_submissions>false</anonymous_submissions>
