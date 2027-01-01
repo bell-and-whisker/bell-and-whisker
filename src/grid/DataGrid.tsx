@@ -6,21 +6,16 @@ import { dataLang } from "../i18n/Phrase";
 
 const OVERSCAN = 8;
 
-function defaultDensity(): "comfortable" | "compact" {
-  if (typeof window === "undefined") return "comfortable";
-  const touch = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
-  return touch ? "comfortable" : "compact";
-}
-
 export interface DataGridProps {
   columns: string[];
   rows: string[][];
   caption: string;
+  density: "comfortable" | "compact";
   onChange: (columns: string[], rows: string[][]) => void;
   onAnnounce: (message: string) => void;
 }
 
-export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataGridProps) {
+export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce }: DataGridProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewH, setViewH] = useState(360);
@@ -34,7 +29,6 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
   const [draft, setDraft] = useState("");
   const [renameCol, setRenameCol] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
-  const [density, setDensity] = useState<"comfortable" | "compact">(defaultDensity);
   const rowH = density === "comfortable" ? 44 : 32;
 
   const rowCount = Math.max(rows.length, 1);
@@ -246,18 +240,6 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
           }}
         >
           {t("Rename column")}
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          aria-pressed={density === "comfortable"}
-          onClick={() => {
-            const next = density === "comfortable" ? "compact" : "comfortable";
-            setDensity(next);
-            onAnnounce(next === "comfortable" ? "Grid density: comfortable, 44 pixel rows." : "Grid density: compact.");
-          }}
-        >
-          {t(density === "comfortable" ? "Use compact rows" : "Use comfortable rows")}
         </button>
       </div>
       {renameCol !== null && (
