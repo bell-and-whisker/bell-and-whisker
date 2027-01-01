@@ -42,6 +42,34 @@ export function StatPhrase({ text }: { text: string }) {
   );
 }
 
+const MATH_MARKS: Record<string, { base: string; sub?: string; hat?: boolean; bar?: boolean; spoken: string }> = {
+  p0: { base: "p", sub: "0", spoken: "p naught" },
+  "p₀": { base: "p", sub: "0", spoken: "p naught" },
+  mu0: { base: "μ", sub: "0", spoken: "mu naught" },
+  "μ0": { base: "μ", sub: "0", spoken: "mu naught" },
+  "μ₀": { base: "μ", sub: "0", spoken: "mu naught" },
+  "p-hat": { base: "p", hat: true, spoken: "p-hat" },
+  "p̂": { base: "p", hat: true, spoken: "p-hat" },
+  "x-bar": { base: "x", bar: true, spoken: "x-bar" },
+  "x̄": { base: "x", bar: true, spoken: "x-bar" },
+};
+
+export function MathMark({ mark }: { mark: keyof typeof MATH_MARKS | string }) {
+  const spec = MATH_MARKS[mark];
+  if (!spec) return <>{mark}</>;
+  return (
+    <span className="stat-math">
+      <span aria-hidden="true">
+        <i>{spec.base}</i>
+        {spec.hat ? <span className="math-hat">^</span> : null}
+        {spec.bar ? <span className="math-bar">¯</span> : null}
+        {spec.sub ? <sub>{spec.sub}</sub> : null}
+      </span>
+      <span className="vh">{spec.spoken}</span>
+    </span>
+  );
+}
+
 export function headerLabel(column: string): string | undefined {
   const spoken = spokenMath(column);
   return spoken === column ? undefined : spoken;

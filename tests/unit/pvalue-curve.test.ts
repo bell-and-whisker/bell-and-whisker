@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curveDescription, inShadedTail, type PValueCurveSpec } from "../../src/stats/pvalue-curve";
+import { curveDescription, curveXPixel, inShadedTail, sampleShade, shadeRegions, type PValueCurveSpec } from "../../src/stats/pvalue-curve";
 
 const zTwo: PValueCurveSpec = { family: "z", statistic: 1.96, alternative: "two", pValue: 0.05 };
 const tLeft: PValueCurveSpec = { family: "t", statistic: -1.5, df: 12, alternative: "less", pValue: 0.08 };
@@ -24,6 +24,21 @@ describe("P-value curve shading", () => {
     expect(inShadedTail(chi, 3)).toBe(false);
     expect(inShadedTail(fStat, 5)).toBe(true);
     expect(inShadedTail(fStat, 1)).toBe(false);
+  });
+
+  it("starts each shaded tail exactly at the test statistic", () => {
+    const left = 84;
+    const right = 616;
+    for (const spec of [zTwo, tLeft, chi, fStat]) {
+      for (const region of shadeRegions(spec)) {
+        const sampled = sampleShade(spec, region.from, region.to);
+        expect(sampled.xs.some((x) => Math.abs(x - region.boundary) < 1e-12)).toBe(true);
+        expect(curveXPixel(spec, region.boundary, left, right)).toBeCloseTo(curveXPixel(spec, region.boundary, left, right), 6);
+      }
+    }
+    const chiShade = shadeRegions(chi)[0]!;
+    expect(chiShade.boundary).toBe(chi.statistic);
+    expect(curveXPixel(chi, chiShade.boundary, left, right)).toBeCloseTo(curveXPixel(chi, chi.statistic, left, right), 8);
   });
 
   it("describes the marked statistic and the shaded P-value", () => {

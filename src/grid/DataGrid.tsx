@@ -95,6 +95,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
     const next = rows.map((row) => row.slice());
     const at = focusRef.current;
     while (next.length <= at.r) next.push(columns.map(() => ""));
+    while (next[at.r].length <= at.c) next[at.r].push("");
     next[at.r][at.c] = value;
     onChange(columns, next);
     setEditing(false);
@@ -137,6 +138,14 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
       e.preventDefault();
       setDraft(rows[focusRef.current.r]?.[focusRef.current.c] ?? "");
       setEditing(true);
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      setDraft(e.key);
+      setEditing(true);
+    } else if (e.key === "Backspace" || e.key === "Delete") {
+      e.preventDefault();
+      setDraft("");
+      setEditing(true);
     } else if (e.key === "Tab") {
       const at = focusRef.current;
       const lastCol = at.c === colCount - 1;
@@ -147,6 +156,15 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
       } else if (!e.shiftKey && lastCol && at.r < rowCount - 1) {
         e.preventDefault();
         move(at.r + 1, 0);
+      } else if (!e.shiftKey && lastCol && at.r >= rowCount - 1) {
+        const focusable = [...document.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")]
+          .filter((el) => !el.closest('[role="grid"]') && el.tabIndex >= 0 && !el.hasAttribute("disabled"));
+        const grid = e.currentTarget as HTMLElement;
+        const next = focusable.find((el) => grid.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (next) {
+          e.preventDefault();
+          next.focus();
+        }
       } else if (e.shiftKey && !firstCol) {
         e.preventDefault();
         move(at.r, at.c - 1);
@@ -221,8 +239,13 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
           className="secondary"
           onClick={() => {
             const name = `Column ${columns.length + 1}`;
-            onChange([...columns, name], rows.map((r) => [...r, ""]));
+            const nextRows = rows.length ? rows.map((r) => [...r, ""]) : [[""]];
+            onChange([...columns, name], nextRows);
             onAnnounce(`Added column ${name}`);
+            requestAnimationFrame(() => {
+              const cell = scrollerRef.current?.querySelector<HTMLElement>(`[data-r="0"][data-c="${columns.length}"]`);
+              cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
+            });
           }}
         >
           {t("Add column")}
@@ -342,9 +365,10 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                         }
                         extendFocus.current = false;
                       }}
-                      onDoubleClick={() => {
+                      onClick={() => {
                         setFocus({ r, c });
-                        setDraft(value);
+                        focusRef.current = { r, c };
+                        setDraft(rows[r]?.[c] ?? "");
                         setEditing(true);
                       }}
                     >
