@@ -17,11 +17,14 @@ test("outlier demo moves one point and updates live readouts", async ({ page }) 
 
   await page.getByLabel("Scatterplot").check();
   await expect(page.getByRole("img", { name: /Scatterplot/ })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Move the point horizontally" })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Move the point vertically" })).toBeVisible();
+  await expect(page.getByText(/\(x, y\) = \(12\.0,/)).toBeVisible();
   const equation = page.locator("p").filter({ hasText: /R² =/ });
   const beforeEquation = await equation.innerText();
   await page.getByLabel("Point y value, typed").fill("34");
   await expect(equation).not.toHaveText(beforeEquation);
-  await page.getByLabel("Also move the point horizontally").check();
-  await expect(page.getByRole("slider", { name: "Move the point horizontally" })).toBeVisible();
+  await page.getByLabel("Point x value, typed").fill("2");
+  await expect(page.getByText(/\(x, y\) = \(2\.0, 34\.0\)/)).toBeVisible();
   await expectNoAxeViolations(page, "outlier demo");
 });
