@@ -12,7 +12,9 @@ test("recode, residual plot, frequency percents, and graph export pass axe", asy
   await page.getByLabel("New column name").fill("Sleep group");
   await page.getByLabel("Recode rules").fill("5=short; 8=typical");
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByRole("columnheader", { name: "Sleep group" })).toBeVisible();
+  // Column titles sit outside the grid so a screen reader announces data row 1 as row 1.
+  await expect(page.locator(".header-row .colhead", { hasText: /^Sleep group$/ })).toBeVisible();
+  await expect(page.getByRole("gridcell", { name: "Sleep group, short", exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Describe", exact: true }).click();
   await page.getByRole("menuitem", { name: "Frequency Table" }).click();
