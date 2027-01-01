@@ -238,6 +238,8 @@ thead th { background: var(--navy); color: #fff; }
   font-size: 0.85rem;
   pointer-events: auto;
 }
+.math-hat, .math-bar { font-style: normal; }
+sub { font-size: 0.75em; }
 .chart-card { margin: 0.5rem 0; }
 .alt-box { margin-top: 0.5rem; }
 .grid-scroll {
@@ -276,6 +278,7 @@ thead th { background: var(--navy); color: #fff; }
 .grid-cell.selected { background: #FFF8EE; box-shadow: inset 0 0 0 2px var(--navy); }
 .grid-cell input { min-height: 28px; height: 28px; padding: 0 0.2rem; }
 .grid-scroll[data-density="comfortable"] .grid-cell input { min-height: 44px; height: 44px; }
+.drop-hint { color: var(--slate); margin: 0.35rem 0; }
 .grid-toolbar, .rename-form, .bin-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: end; margin: 0.4rem 0; }
 .bin-controls .field { margin: 0; min-width: 8rem; flex: 1 1 8rem; }
 .modal-backdrop {

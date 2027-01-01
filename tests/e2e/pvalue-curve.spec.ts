@@ -12,6 +12,12 @@ test("hypothesis tests show a shaded P-value curve that can be turned off", asyn
   await expect(page.locator("svg.chart desc")).toContainText("P-value");
   await expect(page.locator("svg.chart desc")).toContainText("shaded");
   await expect(page.locator("svg.chart")).toContainText("P =");
+  const shadeGap = await page.locator("svg.chart").evaluate((svg) => {
+    const stat = Number(svg.querySelector("[data-statistic-x]")?.getAttribute("data-statistic-x"));
+    const bounds = [...svg.querySelectorAll("[data-shade-boundary]")].map((node) => Number(node.getAttribute("data-shade-boundary")));
+    return Math.min(...bounds.map((bound) => Math.abs(bound - stat)));
+  });
+  expect(shadeGap).toBeLessThan(0.6);
   await expectNoAxeViolations(page, "one mean P-value curve");
 
   await page.getByLabel("Show P-value curve").uncheck();

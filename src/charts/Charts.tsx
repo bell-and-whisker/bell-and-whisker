@@ -208,11 +208,16 @@ export function ChartFrame(props: {
         </div>
       )}
       <div className="sr-only" aria-live="polite">{tip?.text ?? ""}</div>
-      <div className="alt-box">
-        <label htmlFor={`${uid}-alt`}>{t("Suggested alt text")}</label>
-        <textarea id={`${uid}-alt`} value={alt} onChange={(e) => setAlt(e.target.value)} rows={3} />
-      </div>
       <div className="btnrow">
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            void navigator.clipboard.writeText(alt);
+          }}
+        >
+          {t("Copy alt text")}
+        </button>
         <button type="button" className="secondary" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)}>
           {showTable ? t("Hide data table") : t("View data table")}
         </button>

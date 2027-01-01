@@ -45,7 +45,7 @@ import { assessConditions, sampleStatisticForNullCheck, type ConditionItem } fro
 import { hypothesizedMatchesSample, nullMatchWarning } from "../stats/null-match";
 import { ModalDialog } from "./ModalDialog";
 import { DisplayDigits } from "./DisplayDigits";
-import { headerLabel, StatPhrase } from "./stat-text";
+import { headerLabel, MathMark, StatPhrase } from "./stat-text";
 
 export type InferenceProc =
   | "one-prop"
@@ -574,7 +574,7 @@ export function InferenceDialog(props: {
       )}
       {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && (
         <div className="field">
-          <label htmlFor="inf-null">{t(props.proc === "one-prop" ? "Null proportion p0" : "Null value")}</label>
+          <label htmlFor="inf-null">{props.proc === "one-prop" ? <>{t("Null proportion")} <MathMark mark="p0" /></> : t("Null value")}</label>
           <input id="inf-null" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
         </div>
       )}
@@ -728,13 +728,19 @@ function ResultTable(props: { caption: string; columns: string[]; rows: Array<Ar
     <div className="tablewrap" tabIndex={0} role="region" aria-label={props.caption}>
       <table className="stat-math">
         <caption>{props.caption}</caption>
-        <thead><tr>{props.columns.map((c) => <th key={c} scope="col" aria-label={headerLabel(c)} className="stat-math">{c}</th>)}</tr></thead>
+        <thead><tr>{props.columns.map((c) => <th key={c} scope="col" aria-label={headerLabel(c)} className="stat-math">{c === "p̂" || c === "x̄" || c.includes("p0") ? <MathHeader text={c} /> : c}</th>)}</tr></thead>
         <tbody>
           {props.rows.map((r, i) => <tr key={i}>{r.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}
         </tbody>
       </table>
     </div>
   );
+}
+
+function MathHeader({ text }: { text: string }) {
+  if (text === "p̂" || text === "x̄") return <MathMark mark={text} />;
+  const parts = text.split(/(p0)/);
+  return <>{parts.map((part, i) => part === "p0" ? <MathMark key={i} mark="p0" /> : part)}</>;
 }
 
 function formatDisplay(value: number, digits: number): string {
