@@ -333,6 +333,19 @@ body.present.grid-collapsed .pane-results { display: block; }
 @media (forced-colors: active) {
   :focus-visible, .grid-cell.focused, button, .chart { outline: 3px solid Highlight; outline-offset: 2px; }
   .grid-cell.selected, .grid-cell.focused { outline: 3px solid Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .chart rect, .chart circle, .chart line, .chart path, .chart polyline { stroke: CanvasText; fill: CanvasText; }
-  button, select, input, textarea { border-color: CanvasText; }
+  button, .menu-bar button, select, input, textarea {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    forced-color-adjust: none;
+  }
+  button.secondary, .menu-bar button { background: ButtonFace; color: ButtonText; }
+  .chart text { fill: CanvasText; forced-color-adjust: none; }
+  .chart rect, .chart circle, .chart line, .chart path, .chart polyline {
+    stroke: CanvasText;
+    forced-color-adjust: none;
+  }
+  .chart rect[data-plot-mark], .chart circle[data-plot-mark] { fill: Canvas; stroke: CanvasText; stroke-width: 2px; }
+  .chart path[data-plot-mark], .chart path { fill: Canvas; stroke: CanvasText; }
+  .chart line { fill: none; }
 }

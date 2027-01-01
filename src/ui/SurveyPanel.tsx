@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PRIVACY_NOTICE,
   mergeResponses,
@@ -265,32 +265,45 @@ function Merger({ onAnnounce }: { onAnnounce: (m: string) => void }) {
   const [def, setDef] = useState<SurveyDefinition | null>(null);
   const [result, setResult] = useState<MergeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const pendingZip = useRef<File | null>(null);
+  const defRef = useRef<SurveyDefinition | null>(null);
 
-  async function onDef(file: File) {
-    try {
-      setDef(validateDefinition(JSON.parse(await file.text())));
-      setError(null);
-      setResult(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "The survey definition could not be opened.");
-    }
-  }
-
-  async function onZip(file: File) {
-    if (!def) {
-      setError("Open the survey definition before the submissions ZIP.");
-      return;
-    }
+  async function mergeZip(definition: SurveyDefinition, file: File) {
     try {
       const entries = await readZip(await file.arrayBuffer());
       const files = zipTextFiles(entries);
-      const merged = await mergeResponses(def, files);
+      const merged = await mergeResponses(definition, files);
       setResult(merged);
       setError(null);
       onAnnounce(`Merged ${merged.accepted} responses. ${merged.rejected.length} file(s) were rejected.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The ZIP could not be read.");
     }
+  }
+
+  async function onDef(file: File) {
+    try {
+      const parsed = validateDefinition(JSON.parse(await file.text()));
+      defRef.current = parsed;
+      setDef(parsed);
+      setError(null);
+      setResult(null);
+      const waiting = pendingZip.current;
+      pendingZip.current = null;
+      if (waiting) await mergeZip(parsed, waiting);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The survey definition could not be opened.");
+    }
+  }
+
+  async function onZip(file: File) {
+    const definition = defRef.current;
+    if (!definition) {
+      pendingZip.current = file;
+      setError("Open the survey definition before the submissions ZIP.");
+      return;
+    }
+    await mergeZip(definition, file);
   }
 
   return (
