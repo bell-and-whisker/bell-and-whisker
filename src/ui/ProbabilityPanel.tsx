@@ -14,11 +14,12 @@ import {
   inverseNormal,
   inverseT,
   normalArea,
+  discreteMoments,
   parseDiscretePairs,
   tArea,
   type AreaKind,
 } from "../stats/probability-calc";
-import { formatFixed } from "../stats/format";
+import { formatDisplay, formatFixed } from "../stats/format";
 import { DisplayDigits } from "./DisplayDigits";
 import { t } from "../i18n/runtime";
 import { spokenProbability } from "./a11y-text";
@@ -49,6 +50,15 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
   const [tab, setTab] = useState<"tail" | "between">("tail");
   const [driver, setDriver] = useState<"x" | "prob">("x");
   const [custom, setCustom] = useState("0, 0.2; 1, 0.5; 2, 0.3");
+  const customMoments = useMemo(() => {
+    if (proc !== "custom") return null;
+    try {
+      const pairs = parseDiscretePairs(custom);
+      return discreteMoments(pairs.values, pairs.probs);
+    } catch {
+      return null;
+    }
+  }, [proc, custom]);
   const [computed, setComputed] = useState<{ text: string; probability: number } | null>(null);
   const [spoken, setSpoken] = useState("Enter the values, then choose Compute.");
 
@@ -222,6 +232,9 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
         <div className="field">
           <label htmlFor="p-custom">{t("Values and probabilities, as value, probability pairs separated by semicolons")}</label>
           <input id="p-custom" value={custom} onChange={(e) => setCustom(e.target.value)} />
+          {customMoments && (
+            <p className="meta-line">{t("Mean")} = {formatDisplay(customMoments.mean, digits)}. {t("Standard deviation")} = {formatDisplay(customMoments.sd, digits)}.</p>
+          )}
         </div>
       )}
       <div className="btnrow" role="tablist" aria-label={t("Probability view")}>

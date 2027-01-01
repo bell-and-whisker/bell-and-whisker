@@ -15,6 +15,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Summary Measures shows variance, range, sum, mode, and coefficient of variation, and can summarize several columns in one run. Menu labels did not change.
 - Procedures can use a Where condition without changing the table. Filter can be undone. Menu labels did not change.
 - Tab from the last grid cell leaves the grid even when the next cell focus was still pending. Menu labels did not change.
+- Custom Discrete Distribution shows the mean and standard deviation of the entered distribution. Menu labels did not change.
 
 Current labels:
 
