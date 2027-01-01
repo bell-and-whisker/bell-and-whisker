@@ -52,6 +52,7 @@ import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "
 import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace, storageAvailable } from "./workspace/persist";
+import { publicPageUrl } from "./public-url";
 import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
 import { decodeWhere, describeWhere, encodeWhere, rowsMatching } from "./stats/where";
 import { emptyWhere, WhereFields, whereFromDraft, type WhereDraft } from "./ui/WhereFields";
@@ -611,7 +612,7 @@ export function App() {
       return;
     }
     const token = encodeAnalysisLink(recipe, datasetSlug);
-    const url = `${window.location.origin}${window.location.pathname}${datasetSlug ? `?dataset=${encodeURIComponent(datasetSlug)}&` : "?"}recipe=${token}`;
+    const url = publicPageUrl(`${datasetSlug ? `?dataset=${encodeURIComponent(datasetSlug)}&` : "?"}recipe=${token}`, "");
     if (!datasetSlug) {
       announce("This data is only on this device. The link names the analysis, but it does not include the local table. Open the same data before using the link.");
     }
@@ -911,7 +912,7 @@ export function App() {
       }
       requestCanvasShare(() => {
         void encodeShareState(columns, rows).then((token) => {
-          const url = `${window.location.origin}${window.location.pathname}#state=${token}`;
+          const url = publicPageUrl("", `#state=${token}`);
           return navigator.clipboard.writeText(url).then(
             () => announce("Copied a shareable link. Do not include personal information."),
             () => announce(url),
