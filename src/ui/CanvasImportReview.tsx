@@ -9,6 +9,8 @@ import {
 } from "../survey/canvas-analysis";
 import { mergeSmallCategories, suppressSmallCategories } from "../survey/k-anonymity";
 import { ModalDialog } from "./ModalDialog";
+import { Phrase } from "../i18n/Phrase";
+import { t } from "../i18n/runtime";
 
 export function CanvasImportReview(props: {
   initial: CanvasImportResult;
@@ -77,31 +79,31 @@ export function CanvasImportReview(props: {
 
   return (
     <ModalDialog labelledBy="canvas-import-h" returnFocus={props.returnFocus} onClose={props.onCancel}>
-      <h2 id="canvas-import-h">Import Canvas survey results</h2>
-      <p>{summary}</p>
+      <h2 id="canvas-import-h">{t("Import Canvas survey results")}</h2>
+      <p><Phrase text={summary} /></p>
       {props.initial.identityWarnings.length > 0 && (
         <div className="alert" role="alert">
-          <strong>Identity check:</strong> a remaining answer may still identify a student. Review it before opening.
-          <ul>{props.initial.identityWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+          <strong><Phrase text="Identity check:" /></strong> <Phrase text="a remaining answer may still identify a student. Review it before opening." />
+          <ul>{props.initial.identityWarnings.map((warning) => <li key={warning} lang="en">{warning}</li>)}</ul>
         </div>
       )}
-      <p className="note">Names, Canvas IDs, sections, attempts, timestamps, and scores are not included. Rename a column or change its type before opening.</p>
-      <div className="tablewrap" tabIndex={0} role="region" aria-label="Canvas survey columns">
+      <p className="note"><Phrase text="Names, Canvas IDs, sections, attempts, timestamps, and scores are not included. Rename a column or change its type before opening." /></p>
+      <div className="tablewrap" tabIndex={0} role="region" aria-label={t("Canvas survey columns")}>
         <table>
-          <caption>Columns to open</caption>
+          <caption><Phrase text="Columns to open" /></caption>
           <thead>
             <tr>
-              <th scope="col">Question</th>
-              <th scope="col">Column name</th>
-              <th scope="col">Type</th>
+              <th scope="col"><Phrase text="Question" /></th>
+              <th scope="col"><Phrase text="Column name" /></th>
+              <th scope="col"><Phrase text="Type" /></th>
             </tr>
           </thead>
           <tbody>
             {columns.map((column, index) => (
               <tr key={`${column.sourceHeader}-${index}`}>
-                <td>{column.sourceHeader}</td>
+                <td lang="en">{column.sourceHeader}</td>
                 <td>
-                  <label className="vh" htmlFor={`canvas-col-${index}`}>Column name for {column.sourceHeader}</label>
+                  <label className="vh" htmlFor={`canvas-col-${index}`}><Phrase text={`Column name for ${column.sourceHeader}`} /></label>
                   <input
                     id={`canvas-col-${index}`}
                     value={column.name}
@@ -109,15 +111,15 @@ export function CanvasImportReview(props: {
                   />
                 </td>
                 <td>
-                  <label className="vh" htmlFor={`canvas-type-${index}`}>Type for {column.sourceHeader}</label>
+                  <label className="vh" htmlFor={`canvas-type-${index}`}><Phrase text={`Type for ${column.sourceHeader}`} /></label>
                   <select
                     id={`canvas-type-${index}`}
                     value={column.type}
                     onChange={(event) => updateColumn(index, { type: event.target.value === "number" ? "number" : event.target.value === "text" ? "text" : "choice" })}
                   >
-                    <option value="number">Numeric</option>
-                    <option value="choice">Categorical</option>
-                    <option value="text">Text</option>
+                    <option value="number"><Phrase text="Numeric" /></option>
+                    <option value="choice"><Phrase text="Categorical" /></option>
+                    <option value="text"><Phrase text="Text" /></option>
                   </select>
                 </td>
               </tr>
@@ -132,41 +134,41 @@ export function CanvasImportReview(props: {
             checked={stricter}
             onChange={(event) => { setStricter(event.target.checked); setConfirmSave(false); }}
           />
-          {" "}Stricter check: also flag pairwise combinations
+          {" "}<Phrase text="Stricter check: also flag pairwise combinations" />
         </label>
       </p>
       {flags.length > 0 ? (
         <div className="alert" role="alert">
-          <strong>Privacy check:</strong> some {stricter ? "categories or combinations" : "categories"} have fewer than 5 responses. You can open the table now.
-          <ul>{flags.map((flag) => <li key={flag}>{flag}</li>)}</ul>
+          <strong><Phrase text="Privacy check:" /></strong> <Phrase text={`some ${stricter ? "categories or combinations" : "categories"} have fewer than 5 responses. You can open the table now.`} />
+          <ul>{flags.map((flag) => <li key={flag}><Phrase text={flag} /></li>)}</ul>
         </div>
       ) : (
-        <p className="note">{privacyClearMessage(stricter)}</p>
+        <p className="note"><Phrase text={privacyClearMessage(stricter)} /></p>
       )}
       {columns.some((column) => column.type === "text") && (
         <p>
           <label>
             <input type="checkbox" checked={dropEssays} onChange={(event) => setDropEssays(event.target.checked)} />
-            {" "}Drop essay columns
+            {" "}<Phrase text="Drop essay columns" />
           </label>
         </p>
       )}
       {confirmSave && flags.length > 0 && (
-        <p className="note">Saving shares this table. Merge small categories into Other, suppress them, or confirm that you want to save anyway.</p>
+        <p className="note"><Phrase text="Saving shares this table. Merge small categories into Other, suppress them, or confirm that you want to save anyway." /></p>
       )}
       <div className="btnrow">
-        <button type="button" className="secondary" onClick={() => applyPrivacy("merge")}>Merge small categories into Other</button>
-        <button type="button" className="secondary" onClick={() => applyPrivacy("suppress")}>Suppress small categories</button>
-        <button type="button" className="secondary" onClick={() => requestSave(false)}>Save cleaned CSV</button>
+        <button type="button" className="secondary" onClick={() => applyPrivacy("merge")}>{t("Merge small categories into Other")}</button>
+        <button type="button" className="secondary" onClick={() => applyPrivacy("suppress")}>{t("Suppress small categories")}</button>
+        <button type="button" className="secondary" onClick={() => requestSave(false)}>{t("Save cleaned CSV")}</button>
         {confirmSave && flags.length > 0 && (
-          <button type="button" className="secondary" onClick={() => requestSave(true)}>I understand, save anyway</button>
+          <button type="button" className="secondary" onClick={() => requestSave(true)}>{t("I understand, save anyway")}</button>
         )}
         {confirmIdentity && props.initial.identityWarnings.length > 0 && (
           <button
             type="button"
             onClick={() => props.onOpen(columns.map((column) => column.name), applied.rows, cleanedCsv(), stricter)}
           >
-            I understand, open anyway
+            <Phrase text="I understand, open anyway" />
           </button>
         )}
         <button
@@ -180,9 +182,9 @@ export function CanvasImportReview(props: {
             props.onOpen(columns.map((column) => column.name), applied.rows, cleanedCsv(), stricter);
           }}
         >
-          Open dataset
+          <Phrase text="Open dataset" />
         </button>
-        <button type="button" className="secondary" onClick={props.onCancel}>Cancel</button>
+        <button type="button" className="secondary" onClick={props.onCancel}>{t("Cancel")}</button>
       </div>
     </ModalDialog>
   );

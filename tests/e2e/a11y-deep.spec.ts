@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { assertChartA11y, expectNoAxeViolations, expectNoPageOverflow } from "./helpers";
+import { useLocale } from "./locale";
 
 const MENUS = ["Workspace", "Describe", "Relationships", "Inference", "Probability", "Simulate"] as const;
 
@@ -369,4 +370,18 @@ test("errors, labels, status messages, and pointer cancellation", async ({ page 
   await expect(page.getByRole("menu", { name: "Describe" })).toHaveCount(0);
   const hoverOnly = await page.evaluate(() => [...document.querySelectorAll("[title]")].filter((el) => !(el.textContent ?? "").trim() && !el.getAttribute("aria-label")).length);
   expect(hoverOnly).toBe(0);
+});
+
+test("Spanish mode keeps axe, 320 px reflow, and 200 percent zoom usable", async ({ page }) => {
+  await useLocale(page, "es");
+  await page.goto("/?dataset=weekday-sleep-hours");
+  await expect(page.getByRole("button", { name: "Describir", exact: true })).toBeVisible();
+  await expectNoAxeViolations(page, "Spanish workspace");
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expectNoPageOverflow(page);
+  await expectNoAxeViolations(page, "Spanish 320px");
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.goto("/?present=1&dataset=weekday-sleep-hours");
+  await expect(page.getByRole("button", { name: "Describir", exact: true })).toBeVisible();
+  await expectNoAxeViolations(page, "Spanish presentation");
 });

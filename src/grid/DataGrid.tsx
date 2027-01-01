@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tableSizeLabel } from "../ui/a11y-text";
 import { spokenCard } from "../stats/card-speech";
+import { t } from "../i18n/runtime";
+import { dataLang } from "../i18n/Phrase";
 
 const OVERSCAN = 8;
 
@@ -223,7 +225,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
             onAnnounce(`Added column ${name}`);
           }}
         >
-          Add column
+          {t("Add column")}
         </button>
         <button
           type="button"
@@ -233,7 +235,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
             onAnnounce(`Added row ${rows.length + 1}`);
           }}
         >
-          Add row
+          {t("Add row")}
         </button>
         <button
           type="button"
@@ -243,7 +245,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
             setRenameDraft(columns[focus.c] ?? "");
           }}
         >
-          Rename column
+          {t("Rename column")}
         </button>
         <button
           type="button"
@@ -255,7 +257,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
             onAnnounce(next === "comfortable" ? "Grid density: comfortable, 44 pixel rows." : "Grid density: compact.");
           }}
         >
-          {density === "comfortable" ? "Use compact rows" : "Use comfortable rows"}
+          {t(density === "comfortable" ? "Use compact rows" : "Use comfortable rows")}
         </button>
       </div>
       {renameCol !== null && (
@@ -285,9 +287,9 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       >
         <div className="grid-row header-row" aria-hidden="true">
-          <div className="grid-cell rowhead">Case</div>
+          <div className="grid-cell rowhead">{t("Case")}</div>
           {columns.map((col, c) => (
-            <div key={col + c} className="grid-cell colhead">
+            <div key={col + c} className="grid-cell colhead" lang={dataLang(col)}>
               {col}
             </div>
           ))}
@@ -312,12 +314,12 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                 className="grid-row"
                 style={{ transform: `translateY(${r * rowH}px)` }}
               >
-                <div role="rowheader" aria-colindex={1} aria-label={`case ${r + 1}`} className="grid-cell rowhead">{r + 1}</div>
+                <div role="rowheader" aria-colindex={1} aria-label={t(`case ${r + 1}`)} className="grid-cell rowhead">{r + 1}</div>
                 {columns.map((col, c) => {
                   const selected = focus.r === r && focus.c === c;
                   const value = rows[r]?.[c] ?? "";
                   const spokenCardName = spokenCard(value);
-                  const spokenValue = value === "" ? "blank" : spokenCardName ? `${value}, ${spokenCardName}` : value;
+                  const spokenValue = value === "" ? t("blank") : spokenCardName ? `${value}, ${spokenCardName}` : value;
                   return (
                     <div
                       key={c}
@@ -325,6 +327,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                       aria-colindex={c + 2}
                       aria-selected={inRange(r, c)}
                       aria-label={`${col}, ${spokenValue}`}
+                      lang={dataLang(col)}
                       data-r={r}
                       data-c={c}
                       tabIndex={selected ? 0 : -1}
@@ -347,7 +350,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                     >
                       {selected && editing ? (
                         <input
-                          aria-label={`Edit ${col}, row ${r + 1}`}
+                          aria-label={t(`Edit ${col}, row ${r + 1}`)}
                           value={draft}
                           autoFocus
                           onChange={(e) => setDraft(e.target.value)}
@@ -365,7 +368,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
         </div>
       </div>
       <p className="meta-line">
-        {tableSizeLabel(rows.length, columns.length)}. Arrow keys move. Enter edits. Tab moves across cells and then leaves the grid.
+        {t(tableSizeLabel(rows.length, columns.length))}. {t("Arrow keys move. Enter edits. Tab moves across cells and then leaves the grid.")}
       </p>
     </div>
   );

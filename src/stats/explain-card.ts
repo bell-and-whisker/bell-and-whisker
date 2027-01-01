@@ -38,7 +38,7 @@ function intervalEnds(card: ExplainableCard): { lower?: number; upper?: number }
   return { lower, upper };
 }
 
-export function explainCard(card: ExplainableCard, digits: number): string[] {
+export function explainCard(card: ExplainableCard, digits: number, language: "en" | "es" = "en"): string[] {
   const recipe = card.recipe;
   const kind = (recipe?.proc as InterpretKind | undefined) ?? TITLE_KIND[card.title] ?? "one-mean";
   const { lower, upper } = intervalEnds(card);
@@ -55,6 +55,7 @@ export function explainCard(card: ExplainableCard, digits: number): string[] {
     nullValue: recipe ? Number(recipe.nullValue) : undefined,
     alternative: recipe?.alt,
     digits,
+    language,
   };
   if (kind === "paired" && recipe?.column && recipe.column2) {
     input.variable = `${recipe.column} − ${recipe.column2}`;
