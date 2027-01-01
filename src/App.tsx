@@ -16,6 +16,7 @@ import {
   collectNumeric,
   collectPairs,
   contingencyTable,
+  formatDisplay,
   formatNumber,
   formatPValue,
   frequencyTable,
@@ -48,6 +49,7 @@ import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace
 import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
+import { DisplayDigits } from "./ui/DisplayDigits";
 import { applyDocumentLanguage, readLanguage, saveLanguage, TRANSLATION_REVIEWED, type Language } from "./i18n/language";
 import { applyTheme, readTheme, saveTheme, type ThemeName } from "./ui/theme";
 import { setSpanishModule, t } from "./i18n/runtime";
@@ -1517,6 +1519,8 @@ export function App() {
               columns={columns}
               rows={rows}
               numericColumns={numericColumns}
+              digits={displayDigits}
+              onDigits={setDisplayDigits}
               onChange={(next) => {
                 setResult(next);
                 setRecipes((current) => {
@@ -1975,9 +1979,12 @@ function ResultView(props: {
   columns: string[];
   rows: string[][];
   numericColumns: string[];
+  digits: number;
+  onDigits: (digits: number) => void;
   onChange: (r: ResultState) => void;
 }) {
-  const { result, columns, rows } = props;
+  const { result, columns, rows, digits } = props;
+  const show = (value: number) => formatDisplay(value, digits);
   const [regressionAlpha, setRegressionAlpha] = useState("0.05");
   const cells = (name?: string) => {
     const i = columns.indexOf(name ?? "");
@@ -1990,8 +1997,8 @@ function ResultView(props: {
       <OutputTable
         caption={`Summary measures for ${result.column} by ${result.group}`}
         columns={["Group", "n", "Mean", "SD", "Median", "Q1", "Q3"]}
-        rows={grouped.groups.map((g) => [g.group, g.summary.n, formatNumber(g.summary.mean), formatNumber(g.summary.sd), formatNumber(g.summary.median), formatNumber(g.summary.q1), formatNumber(g.summary.q3)])}
-        note={`Missing or incomplete rows = ${grouped.missing}.`}
+        rows={grouped.groups.map((g) => [g.group, g.summary.n, show(g.summary.mean), show(g.summary.sd), show(g.summary.median), show(g.summary.q1), show(g.summary.q3)])}
+        note={`Missing or incomplete rows = ${grouped.missing}. Method: sample SD uses n − 1. Quartiles use the textbook locator method.`}
       />
     );
   }
@@ -2001,7 +2008,8 @@ function ResultView(props: {
     const s = summaryMeasures(sample);
     return (
       <>
-        <p className="meta-line">n = {s.n} · missing = {s.missing} · quartiles use the textbook locator method · SD uses n − 1</p>
+        <DisplayDigits digits={digits} onDigits={props.onDigits} />
+        <p className="meta-line">n = {s.n} · missing = {s.missing} · Method: sample SD uses n − 1. Quartiles use the textbook locator method, L = (k/100)n.</p>
         {s.n === 0 && <p className="alert" role="alert"><Phrase text={`No numeric values were found in ${result.column}. Blank cells, NA, and non-numeric text are skipped. Enter numbers, then compute again.`} /></p>}
         {s.n === 1 && <p className="note"><Phrase text="Only 1 numeric value is present. The mean, median, and quartiles equal that value. SD, SE, and variance need at least 2 values, so those cells show an em dash." /></p>}
         {s.n >= 2 && s.sd === 0 && <p className="note"><Phrase text="Every numeric value is the same, so the SD and variance are 0." /></p>}
@@ -2016,11 +2024,34 @@ function ResultView(props: {
             <tbody>
               <tr>
                 {[s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v, i) => (
-                  <td key={i}>{typeof v === "number" ? formatNumber(v, 6) : v}</td>
+                  <td key={i}>{typeof v === "number" ? show(v) : v}</td>
                 ))}
               </tr>
             </tbody>
           </table>
+        </div>
+        <div className="btnrow">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"];
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)));
+              void navigator.clipboard.writeText([headers.join(","), cells.join(",")].join("\n"));
+            }}
+          >
+            {t("Copy table as CSV")}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
+              void navigator.clipboard.writeText(cells.join("\t"));
+            }}
+          >
+            {t("Copy plain numbers")}
+          </button>
         </div>
         {sample.n > 0 && <PercentileBox column={result.column} values={sample.values} />}
         {sample.n > 0 && (
@@ -2184,24 +2215,26 @@ function ResultView(props: {
               )}
               {fit && Number.isFinite(fit.slope) && fit.n >= 3 && (
                 <>
+                  <DisplayDigits digits={digits} onDigits={props.onDigits} />
                   <OutputTable
                     caption={`Correlation and linear fit${suffix}`}
                     columns={["Parameter", "Estimate", "SE", "t", "P-value"]}
                     rows={[
-                      ["Intercept", formatNumber(fit.intercept), formatNumber(fit.interceptSe), formatNumber(fit.interceptT), formatPValue(fit.interceptP)],
-                      ["Slope", formatNumber(fit.slope), formatNumber(fit.slopeSe), formatNumber(fit.slopeT), formatPValue(fit.slopeP)],
-                      ["r / R²", `${formatNumber(fit.r)} / ${formatNumber(fit.rSquared)}`, `sₑ = ${formatNumber(fit.se)}`, `df = ${fit.df}`, "—"],
+                      ["r", show(fit.r), "—", "—", "—"],
+                      ["R-squared", show(fit.rSquared), "—", "—", "—"],
+                      ["Slope", show(fit.slope), show(fit.slopeSe), show(fit.slopeT), formatPValue(fit.slopeP, digits)],
+                      ["Intercept", show(fit.intercept), show(fit.interceptSe), show(fit.interceptT), formatPValue(fit.interceptP, digits)],
                     ]}
-                    note={`ŷ = ${formatNumber(fit.intercept)} + ${formatNumber(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
+                    note={`Method: least-squares linear fit. ŷ = ${show(fit.intercept)} + ${show(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
                   />
                   {Number.isFinite(fit.se) && (
                     <OutputTable
                       caption={`Regression intervals at the mean of X${suffix}`}
                       columns={["Interval", "Estimate", "Lower", "Upper"]}
                       rows={[
-                        ["95% CI for slope", formatNumber(fit.slope), formatNumber(slopeInterval(fit).lower), formatNumber(slopeInterval(fit).upper)],
-                        ["95% CI for mean response", formatNumber(meanResponseInterval(fit, fit.xMean).fit), formatNumber(meanResponseInterval(fit, fit.xMean).lower), formatNumber(meanResponseInterval(fit, fit.xMean).upper)],
-                        ["95% prediction interval", formatNumber(predictionInterval(fit, fit.xMean).fit), formatNumber(predictionInterval(fit, fit.xMean).lower), formatNumber(predictionInterval(fit, fit.xMean).upper)],
+                        ["95% CI for slope", show(fit.slope), show(slopeInterval(fit).lower), show(slopeInterval(fit).upper)],
+                        ["95% CI for mean response", show(meanResponseInterval(fit, fit.xMean).fit), show(meanResponseInterval(fit, fit.xMean).lower), show(meanResponseInterval(fit, fit.xMean).upper)],
+                        ["95% prediction interval", show(predictionInterval(fit, fit.xMean).fit), show(predictionInterval(fit, fit.xMean).lower), show(predictionInterval(fit, fit.xMean).upper)],
                       ]}
                     />
                   )}
@@ -2416,6 +2449,17 @@ function OutputTable(props: { caption: string; columns: string[]; rows: Array<Ar
         }}
       >
         Copy table as CSV
+      </button>
+      <button
+        type="button"
+        className="secondary"
+        onClick={() => {
+          const plain = (cell: string | number) => String(cell).replace(/,/g, "");
+          const text = props.rows.map((r) => r.map(plain).join("\t")).join("\n");
+          void navigator.clipboard.writeText(text);
+        }}
+      >
+        Copy plain numbers
       </button>
     </>
   );

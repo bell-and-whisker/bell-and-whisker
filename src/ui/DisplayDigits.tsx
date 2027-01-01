@@ -9,6 +9,7 @@ export function DisplayDigits({ digits, onDigits }: { digits: number; onDigits: 
         <option value={3}>3</option>
         <option value={4}>4</option>
         <option value={6}>6</option>
+        <option value={-1}>{t("Unrounded")}</option>
       </select>
     </div>
   );

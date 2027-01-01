@@ -2,6 +2,7 @@
 
 export function formatPValue(p: number, digits = 4): string {
   if (!Number.isFinite(p)) return "—";
+  if (digits < 0) return plainNumber(p);
   const places = Math.max(0, Math.floor(digits));
   const floor = 10 ** -places;
   if (p < floor) return `< ${floor.toFixed(places)}`;
@@ -19,5 +20,20 @@ export function formatNumber(x: number, sig = 6): string {
 
 export function formatFixed(x: number, digits = 4): string {
   if (!Number.isFinite(x)) return "—";
+  if (digits < 0) return plainNumber(x);
   return x.toFixed(digits);
+}
+
+/** Plain number for course copy: no commas, units, or thousands separators. */
+export function plainNumber(x: number): string {
+  if (!Number.isFinite(x)) return "—";
+  if (Object.is(x, -0)) return "0";
+  return String(x);
+}
+
+export function formatDisplay(value: number, digits: number): string {
+  if (!Number.isFinite(value)) return "—";
+  if (digits < 0) return plainNumber(value);
+  if (Number.isInteger(value) && Math.abs(value) < 1e6) return String(value);
+  return value.toFixed(digits);
 }
