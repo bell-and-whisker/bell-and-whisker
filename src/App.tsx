@@ -183,6 +183,7 @@ export function App() {
   const [present, setPresent] = useState(() => readUrlState().present === true);
   const [projector, setProjector] = useState(() => readUrlState().projector === true);
   const [language, setLanguage] = useState<Language>(() => readLanguage());
+  const [rowDensity, setRowDensity] = useState<"comfortable" | "compact">("compact");
   const [spanish, setSpanish] = useState<typeof import("./i18n/es") | null>(null);
   const [bannerHidden, setBannerHidden] = useState(false);
   const [resultsHidden, setResultsHidden] = useState(false);
@@ -759,6 +760,12 @@ export function App() {
       setPickerOpen(true);
       return;
     }
+    if (item.proc === "row-density") {
+      const next = rowDensity === "comfortable" ? "compact" : "comfortable";
+      setRowDensity(next);
+      announce(next === "comfortable" ? "Grid density: comfortable, 44 pixel rows." : "Grid density: compact.");
+      return;
+    }
     if (item.proc === "import-csv") {
       fileRef.current?.click();
       return;
@@ -1194,7 +1201,7 @@ export function App() {
                         role="menuitem"
                         onClick={() => onMenuItem(item)}
                       >
-                        {tx(item.id === "language" && language === "es" ? "English mode" : item.label)}
+                        {tx(item.id === "language" && language === "es" ? "English mode" : item.id === "row-density" && rowDensity === "comfortable" ? "Compact rows" : item.label)}
                         {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
                       </button>
                     </li>
@@ -1240,8 +1247,6 @@ export function App() {
           )}
           <div className="btnrow">
             <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Course sets")}</button>
-            <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>{tx("Import CSV")}</button>
-            <button type="button" className="secondary" onClick={() => canvasFileRef.current?.click()}>{tx("Import Canvas survey")}</button>
             {cleanedCsv && (
               <button
                 type="button"
@@ -1352,10 +1357,12 @@ export function App() {
               <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>{tx(`Open ${result.replacedBy}`)}</a>
             </p>
           )}
+          {rows.every((row) => row.every((cell) => cell === "")) && <p className="drop-hint">{tx("Drop a CSV or Canvas survey file on the grid.")}</p>}
           <DataGrid
             columns={columns}
             rows={rows}
             caption={tx(`${datasetName} data grid`)}
+            density={rowDensity}
             onChange={(c, r) => { setColumns(c); setRows(r); setCanvasShareOk(false); }}
             onAnnounce={announce}
           />

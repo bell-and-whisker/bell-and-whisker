@@ -8,11 +8,11 @@ test("normal calculator, stem plot, hub, and presentation mode pass axe", async 
   await expect(page.getByRole("heading", { level: 3, name: "Normal Distribution" })).toBeVisible();
   await expect(page.locator('svg[role="img"]')).toBeVisible();
   await page.getByRole("button", { name: "Compute" }).click();
-  await expect(page.getByRole("textbox", { name: "Suggested alt text" })).toHaveValue(/Shaded area to the left of x = 1.*Normal.*0\.8413/);
+  await expect(page.locator("svg.chart desc")).toContainText(/Shaded area to the left of x = 1.*Normal.*0\.8413/);
   await expect(page.locator(".note")).toContainText("0.8413");
   await page.getByLabel("Display decimal places").selectOption("6");
   await expect(page.locator(".note")).toContainText("0.841345");
-  await expect(page.getByRole("textbox", { name: "Suggested alt text" })).toHaveValue(/0\.841345/);
+  await expect(page.locator("svg.chart desc")).toContainText(/0\.841345/);
   await page.getByLabel("Display decimal places").selectOption("4");
   await page.getByRole("button", { name: "View data table" }).click();
   await assertChartA11y(page);

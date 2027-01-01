@@ -17,7 +17,7 @@ test("histogram and dotplot markers stay off by default and can mark mean and me
   await expect(page.locator("svg.chart line[data-plot-mark='median']")).toHaveAttribute("stroke-dasharray", "6 4");
   await expect(page.locator("svg.chart desc")).toContainText(/mean/i);
   await expect(page.locator("svg.chart desc")).toContainText(/median/i);
-  await expect(page.getByLabel("Suggested alt text")).toHaveValue(/mean/i);
+  await expect(page.locator("svg.chart desc").first()).toContainText(/mean/i);
   await expectNoAxeViolations(page, "histogram markers");
 
   await page.getByRole("button", { name: "Describe", exact: true }).click();

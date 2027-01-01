@@ -60,11 +60,8 @@ test("pie slices and legend swatches use distinct patterns", async ({ page }) =>
 
 test("comfortable grid rows give the cell editor a 44 px target", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
-  const toggle = page.getByRole("button", { name: /comfortable rows|compact rows/ });
-  await expect(toggle).toBeVisible();
-  if (await page.getByRole("button", { name: "Use comfortable rows" }).count()) {
-    await page.getByRole("button", { name: "Use comfortable rows" }).click();
-  }
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Comfortable rows" }).click();
   const cell = page.locator('[data-r="0"][data-c="0"]');
   await cell.focus();
   await page.keyboard.press("Enter");
