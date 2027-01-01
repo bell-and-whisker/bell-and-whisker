@@ -24,6 +24,8 @@ test("custom discrete calculator computes probability from x and x from a define
   await page.getByRole("menuitem", { name: "Custom Discrete Distribution" }).click();
   await expect(page.getByLabel("Lookup")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2, name: "Custom Discrete Distribution" })).toBeVisible();
+  await expect(page.getByText(/Mean = 1\.1/)).toBeVisible();
+  await expect(page.getByText(/Standard deviation = 0\.7/)).toBeVisible();
   await page.getByLabel("x", { exact: true }).fill("1");
   await expect(page.getByRole("textbox", { name: "Probability", exact: true })).toHaveValue(/0\.7000/);
   await page.getByRole("textbox", { name: "Probability", exact: true }).fill("0.2");

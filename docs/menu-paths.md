@@ -91,7 +91,9 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Sample size
 - Number of samples
 - Columns to sample
+- Where
 - Where column
+- Undo filter
 - Use a new seed
 - Number of trials
 - Success probability
