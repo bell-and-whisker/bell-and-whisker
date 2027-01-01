@@ -1577,6 +1577,7 @@ export function App() {
               rows={rowsMatching(columns, rows, result.where)}
               numericColumns={numericColumns}
               digits={displayDigits}
+              protectSmallCells={canvasSurveyActive}
               onDigits={setDisplayDigits}
               onChange={(next) => {
                 setResult(next);
@@ -2221,6 +2222,7 @@ function ResultView(props: {
   rows: string[][];
   numericColumns: string[];
   digits: number;
+  protectSmallCells?: boolean;
   onDigits: (digits: number) => void;
   onChange: (r: ResultState) => void;
 }) {
@@ -2584,6 +2586,13 @@ function ResultView(props: {
     const table = result.countColumns && result.countColumns.length >= 2
       ? contingencyFromSummary(cells(result.x), result.countColumns, result.countColumns.map((name) => cells(name)))
       : contingencyTable(cells(result.x), cells(result.y));
+    if (props.protectSmallCells && table.counts.some((row) => row.some((count) => count > 0 && count < 5))) {
+      return (
+        <p className="alert" role="alert">
+          <Phrase text="This class dataset has a crosstab cell with fewer than 5 responses. Merge or suppress small categories before showing the table." />
+        </p>
+      );
+    }
     const mode = result.percent ?? "count";
     const cell = (i: number, j: number) => {
       const count = table.counts[i][j];
