@@ -6,6 +6,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 
 - Workspace > Open Course Dataset
 - Workspace > Import CSV
+- Workspace > Import Canvas survey results
 - Workspace > Export CSV
 - Workspace > Add Column
 - Workspace > Rename Column
@@ -17,7 +18,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Workspace > Transform & Generate
 - Workspace > Sort
 - Workspace > Filter
-- Workspace > Survey Builder & Merger
+- Workspace > Survey Builder & Merger (legacy)
 - Workspace > Help: Loading a Data File
 - Workspace > Help: Saving a File
 - Workspace > Help: Installing the App

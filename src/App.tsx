@@ -31,6 +31,7 @@ import {
   summaryMeasures,
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
+import { canvasImportSummary, isCanvasSurveyCsv, parseCanvasSurveyCsv } from "./survey/canvas-analysis";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
 import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
@@ -122,6 +123,8 @@ export function App() {
   const [updateReady, setUpdateReady] = useState(false);
   const [exportFallback, setExportFallback] = useState<{ name: string; text: string; message: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const canvasFileRef = useRef<HTMLInputElement>(null);
+  const [cleanedCsv, setCleanedCsv] = useState<string | null>(null);
   const projectRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -407,9 +410,9 @@ export function App() {
     if (item.proc === "survey") {
       setSurveyTab("build");
       setSurveyOpen(true);
-      setResult({ kind: "notice", title: "Survey Builder & Merger", message: "Survey" });
+      setResult({ kind: "notice", title: "Survey Builder & Merger (legacy)", message: "This builder is a legacy option. The recommended path is a Canvas survey." });
       setMobileTab("results");
-      announce("Survey builder, response form, and merger are open.");
+      announce("Legacy survey builder, response form, and merger are open.");
       focusResults();
       return;
     }
@@ -419,6 +422,10 @@ export function App() {
     }
     if (item.proc === "import-csv") {
       fileRef.current?.click();
+      return;
+    }
+    if (item.proc === "import-canvas-survey") {
+      canvasFileRef.current?.click();
       return;
     }
     if (item.proc === "export-csv") {
@@ -500,9 +507,33 @@ export function App() {
     }
   }
 
+  async function onCanvasSurvey(file: File) {
+    try {
+      const text = await file.text();
+      const imported = parseCanvasSurveyCsv(text);
+      setColumns(imported.columns);
+      setRows(imported.rows);
+      setDatasetName("Canvas class survey");
+      setDatasetSlug(undefined);
+      setLoadError(null);
+      setCleanedCsv(tableToCsv(imported.columns, imported.rows));
+      setSurveyOpen(false);
+      setResult(null);
+      announce(canvasImportSummary(imported));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "The Canvas survey file could not be imported.";
+      setLoadError(msg);
+      announce(msg);
+    }
+  }
+
   async function onFile(file: File) {
     try {
       const text = await file.text();
+      if (isCanvasSurveyCsv(text)) {
+        await onCanvasSurvey(file);
+        return;
+      }
       const table = tableFromText(text, { header: "auto" });
       setColumns(table.columns);
       setRows(table.rows);
@@ -631,7 +662,16 @@ export function App() {
       </div>
 
       <main id="main" className="layout-a">
-        <section className={`card pane-data${mobileTab === "data" ? " show" : ""}`} aria-labelledby="data-h">
+        <section
+        className={`card pane-data${mobileTab === "data" ? " show" : ""}`}
+        aria-labelledby="data-h"
+        onDragOver={(event) => { event.preventDefault(); }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const file = event.dataTransfer.files?.[0];
+          if (file) void onFile(file);
+        }}
+      >
           <div className="card-head">
             <h2 id="data-h">Dataset: {datasetName}</h2>
             <span className="pill">{tableSizeLabel(rows.length, columns.length)}</span>
@@ -639,6 +679,16 @@ export function App() {
           <div className="btnrow">
             <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>Course sets</button>
             <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Import CSV</button>
+            <button type="button" className="secondary" onClick={() => canvasFileRef.current?.click()}>Import Canvas survey</button>
+            {cleanedCsv && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => { void saveExport("canvas-survey-cleaned.csv", cleanedCsv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled."); }}
+              >
+                Save cleaned CSV
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -666,6 +716,18 @@ export function App() {
               Quick summary
             </button>
           </div>
+          <input
+            ref={canvasFileRef}
+            className="vh"
+            type="file"
+            accept=".csv,text/csv"
+            aria-label="Import Canvas survey results file"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onCanvasSurvey(f);
+              e.target.value = "";
+            }}
+          />
           <input
             ref={fileRef}
             className="vh"

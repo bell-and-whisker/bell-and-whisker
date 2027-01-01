@@ -123,7 +123,7 @@ test("grid editing, range selection, add row and column, and no keyboard trap", 
 test("survey, calculators, and simulation hub are reachable and escapable", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+  await page.getByRole("menuitem", { name: "Survey Builder & Merger (legacy)" }).click();
   await expect(page.getByRole("tab", { name: "Survey builder" })).toBeVisible();
   await page.getByRole("tab", { name: "Merge submissions" }).click();
   await expect(page.getByRole("tab", { name: "Merge submissions" })).toHaveAttribute("aria-selected", "true");

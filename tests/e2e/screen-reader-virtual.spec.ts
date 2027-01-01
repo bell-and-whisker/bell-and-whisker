@@ -185,7 +185,7 @@ test("survey builder labels and errors are spoken", async ({ page }) => {
   await page.goto("/");
   await startVirtualScreenReader(page);
   await page.getByRole("button", { name: "Workspace", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+  await page.getByRole("menuitem", { name: "Survey Builder & Merger (legacy)" }).click();
   await expect(page.getByRole("tab", { name: "Survey builder" })).toBeVisible();
   const log = await speakThrough(page, 180);
   expectPhrase(log, /Survey id/, "survey id label");
