@@ -52,6 +52,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Inference > Two Means
 - Inference > Paired Differences
 - Inference > Chi-Square Goodness-of-Fit
+- Inference > Chi-Square Goodness-of-Fit, claimed proportions
 - Inference > Chi-Square Independence
 - Inference > One-Way ANOVA
 
@@ -81,6 +82,8 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Column variable
 - Compute
 - Cancel
+- Expected
+- Claimed proportions
 
 ## URL scheme
 
