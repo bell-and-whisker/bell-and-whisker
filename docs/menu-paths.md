@@ -81,6 +81,10 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Y variable
 - Row variable
 - Column variable
+- Data layout
+- One column and a group column
+- Group 1
+- Group 2
 - Compute
 - Cancel
 - Number of trials

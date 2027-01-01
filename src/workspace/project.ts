@@ -46,6 +46,9 @@ export function inferenceRecipeFromOptions(options: AnalysisRecipe["options"]): 
     tukey: options.tukey === true,
     alpha: String(options.alpha ?? "0.05"),
     summary: String(options.summary ?? ""),
+    layout: options.layout === "stacked" ? "stacked" : "columns",
+    group1: String(options.group1 ?? ""),
+    group2: String(options.group2 ?? ""),
   };
 }
 

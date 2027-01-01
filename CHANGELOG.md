@@ -9,6 +9,8 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Removed `Workspace > Projector Mode`. Old `?projector=1` and `?present=1` links open the normal view.
 - Label fingerprint: `466982711ca0dd28`
 - Transform & Generate can write binomial counts and discrete uniform integers to a new column. Menu labels did not change.
+- Two Means and Two Proportions can use one value column and a group column. Menu labels did not change.
+- Tab from the last grid cell leaves the grid even when the next cell focus was still pending. Menu labels did not change.
 
 Current labels:
 
