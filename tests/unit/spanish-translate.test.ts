@@ -13,6 +13,6 @@ describe("Spanish translation", () => {
     expect(translate(warning)).not.toMatch(/hypothesized value/);
     expect(translate("Histogram of Sleep")).toBe("Histograma de Sleep");
     expect(translate("Suggested alt text")).toBe("Texto alternativo sugerido");
-    expect(translate("Results hidden, press R to reveal.")).toContain("Resultados ocultos");
+    expect(translate("Theme: Office")).toBe("Tema: Office");
   });
 });

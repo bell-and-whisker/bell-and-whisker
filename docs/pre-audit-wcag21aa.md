@@ -13,7 +13,7 @@ Status words: **Supports**, **Partially supports**, **Does not support**, **Not 
 | 400% zoom | `tests/e2e/a11y-deep.spec.ts`, reflow, zoom, and text spacing |
 | Text spacing | `tests/e2e/a11y-deep.spec.ts`, reflow, zoom, and text spacing |
 | Keyboard menus and dialogs | `tests/e2e/a11y-deep.spec.ts`, keyboard walkthrough of every menu |
-| Reduced motion | `tests/e2e/a11y-deep.spec.ts`, contrast, presentation mode, forced colors, and reduced motion |
+| Reduced motion | `tests/e2e/a11y-deep.spec.ts`, contrast, forced colors, and reduced motion |
 | Orientation | `tests/e2e/a11y-deep.spec.ts`, portrait and landscape keep the workspace usable |
 | Virtual screen reader | `tests/e2e/screen-reader-virtual.spec.ts` |
 | NVDA phrases | Screen readers workflow, 7 of 7 flows |

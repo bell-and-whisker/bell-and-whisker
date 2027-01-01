@@ -232,15 +232,11 @@ test("portrait and landscape keep the workspace usable", async ({ page }) => {
   }
 });
 
-test("contrast, presentation mode, forced colors, and reduced motion", async ({ page }) => {
+test("contrast, forced colors, and reduced motion", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
   expect(await contrastRatio(page, "h1")).toBeGreaterThanOrEqual(4.5);
   expect(await contrastRatio(page, ".menu-bar button")).toBeGreaterThanOrEqual(4.5);
-
-  await page.goto("/?present=1&dataset=weekday-sleep-hours");
-  expect(await contrastRatio(page, "h1")).toBeGreaterThanOrEqual(4.5);
-  expect(await contrastRatio(page, ".menu-bar button")).toBeGreaterThanOrEqual(4.5);
-  await expectNoAxeViolations(page, "presentation contrast");
+  await expectNoAxeViolations(page, "default contrast");
 
   await page.emulateMedia({ forcedColors: "active" });
   await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
@@ -383,7 +379,7 @@ test("Spanish mode keeps axe, 320 px reflow, and 200 percent zoom usable", async
   await expectNoPageOverflow(page);
   await expectNoAxeViolations(page, "Spanish 320px");
   await page.setViewportSize({ width: 640, height: 800 });
-  await page.goto("/?present=1&dataset=weekday-sleep-hours");
+  await page.goto("/?dataset=weekday-sleep-hours");
   await expect(page.getByRole("button", { name: "Describir", exact: true })).toBeVisible();
-  await expectNoAxeViolations(page, "Spanish presentation");
+  await expectNoAxeViolations(page, "Spanish 640px");
 });

@@ -27,7 +27,7 @@ Do not use “aceptar H0” or “demostrar” for a test result.
 - [ ] Inference dialogs, including the null-value warning and the Conditions panel
 - [ ] Interpretation sentences for intervals, tests, chi-square, ANOVA, and regression
 - [ ] Graph titles, descriptions, and suggested alt text
-- [ ] Status announcements, including projector mode
+- [ ] Status announcements
 - [ ] The review banner, its English description, and the dismiss button
 - [ ] `lang="es"` on the document while Spanish is selected
 - [ ] Switching back to English restores `lang="en"`

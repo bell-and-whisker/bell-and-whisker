@@ -27,7 +27,6 @@ export const MENUS: MenuDef[] = [
       { id: "save-project", label: "Save Project", proc: "save-project" },
       { id: "open-project", label: "Open Project", proc: "open-project" },
       { id: "share-link", label: "Copy Shareable Link", proc: "share-link" },
-      { id: "projector", label: "Projector Mode", proc: "projector" },
       { id: "row-density", label: "Comfortable rows", proc: "row-density" },
       { id: "language", label: "Spanish mode", proc: "language" },
       { id: "transform", label: "Transform & Generate", proc: "transform" },

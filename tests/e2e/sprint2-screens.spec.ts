@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { assertChartA11y, expectNoAxeViolations, expectNoPageOverflow } from "./helpers";
 
-test("normal calculator, stem plot, hub, and presentation mode pass axe", async ({ page }) => {
+test("normal calculator, stem plot, and hub pass axe", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Probability", exact: true }).click();
   await page.getByRole("menuitem", { name: "Normal Distribution" }).click();
@@ -29,15 +29,11 @@ test("normal calculator, stem plot, hub, and presentation mode pass axe", async 
   await expect(page.getByRole("link", { name: "Law of Large Numbers" })).toBeVisible();
   await expect(page.getByText(/file not included/)).toHaveCount(0);
   await expectNoAxeViolations(page, "simulations hub");
-
-  await page.goto("/?present=1");
-  await expect(page.getByRole("button", { name: "Exit presentation mode" })).toBeVisible();
-  await expectNoAxeViolations(page, "presentation mode");
 });
 
-test("probability and presentation reflow at 320 px", async ({ page }) => {
+test("probability reflow at 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto("/?present=1");
+  await page.goto("/");
   await page.getByRole("button", { name: "Probability", exact: true }).click();
   await page.getByRole("menuitem", { name: "Binomial Distribution" }).click();
   await page.getByRole("tab", { name: "Results" }).click();

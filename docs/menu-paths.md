@@ -15,7 +15,6 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Workspace > Save Project
 - Workspace > Open Project
 - Workspace > Copy Shareable Link
-- Workspace > Projector Mode
 - Workspace > Comfortable rows
 - Workspace > Spanish mode
 - Workspace > Transform & Generate
@@ -85,7 +84,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 
 ## URL scheme
 
-- `?projector=1` opens projector mode.
+- Old links that include `?projector=1` or `?present=1` open the normal view. Those flags are ignored.
 - `?dataset=<slug>` opens a bundled course dataset. Replaced slugs, including `bikeshare`, `lab-measles-vaccine-coverage-by-country`, `astrological-signs`, `happiness-by-age-group`, and `chick-weights-by-feed`, show a replacement notice with a link to the new slug.
 - `?data=<id>` opens the same bundled dataset. The permanent ID is the slug. `?catalog=1` lists every current ID, name, and column.
 - `?data=12,15,9&name=Weights` opens one inline column. Versioned inline tables are documented in `docs/data-url-format.md`.

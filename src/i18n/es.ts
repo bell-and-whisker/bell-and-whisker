@@ -23,7 +23,6 @@ export const ES: Record<string, string> = {
   "Save Project": "Guardar proyecto",
   "Open Project": "Abrir proyecto",
   "Copy Shareable Link": "Copiar enlace para compartir",
-  "Projector Mode": "Modo proyector",
   "Transform & Generate": "Transformar y generar",
   Sort: "Ordenar",
   Filter: "Filtrar",
@@ -74,12 +73,6 @@ export const ES: Record<string, string> = {
   "Show P-value curve": "Mostrar curva del valor P",
   "Theme: Office": "Tema: Office",
   "Theme: Club": "Tema: Club",
-  "Presentation mode": "Modo presentación",
-  "Exit presentation mode": "Salir del modo presentación",
-  "Results hidden, press R to reveal.": "Resultados ocultos, pulse R para mostrarlos.",
-  "Results revealed.": "Resultados visibles.",
-  "Projector mode is on. Press R to hide or reveal results.": "El modo proyector está activado. Pulse R para ocultar o mostrar los resultados.",
-  "Projector mode is off.": "El modo proyector está desactivado.",
 };
 
 const MORE: Record<string, string> = {
@@ -209,8 +202,6 @@ const MORE: Record<string, string> = {
   "Equal spread: a common rule of thumb is that the largest group SD should be no more than twice the smallest. The result is still shown.": "Dispersión igual: una regla práctica común es que la desviación estándar del grupo más grande no sea mayor que el doble de la más pequeña. El resultado igual se muestra.",
   Analyze: "Analizar",
   Close: "Cerrar",
-  "Show data grid": "Mostrar cuadrícula de datos",
-  "Hide data grid": "Ocultar cuadrícula de datos",
   "Introduction to Statistics · STAT C1000": "Introducción a la estadística · STAT C1000",
   "Choose a procedure from Describe or Relationships. Results appear here as a card with the graph, a data table, and a conditions note.": "Elija un procedimiento de Describir o Relaciones. Los resultados aparecen aquí como una tarjeta con el gráfico, una tabla de datos y una nota de condiciones.",
   "No grouping": "Sin agrupación",
