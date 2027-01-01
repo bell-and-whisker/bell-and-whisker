@@ -6,6 +6,7 @@ describe("outlier demo presets", () => {
     const preset = OUTLIER_PRESETS[0]!;
     expect(dotplotPreset(preset)).toEqual(dotplotPreset(preset));
     expect(scatterPreset(preset).x).toEqual(scatterPreset(preset).x);
+    expect(scatterPreset(preset).startX).toBe(scatterPreset(preset).xMax);
   });
 
   it("moves the mean more than the median when the outlier moves", () => {
