@@ -137,10 +137,10 @@ For this web app, Chapter 5 rows point to the matching WCAG rows. The accessibil
 | 502.2.1 through 502.4, 503.2, 503.3 | Not Applicable | Web content. See the matching WCAG rows. |
 | 503.4.1 Caption Controls | Not Applicable | No media player. |
 | 503.4.2 Audio Description Controls | Not Applicable | No media player. |
-| 504.2 Content Creation or Editing | Partially Supports | Students can edit data and suggested alt text, and export CSV and project files. The current app does not export chart image files. |
+| 504.2 Content Creation or Editing | Partially Supports | Students can edit data and copy graph alt text, and export CSV and project files. The current app does not export chart image files. |
 | 504.2.1 Preservation of Information Provided for Accessibility | Partially Supports | Exported CSV and project files keep the table values. They do not carry graph descriptions, because graph image export is not in the current app. |
 | 504.2.2 PDF Export | Not Applicable | The app does not export PDF. |
-| 504.3 Prompts | Partially Supports | The graph view offers suggested alt text. The app does not require the student to edit it before leaving the page. |
+| 504.3 Prompts | Partially Supports | The graph view offers a Copy alt text button. The app does not require the student to edit the description before leaving the page. |
 | 504.4 Templates | Not Applicable | No content templates. |
 
 ### Chapter 6: Support Documentation and Services
