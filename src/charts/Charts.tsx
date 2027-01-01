@@ -717,6 +717,8 @@ export function ScatterChart(props: {
   titleOverride?: string;
   rows?: number[];
   labels?: GraphLabels;
+  groups?: string[];
+  groupName?: string;
 }) {
   const xd = domain(props.x, 0.08);
   const yd = domain(props.y, 0.08);
@@ -728,11 +730,14 @@ export function ScatterChart(props: {
     ?? chosen(props.labels?.title, fit
       ? `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)} with fitted line`
       : `Scatterplot of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`);
+  const groupLabels = props.groups ? [...new Set(props.groups)] : [];
   const desc = props.titleOverride
     ? `${props.titleOverride}. ${props.x.length} points. The horizontal line marks a residual of 0.`
     : fit
       ? `Scatterplot of ${props.x.length} points. Fitted line ${equation}.`
-      : `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}.`;
+      : groupLabels.length
+        ? `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}. Groups: ${groupLabels.join(", ")}.`
+        : `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}.`;
   const clipId = "clip-scatter";
   const rawLine = fit && Number.isFinite(fit.slope)
     ? {
@@ -746,15 +751,15 @@ export function ScatterChart(props: {
   const base = props.baseline !== undefined && props.baseline >= yd.min && props.baseline <= yd.max
     ? yMap(props.baseline)
     : null;
-  return (
+  const figure = (
     <ChartFrame
       title={title}
       desc={desc}
       alt={desc}
       table={{
         caption: `Paired values for ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`,
-        columns: [axisTitle(props.xName), axisTitle(props.yName)],
-        rows: props.x.slice(0, 200).map((xv, i) => [xv, props.y[i]]),
+        columns: props.groups ? [axisTitle(props.xName), axisTitle(props.yName), props.groupName ?? "Group"] : [axisTitle(props.xName), axisTitle(props.yName)],
+        rows: props.x.slice(0, 200).map((xv, i) => props.groups ? [xv, props.y[i], props.groups[i] ?? ""] : [xv, props.y[i]]),
       }}
     >
       <Axes
@@ -767,9 +772,12 @@ export function ScatterChart(props: {
         clipId={clipId}
       />
       <g clipPath={`url(#${clipId})`}>
-        {props.x.map((xv, i) => (
-          <circle key={i} data-plot-mark="point" data-tip={`${axisTitle(props.xName)} ${formatTick(xv)}, ${axisTitle(props.yName)} ${formatTick(props.y[i] ?? 0)}, row ${props.rows?.[i] ?? i + 1}.`} cx={xMap(xv)} cy={yMap(props.y[i])} r={4} fill={chart.series1} stroke={chart.bg} />
-        ))}
+        {props.x.map((xv, i) => {
+          const group = props.groups?.[i] ?? "";
+          const groupIndex = group ? Math.max(0, groupLabels.indexOf(group)) : 0;
+          const tip = `${axisTitle(props.xName)} ${formatTick(xv)}, ${axisTitle(props.yName)} ${formatTick(props.y[i] ?? 0)}, row ${props.rows?.[i] ?? i + 1}${group ? `, ${props.groupName ?? "group"} ${group}` : ""}.`;
+          return <ScatterMark key={i} cx={xMap(xv)} cy={yMap(props.y[i])} shape={groupIndex} fill={SERIES[groupIndex % SERIES.length]} tip={tip} />;
+        })}
         {line && (
           <line
             data-fit-line="true"
@@ -796,4 +804,33 @@ export function ScatterChart(props: {
       )}
     </ChartFrame>
   );
+  if (groupLabels.length === 0) return figure;
+  return (
+    <>
+      {figure}
+      <ul className="chart-legend" aria-label={`Legend for ${props.groupName ?? "group"}`}>
+        {groupLabels.map((label, index) => (
+          <li key={label}>
+            <svg width="16" height="16" aria-hidden="true" viewBox="0 0 16 16">
+              <ScatterMark cx={8} cy={8} shape={index} fill={SERIES[index % SERIES.length]} tip="" />
+            </svg>
+            <span lang="en">{label}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function ScatterMark(props: { cx: number; cy: number; shape: number; fill: string; tip: string }) {
+  const common = props.tip
+    ? { "data-plot-mark": "point", "data-tip": props.tip, fill: props.fill, stroke: chart.bg, strokeWidth: 1.25 }
+    : { fill: props.fill, stroke: chart.bg, strokeWidth: 1.25 };
+  const shape = props.shape % 6;
+  if (shape === 1) return <rect {...common} x={props.cx - 4} y={props.cy - 4} width={8} height={8} />;
+  if (shape === 2) return <polygon {...common} points={`${props.cx},${props.cy - 5} ${props.cx + 5},${props.cy + 4} ${props.cx - 5},${props.cy + 4}`} />;
+  if (shape === 3) return <polygon {...common} points={`${props.cx},${props.cy - 5} ${props.cx + 5},${props.cy} ${props.cx},${props.cy + 5} ${props.cx - 5},${props.cy}`} />;
+  if (shape === 4) return <path {...common} d={`M ${props.cx - 5} ${props.cy} H ${props.cx + 5} M ${props.cx} ${props.cy - 5} V ${props.cy + 5}`} fill="none" stroke={props.fill} strokeWidth={2.25} />;
+  if (shape === 5) return <path {...common} d={`M ${props.cx - 4} ${props.cy - 4} L ${props.cx + 4} ${props.cy + 4} M ${props.cx + 4} ${props.cy - 4} L ${props.cx - 4} ${props.cy + 4}`} fill="none" stroke={props.fill} strokeWidth={2.25} />;
+  return <circle {...common} cx={props.cx} cy={props.cy} r={4} />;
 }

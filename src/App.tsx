@@ -2056,7 +2056,7 @@ function ProcedureDialog(props: {
           ))}
         </fieldset>
       )}
-      {(proc === "summary" || proc === "boxplot" || proc === "scatter" || proc === "regression") && (
+      {(proc === "summary" || proc === "boxplot" || proc === "scatter") && (
         <div className="field">
           <label htmlFor="group-col">{t("Group by (optional)")}</label>
           <select id="group-col" value={group} onChange={(e) => setGroup(e.target.value)}>
@@ -2457,20 +2457,43 @@ function ResultView(props: {
       ? <><BarChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} />{labelEditor}</>
       : <><PieChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} />{labelEditor}</>;
   }
+  if (result.kind === "scatter" && result.x && result.y && result.group) {
+    const groupCells = cells(result.group);
+    const xs = cells(result.x);
+    const ys = cells(result.y);
+    const points: Array<{ x: number; y: number; group: string }> = [];
+    for (let i = 0; i < Math.min(xs.length, ys.length, groupCells.length); i++) {
+      const x = Number(xs[i]);
+      const y = Number(ys[i]);
+      const group = groupCells[i]?.trim() ?? "";
+      if (!group || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+      points.push({ x, y, group });
+    }
+    return (
+      <>
+        <ScatterChart
+          xName={result.x}
+          yName={result.y}
+          x={points.map((point) => point.x)}
+          y={points.map((point) => point.y)}
+          groups={points.map((point) => point.group)}
+          groupName={result.group}
+          labels={graphLabels}
+        />
+        {labelEditor}
+      </>
+    );
+  }
   if ((result.kind === "scatter" || result.kind === "regression") && result.x && result.y) {
-    const groupName = result.group;
-    const groupCells = groupName ? cells(groupName) : null;
-    const labels = groupCells ? [...new Set(groupCells.map((v) => v.trim()).filter(Boolean))] : [""];
+    const labels = [""];
     return (
       <>
         {labels.map((label) => {
-          const keep = (i: number) => !groupCells || groupCells[i]?.trim() === label;
-          const pairs = collectPairs(cells(result.x!).filter((_, i) => keep(i)), cells(result.y!).filter((_, i) => keep(i)));
+          const pairs = collectPairs(cells(result.x!), cells(result.y!));
           const fit = result.kind === "regression" ? linearFit(pairs) : null;
-          const suffix = label ? ` (${groupName} = ${label})` : "";
+          const suffix = "";
           return (
             <section key={label || "all"}>
-              {label && <h3>{result.y} versus {result.x}{suffix}</h3>}
               <ScatterChart xName={result.x!} yName={result.y!} x={pairs.x} y={pairs.y} fit={fit} labels={graphLabels} />
               {fit && Number.isFinite(fit.slope) && (
                 <ScatterChart
