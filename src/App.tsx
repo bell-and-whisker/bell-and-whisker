@@ -21,6 +21,9 @@ import {
   histogramBins,
   niceHistogramDefaults,
   linearFit,
+  meanResponseInterval,
+  predictionInterval,
+  slopeInterval,
   summaryMeasures,
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
@@ -1111,6 +1114,17 @@ function ResultView(props: {
               ]}
               note={`ŷ = ${formatNumber(fit.intercept)} + ${formatNumber(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
             />
+            {fit.n >= 3 && Number.isFinite(fit.se) && (
+              <OutputTable
+                caption="Regression intervals at the mean of X"
+                columns={["Interval", "Estimate", "Lower", "Upper"]}
+                rows={[
+                  ["95% CI for slope", formatNumber(fit.slope), formatNumber(slopeInterval(fit).lower), formatNumber(slopeInterval(fit).upper)],
+                  ["95% CI for mean response", formatNumber(meanResponseInterval(fit, fit.xMean).fit), formatNumber(meanResponseInterval(fit, fit.xMean).lower), formatNumber(meanResponseInterval(fit, fit.xMean).upper)],
+                  ["95% prediction interval", formatNumber(predictionInterval(fit, fit.xMean).fit), formatNumber(predictionInterval(fit, fit.xMean).lower), formatNumber(predictionInterval(fit, fit.xMean).upper)],
+                ]}
+              />
+            )}
             <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
           </>
         )}

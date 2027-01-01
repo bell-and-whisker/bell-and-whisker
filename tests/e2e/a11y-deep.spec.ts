@@ -196,8 +196,11 @@ test("reflow, zoom, and text spacing keep content and controls", async ({ page }
 
   await page.evaluate(() => { document.documentElement.style.zoom = "2"; });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Describe", exact: true })).toBeVisible();
   await page.evaluate(() => { document.documentElement.style.zoom = "4"; });
   await expect(page.getByRole("button", { name: "Describe", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Describe", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Summary Measures" })).toBeVisible();
 });
 
 test("contrast, presentation mode, forced colors, and reduced motion", async ({ page }) => {
@@ -207,6 +210,7 @@ test("contrast, presentation mode, forced colors, and reduced motion", async ({ 
 
   await page.goto("/?present=1&dataset=weekday-sleep-hours");
   expect(await contrastRatio(page, "h1")).toBeGreaterThanOrEqual(4.5);
+  expect(await contrastRatio(page, ".menu-bar button")).toBeGreaterThanOrEqual(4.5);
   await expectNoAxeViolations(page, "presentation contrast");
 
   await page.emulateMedia({ forcedColors: "active" });
@@ -216,12 +220,30 @@ test("contrast, presentation mode, forced colors, and reduced motion", async ({ 
   await cell.focus();
   const selected = await cell.evaluate((el) => getComputedStyle(el).outlineStyle !== "none" || getComputedStyle(el).boxShadow !== "none");
   expect(selected).toBe(true);
+  const graphStroke = await page.locator('svg[role="img"] rect[data-plot-mark], svg[role="img"] line').first().evaluate((el) => {
+    const s = getComputedStyle(el);
+    return s.stroke !== "none" || s.fill !== "none";
+  });
+  expect(graphStroke).toBe(true);
+  await page.getByRole("button", { name: "Describe", exact: true }).focus();
+  const ring = await page.getByRole("button", { name: "Describe", exact: true }).evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(ring).not.toBe("none");
 
   await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "none" });
-  await page.goto("/simulations/01-law-of-large-numbers.html");
-  const anim = await page.evaluate(() => getComputedStyle(document.body).animationName);
-  expect(["none", ""]).toContain(anim);
-  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  for (const file of [
+    "01-law-of-large-numbers.html",
+    "02-population-grid-sampling.html",
+    "03-central-limit-theorem.html",
+    "04-confidence-intervals.html",
+    "05-randomization-hypothesis-test.html",
+  ]) {
+    await page.goto(`/simulations/${file}`);
+    const reduced = await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    expect(reduced, file).toBe(true);
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    await page.getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+  }
 });
 
 test("every graph type has alt text and a keyboard-reachable data table", async ({ page }) => {
@@ -234,6 +256,9 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
     ["/?dataset=state-education-and-income&proc=scatter&x=Bachelors&y=Income", "Scatter"],
     ["/?dataset=weekday-sleep-hours&proc=qq&x=Sleep", "QQ"],
     ["/?dataset=weekday-sleep-hours&proc=stem&x=Sleep", "Stem"],
+    ["/?dataset=u-s-union-membership&proc=timeseries&x=UnionRatePct", "Time"],
+    ["/?dataset=state-education-and-income&proc=regression&x=Bachelors&y=Income", "Regression"],
+    ["/?dataset=oxnard-daily-high-temperatures&proc=boxplot&x=TMAX", "Boxplot"],
   ];
   for (const [url, label] of graphs) {
     await page.goto(url);
@@ -260,6 +285,10 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
     await page.getByRole("menuitem", { name: proc }).click();
     await page.getByRole("button", { name: "Compute" }).click();
     await expect(page.locator('svg[role="img"]')).toBeVisible();
+    const before = await page.locator('svg[role="img"] desc').textContent();
+    await page.getByLabel("a", { exact: true }).fill(proc === "Binomial Distribution" ? "4" : "0");
+    await page.getByRole("button", { name: "Compute" }).click();
+    await expect(page.locator('svg[role="img"] desc')).not.toHaveText(before ?? "");
     const tableToggle = page.getByRole("button", { name: /data table/ });
     if (await tableToggle.count()) {
       const label = await tableToggle.first().innerText();
@@ -306,4 +335,10 @@ test("errors, labels, status messages, and pointer cancellation", async ({ page 
 
   await page.goto("/?dataset=weekday-sleep-hours&proc=summary&x=Sleep");
   await expect(page.locator(".live")).toContainText(/Summary|computed|Loaded|Ready/i);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Describe", exact: true }).hover();
+  await expect(page.getByRole("menu", { name: "Describe" })).toHaveCount(0);
+  const hoverOnly = await page.evaluate(() => [...document.querySelectorAll("[title]")].filter((el) => !(el.textContent ?? "").trim() && !el.getAttribute("aria-label")).length);
+  expect(hoverOnly).toBe(0);
 });

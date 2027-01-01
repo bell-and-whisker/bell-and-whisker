@@ -55,6 +55,19 @@ describe("edge cases give a clear result and never a bare NaN or Infinity", () =
     expect(tiny.mean).toBeCloseTo(2e-12, 20);
   });
 
+  it("uses the Wald interval, which is StatCrunch Standard-Wald, and differs from Agresti-Coull", () => {
+    const ci = oneProportionInterval(108, 150);
+    const z = 1.959963984540054;
+    const phat = 108 / 150;
+    const se = Math.sqrt((phat * (1 - phat)) / 150);
+    expect(ci.method).toMatch(/Wald/);
+    expect(ci.lower).toBeCloseTo(phat - z * se, 10);
+    const n2 = 150 + z * z;
+    const p2 = (108 + (z * z) / 2) / n2;
+    const ac = z * Math.sqrt((p2 * (1 - p2)) / n2);
+    expect(Math.abs(ci.lower - (p2 - ac))).toBeGreaterThan(1e-4);
+  });
+
   it("warns or rejects extreme proportions", () => {
     expect(() => oneProportionTest(0, 10, 0)).toThrow(/p0/);
     expect(() => oneProportionTest(10, 10, 1)).toThrow(/p0/);

@@ -14,6 +14,8 @@ Internal calculations keep full IEEE-754 precision. Display rounding happens onl
 - Missing cells (blank, `NA`, or non-numeric text in a numeric procedure) are ignored and counted. They are never treated as zero.
 - P-values display to 4 decimal places, or as `< 0.0001` when smaller than 0.0001. StatCrunch drops trailing zeros in some P-values (`0.013` rather than `0.0130`) and writes `<0.0001` without a space. The numeric value is the same.
 - One Mean and Two Means can use a z procedure when the population SD is known. The default remains the t procedure.
+- Proportion confidence intervals use the Wald method, which is StatCrunch Standard-Wald. Agresti–Coull is not the default.
+- Regression output includes the slope t test and, when n is at least 3, a 95% slope interval, a 95% interval for the mean response at the mean of X, and a 95% prediction interval at the mean of X.
 - A procedure that cannot be computed, including n under 2 for a t procedure, zero variance, p0 of 0 or 1, one ANOVA group, or a one-column chi-square table, returns a text error. The display layer never shows NaN or Infinity.
 
 ## Numerical notes

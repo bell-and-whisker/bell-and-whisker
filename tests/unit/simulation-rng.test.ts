@@ -19,4 +19,15 @@ describe("seeded simulation draws", () => {
     for (let i = 0; i < n; i++) if (rand() < 0.5) heads += 1;
     expect(Math.abs(heads / n - 0.5)).toBeLessThan(0.02);
   });
+
+  it("converges toward a biased coin and a fair die", () => {
+    const rand = mulberry32(99);
+    let heads = 0;
+    const n = 30000;
+    for (let i = 0; i < n; i++) if (rand() < 0.3) heads += 1;
+    expect(Math.abs(heads / n - 0.3)).toBeLessThan(0.02);
+    let sixes = 0;
+    for (let i = 0; i < n; i++) if (Math.floor(rand() * 6) === 5) sixes += 1;
+    expect(Math.abs(sixes / n - 1 / 6)).toBeLessThan(0.02);
+  });
 });

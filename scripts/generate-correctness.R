@@ -70,8 +70,37 @@ for (entry in manifest$datasets) {
       zz_se <- 1 / sqrt(sum(is.finite(x)))
       z <- mean(x[is.finite(x)]) / zz_se
       item$z_mu0_sigma1 <- list(statistic = z, p = 2 * (1 - pnorm(abs(z))), se = zz_se)
+      zcrit <- qnorm(0.975)
+      mu <- mean(x[is.finite(x)])
+      item$z_ci_sigma1 <- list(lower = mu - zcrit * zz_se, upper = mu + zcrit * zz_se)
     }
     cols[[nm]] <- item
+  }
+  categories <- list()
+  for (nm in names(df)) {
+    vals <- df[[nm]]
+    vals <- vals[!is.na(vals) & nzchar(trimws(as.character(vals)))]
+    item <- list()
+    if (length(vals) >= 1) {
+      success <- names(sort(table(vals), decreasing = TRUE))[1]
+      xx <- sum(as.character(vals) == success)
+      nn <- length(vals)
+      if (nn >= 1 && xx > 0 && xx < nn) {
+        phat <- xx / nn
+        z <- (phat - 0.5) / sqrt(0.5 * 0.5 / nn)
+        se <- sqrt(phat * (1 - phat) / nn)
+        zc <- qnorm(0.975)
+        item$one_prop <- list(success = success, x = xx, n = nn, phat = phat, z = z, p = 2 * (1 - pnorm(abs(z))), wald_lower = phat - zc * se, wald_upper = phat + zc * se)
+      }
+    }
+    if (length(vals) >= 2) {
+      obs <- as.numeric(table(vals))
+      if (length(obs) >= 2 && sum(obs) > 0) {
+        gt <- suppressWarnings(chisq.test(obs, correct = FALSE))
+        item$gof <- list(statistic = unname(gt$statistic), df = unname(gt$parameter), p = gt$p.value, n = sum(obs), small = any(gt$expected < 5))
+      }
+    }
+    if (length(item)) categories[[nm]] <- item
   }
   pairs <- list()
   if (length(numeric_names) >= 2) {
@@ -83,18 +112,27 @@ for (entry in manifest$datasets) {
         y <- num(df[[use[j]]])
         ok <- is.finite(x) & is.finite(y)
         if (sum(ok) < 3 || sd(x[ok]) == 0) next
-        fit <- lm(y[ok] ~ x[ok])
+        model <- data.frame(x = x[ok], y = y[ok])
+        fit <- lm(y ~ x, data = model)
         s <- summary(fit)
+        at <- data.frame(x = mean(model$x))
         key <- paste(use[i], use[j], sep = "__")
         pairs[[key]] <- list(
           x = use[i], y = use[j], n = sum(ok),
-          r = unname(cor(x[ok], y[ok])),
+          r = unname(cor(model$x, model$y)),
           intercept = unname(coef(fit)[1]),
           slope = unname(coef(fit)[2]),
           slope_se = unname(s$coefficients[2, 2]),
           slope_t = unname(s$coefficients[2, 3]),
           slope_p = unname(s$coefficients[2, 4]),
-          residual_sd = s$sigma
+          residual_sd = s$sigma,
+          slope_ci_lower = unname(confint(fit)[2, 1]),
+          slope_ci_upper = unname(confint(fit)[2, 2]),
+          xbar = mean(model$x),
+          mean_ci_lower = unname(predict(fit, newdata = at, interval = "confidence")[1, "lwr"]),
+          mean_ci_upper = unname(predict(fit, newdata = at, interval = "confidence")[1, "upr"]),
+          pi_lower = unname(predict(fit, newdata = at, interval = "prediction")[1, "lwr"]),
+          pi_upper = unname(predict(fit, newdata = at, interval = "prediction")[1, "upr"])
         )
       }
     }
@@ -139,7 +177,94 @@ for (entry in manifest$datasets) {
       }
     }
   }
-  datasets[[entry$slug]] <- list(columns = cols, pairs = pairs, anova = anova)
+  two_sample <- NULL
+  if (length(numeric_names) >= 2) {
+    a <- num(df[[numeric_names[1]]])
+    b <- num(df[[numeric_names[2]]])
+    a <- a[is.finite(a)]
+    b <- b[is.finite(b)]
+    if (length(a) >= 2 && length(b) >= 2 && sd(a) > 0 && sd(b) > 0) {
+      welch <- t.test(a, b, var.equal = FALSE)
+      pooled <- t.test(a, b, var.equal = TRUE)
+      two_sample <- list(
+        a = numeric_names[1], b = numeric_names[2],
+        welch = list(statistic = unname(welch$statistic), df = unname(welch$parameter), p = welch$p.value, lower = welch$conf.int[1], upper = welch$conf.int[2]),
+        pooled = list(statistic = unname(pooled$statistic), df = unname(pooled$parameter), p = pooled$p.value, lower = pooled$conf.int[1], upper = pooled$conf.int[2])
+      )
+    }
+  }
+  paired <- NULL
+  if (length(numeric_names) >= 2) {
+    a <- num(df[[numeric_names[1]]])
+    b <- num(df[[numeric_names[2]]])
+    ok <- is.finite(a) & is.finite(b)
+    if (sum(ok) >= 2 && sd(a[ok] - b[ok]) > 0) {
+      ptst <- t.test(a[ok], b[ok], paired = TRUE)
+      paired <- list(
+        a = numeric_names[1], b = numeric_names[2], n = sum(ok),
+        statistic = unname(ptst$statistic), df = unname(ptst$parameter), p = ptst$p.value,
+        estimate = unname(ptst$estimate), lower = ptst$conf.int[1], upper = ptst$conf.int[2]
+      )
+    }
+  }
+  two_prop <- NULL
+  cat_all <- names(df)
+  if (length(cat_all) >= 2) {
+    c1 <- as.character(df[[cat_all[1]]])
+    c2 <- as.character(df[[cat_all[2]]])
+    c1 <- c1[!is.na(c1) & nzchar(trimws(c1))]
+    c2 <- c2[!is.na(c2) & nzchar(trimws(c2))]
+    if (length(c1) && length(c2)) {
+      s1 <- names(sort(table(c1), decreasing = TRUE))[1]
+      s2 <- names(sort(table(c2), decreasing = TRUE))[1]
+      x1 <- sum(c1 == s1); n1 <- length(c1); x2 <- sum(c2 == s2); n2 <- length(c2)
+      pooled_p <- (x1 + x2) / (n1 + n2)
+      if (pooled_p > 0 && pooled_p < 1 && n1 > 0 && n2 > 0) {
+        diff <- x1 / n1 - x2 / n2
+        se <- sqrt(pooled_p * (1 - pooled_p) * (1 / n1 + 1 / n2))
+        z <- diff / se
+        p1 <- x1 / n1; p2 <- x2 / n2
+        se_u <- sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
+        zc <- qnorm(0.975)
+        two_prop <- list(
+          col1 = cat_all[1], col2 = cat_all[2], success1 = s1, success2 = s2,
+          x1 = x1, n1 = n1, x2 = x2, n2 = n2, diff = diff, z = z, p = 2 * (1 - pnorm(abs(z))),
+          wald_lower = diff - zc * se_u, wald_upper = diff + zc * se_u
+        )
+      }
+    }
+  }
+  independence <- NULL
+  if (length(cat_names) == 1 && length(numeric_names) >= 2) {
+    counts <- as.matrix(df[, numeric_names, drop = FALSE])
+    storage.mode(counts) <- "numeric"
+    if (nrow(counts) >= 2 && ncol(counts) >= 2 && all(is.finite(counts)) && all(counts >= 0) && sum(counts) > 0) {
+      ct <- suppressWarnings(chisq.test(counts, correct = FALSE))
+      independence <- list(
+        row = cat_names[1], col = paste(numeric_names, collapse = ","),
+        statistic = unname(ct$statistic), df = unname(ct$parameter), p = ct$p.value,
+        n = sum(counts), small = any(ct$expected < 5), layout = "summary"
+      )
+    }
+  }
+  if (is.null(independence) && length(cat_names) >= 2) {
+    r <- as.character(df[[cat_names[1]]])
+    c <- as.character(df[[cat_names[2]]])
+    ok <- !is.na(r) & !is.na(c) & nzchar(trimws(r)) & nzchar(trimws(c))
+    tab <- table(r[ok], c[ok])
+    if (nrow(tab) >= 2 && ncol(tab) >= 2 && nrow(tab) < sum(ok) && ncol(tab) < sum(ok)) {
+      ct <- suppressWarnings(chisq.test(tab, correct = FALSE))
+      independence <- list(
+        row = cat_names[1], col = cat_names[2],
+        statistic = unname(ct$statistic), df = unname(ct$parameter), p = ct$p.value,
+        n = sum(tab), small = any(ct$expected < 5)
+      )
+    }
+  }
+  datasets[[entry$slug]] <- list(
+    columns = cols, categories = categories, pairs = pairs, anova = anova,
+    two_sample = two_sample, paired = paired, two_prop = two_prop, independence = independence
+  )
 }
 
 prob <- list()
