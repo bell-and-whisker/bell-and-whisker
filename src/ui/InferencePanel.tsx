@@ -544,11 +544,15 @@ export function InferenceDialog(props: {
   );
 }
 
-export function InferenceResult({ card, digits, onDigits }: { card: Card; digits: number; onDigits: (digits: number) => void }) {
-  const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
-  const decision = card.pValue < card.alpha
+export function inferenceDecision(card: Pick<Card, "pValue" | "alpha">, digits = 4): string {
+  return card.pValue < card.alpha
     ? `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue, digits)}, which is less than α, so we reject H₀.`
     : `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue, digits)}, which is not less than α, so we do not reject H₀.`;
+}
+
+export function InferenceResult({ card, digits, onDigits }: { card: Card; digits: number; onDigits: (digits: number) => void }) {
+  const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
+  const decision = inferenceDecision(card, digits);
   const text = [
     card.variable,
     card.hypotheses,

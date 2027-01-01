@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:screen-reader": "playwright test --config playwright.screen-reader.config.ts",
     "test:a11y": "playwright test tests/e2e/a11y.spec.ts tests/e2e/keyboard.spec.ts tests/e2e/reflow.spec.ts tests/e2e/a11y-deep.spec.ts",
     "refs:generate": "Rscript scripts/generate-references.R && Rscript scripts/generate-correctness.R",
     "bench": "playwright test tests/e2e/benchmark.spec.ts"
@@ -29,6 +30,9 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@guidepup/guidepup": "^0.41.1",
+    "@guidepup/playwright": "^0.22.0",
+    "@guidepup/virtual-screen-reader": "^0.38.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

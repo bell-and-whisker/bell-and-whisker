@@ -29,7 +29,7 @@ import {
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { ModalDialog } from "./ui/ModalDialog";
-import { InferenceDialog, InferenceResult, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
+import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
 import { ProbabilityPanel, type ProbProc } from "./ui/ProbabilityPanel";
 import { SimulateHub } from "./ui/SimulateHub";
 import { SurveyPanel } from "./ui/SurveyPanel";
@@ -716,7 +716,7 @@ export function App() {
         </div>
       )}
 
-      <div className="live" aria-live="polite">{status}</div>
+      <div className="live" role="status" aria-live="polite">{status}</div>
 
       <footer className="site">
         <p>Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.</p>
@@ -810,7 +810,7 @@ export function App() {
             setInferenceCard(card);
             setResult({ kind: "notice", title: card.title, message: card.title });
             setMobileTab("results");
-            announce(`${card.title} computed.`);
+            announce(`${card.title} computed. ${inferenceDecision(card, displayDigits)}`);
             restoreFocus();
           }}
         />
