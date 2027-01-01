@@ -7,6 +7,8 @@ import {
   meanAndVariance,
   oneMeanInterval,
   oneMeanTest,
+  oneMeanZInterval,
+  oneMeanZTest,
   oneProportionInterval,
   oneProportionTest,
   oneWayAnova,
@@ -14,6 +16,8 @@ import {
   pairedTest,
   twoMeanInterval,
   twoMeanTest,
+  twoMeanZInterval,
+  twoMeanZTest,
   twoProportionInterval,
   twoProportionTest,
   type Alternative,
@@ -23,10 +27,14 @@ import {
   chiSquareIndependenceFromCounts,
   oneMeanFromSummary,
   oneMeanIntervalFromSummary,
+  oneMeanZFromSummary,
+  oneMeanZIntervalFromSummary,
   pairedFromSummary,
   pairedIntervalFromSummary,
   twoMeanFromSummary,
   twoMeanIntervalFromSummary,
+  twoMeanZFromSummary,
+  twoMeanZIntervalFromSummary,
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
 import { ModalDialog } from "./ModalDialog";
@@ -108,6 +116,9 @@ export function InferenceDialog(props: {
   const [level, setLevel] = useState("0.95");
   const [nullValue, setNullValue] = useState(props.proc === "one-prop" ? "0.5" : "0");
   const [pooled, setPooled] = useState(false);
+  const [useZ, setUseZ] = useState(false);
+  const [sigma, setSigma] = useState("1");
+  const [sigma2, setSigma2] = useState("1");
   const [tukey, setTukey] = useState(false);
   const [alpha, setAlpha] = useState("0.05");
   const [summary, setSummary] = useState("15, 7.9, 1.82");
@@ -193,22 +204,33 @@ export function InferenceDialog(props: {
     }
 
     if (props.proc === "one-mean") {
+      const knownSigma = Number(sigma);
       const test = mode === "summary"
         ? (() => {
             const [n, mean, sd] = summary.split(",").map((s) => Number(s.trim()));
+            if (useZ) {
+              return { test: oneMeanZFromSummary(n, mean, knownSigma, mu0, alt), ci: oneMeanZIntervalFromSummary(n, mean, knownSigma, conf), n, missing: 0, sampleSd: knownSigma };
+            }
             if (!(n > 1) || !(sd >= 0)) throw new Error("Enter n, mean, and SD.");
-            return { test: oneMeanFromSummary(n, mean, sd, mu0, alt), ci: oneMeanIntervalFromSummary(n, mean, sd, conf), n, missing: 0 };
+            return { test: oneMeanFromSummary(n, mean, sd, mu0, alt), ci: oneMeanIntervalFromSummary(n, mean, sd, conf), n, missing: 0, sampleSd: sd };
           })()
         : (() => {
             const col = cells(props.columns, props.rows, column);
             const sample = collectNumeric(col);
+            if (useZ) {
+              if (!(knownSigma > 0)) throw new Error("Enter a known population SD σ greater than 0.");
+              return { test: oneMeanZTest(col, mu0, knownSigma, alt), ci: oneMeanZInterval(col, knownSigma, conf), n: sample.n, missing: sample.missing, sampleSd: knownSigma };
+            }
             if (sample.n < 2) throw new Error("One Mean needs at least 2 numeric values.");
-            return { test: oneMeanTest(col, mu0, alt), ci: oneMeanInterval(col, conf), n: sample.n, missing: sample.missing };
+            const tTest = oneMeanTest(col, mu0, alt);
+            return { test: tTest, ci: oneMeanInterval(col, conf), n: sample.n, missing: sample.missing, sampleSd: sampleSd(tTest.se, sample.n) };
           })();
       return meanCard(title, mode === "summary" ? "Summary of one sample" : column, "μ", mu0, alt, test.test, test.ci, alphaValue,
-        "Use a t procedure when the sample is random and the population is normal or the sample is large enough that the sampling distribution of the mean is close to normal. Look for outliers.",
-        ["n", "x̄", "s", "SE", "Missing or dropped"],
-        [[test.n, test.test.estimate, sampleSd(test.test.se, test.n), test.test.se, test.missing]]);
+        useZ
+          ? "Use a z procedure only when the population SD is known. The sample should be random, and the population should be normal or the sample large enough that the sampling distribution of the mean is close to normal."
+          : "Use a t procedure when the sample is random and the population is normal or the sample is large enough that the sampling distribution of the mean is close to normal. Look for outliers.",
+        useZ ? ["n", "x̄", "σ", "SE", "Missing or dropped"] : ["n", "x̄", "s", "SE", "Missing or dropped"],
+        [[test.n, test.test.estimate, test.sampleSd, test.test.se, test.missing]]);
     }
 
     if (props.proc === "two-means") {
@@ -222,10 +244,15 @@ export function InferenceDialog(props: {
       let sd2: number;
       if (mode === "summary") {
         const nums = summary.split(",").map((s) => Number(s.trim()));
-        if (nums.length < 6 || nums.some((v) => !Number.isFinite(v))) throw new Error("Enter n1, mean1, SD1, n2, mean2, SD2.");
+        if (nums.length < 6 || nums.some((v) => !Number.isFinite(v))) throw new Error(useZ ? "Enter n1, mean1, σ1, n2, mean2, σ2." : "Enter n1, mean1, SD1, n2, mean2, SD2.");
         [n1, mean1, sd1, n2, mean2, sd2] = nums;
-        test = twoMeanFromSummary(n1, mean1, sd1, n2, mean2, sd2, alt, pooled);
-        ci = twoMeanIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf, pooled);
+        if (useZ) {
+          test = twoMeanZFromSummary(n1, mean1, sd1, n2, mean2, sd2, alt);
+          ci = twoMeanZIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf);
+        } else {
+          test = twoMeanFromSummary(n1, mean1, sd1, n2, mean2, sd2, alt, pooled);
+          ci = twoMeanIntervalFromSummary(n1, mean1, sd1, n2, mean2, sd2, conf, pooled);
+        }
       } else {
         const a = cells(props.columns, props.rows, column);
         const b = cells(props.columns, props.rows, column2);
@@ -235,8 +262,17 @@ export function InferenceDialog(props: {
         const statsB = meanAndVariance(sampleB.values);
         n1 = sampleA.n; mean1 = statsA.mean; sd1 = Math.sqrt(statsA.variance);
         n2 = sampleB.n; mean2 = statsB.mean; sd2 = Math.sqrt(statsB.variance);
-        test = twoMeanTest(a, b, alt, pooled);
-        ci = twoMeanInterval(a, b, conf, pooled);
+        if (useZ) {
+          const s1 = Number(sigma);
+          const s2 = Number(sigma2);
+          test = twoMeanZTest(a, b, s1, s2, alt);
+          ci = twoMeanZInterval(a, b, s1, s2, conf);
+          sd1 = s1;
+          sd2 = s2;
+        } else {
+          test = twoMeanTest(a, b, alt, pooled);
+          ci = twoMeanInterval(a, b, conf, pooled);
+        }
       }
       return {
         title,
@@ -249,9 +285,9 @@ export function InferenceDialog(props: {
           ["Sample 2", n2, mean2, sd2, sd2 / Math.sqrt(n2)],
           ["Difference", n1 + n2, test.estimate, "—", test.se],
         ],
-        testCaption: "Two Means test",
-        testColumns: ["Statistic", "df", "P-value"],
-        testRows: [[test.statistic, test.df ?? "—", test.pValue]],
+        testCaption: useZ ? "Two Means z test" : "Two Means test",
+        testColumns: useZ ? ["z", "P-value"] : ["Statistic", "df", "P-value"],
+        testRows: useZ ? [[test.statistic, test.pValue]] : [[test.statistic, test.df ?? "—", test.pValue]],
         intervalCaption: `${ci.level * 100}% confidence interval`,
         intervalColumns: ["Lower", "Upper"],
         intervalRows: [[ci.lower, ci.upper]],
@@ -472,7 +508,28 @@ export function InferenceDialog(props: {
         <label htmlFor="inf-alpha">Significance level α</label>
         <input id="inf-alpha" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
       </div>
-      {props.proc === "two-means" && (
+      {(props.proc === "one-mean" || props.proc === "two-means") && (
+        <label className="check"><input type="checkbox" checked={useZ} onChange={(e) => setUseZ(e.target.checked)} /> Use z with known population SD</label>
+      )}
+      {useZ && props.proc === "one-mean" && mode === "data" && (
+        <div className="field">
+          <label htmlFor="inf-sigma">Known population SD σ</label>
+          <input id="inf-sigma" value={sigma} onChange={(e) => setSigma(e.target.value)} />
+        </div>
+      )}
+      {useZ && props.proc === "two-means" && mode === "data" && (
+        <>
+          <div className="field">
+            <label htmlFor="inf-sigma">Known population SD σ₁</label>
+            <input id="inf-sigma" value={sigma} onChange={(e) => setSigma(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="inf-sigma2">Known population SD σ₂</label>
+            <input id="inf-sigma2" value={sigma2} onChange={(e) => setSigma2(e.target.value)} />
+          </div>
+        </>
+      )}
+      {props.proc === "two-means" && !useZ && (
         <label className="check"><input type="checkbox" checked={pooled} onChange={(e) => setPooled(e.target.checked)} /> Use pooled variance</label>
       )}
       {props.proc === "anova" && (

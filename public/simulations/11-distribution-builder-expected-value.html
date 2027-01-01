@@ -92,6 +92,7 @@ footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy
 header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
 header.site nav a{max-width:100%;white-space:normal}
 </style>
+  <script src="seeded-rng.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
@@ -253,7 +254,7 @@ function drawN(n){
   for(let i = 0; i < ps.length; i++){ acc += ps[i] / sum; cdf.push(acc); }
   cdf[cdf.length - 1] = 1;
   for(let k = 0; k < n; k++){
-    const u = Math.random();
+    const u = BWRandom.random();
     let idx = 0;
     while(idx < cdf.length - 1 && u > cdf[idx]) idx++;
     counts[idx]++;

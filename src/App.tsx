@@ -21,6 +21,9 @@ import {
   histogramBins,
   niceHistogramDefaults,
   linearFit,
+  meanResponseInterval,
+  predictionInterval,
+  slopeInterval,
   summaryMeasures,
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
@@ -982,6 +985,9 @@ function ResultView(props: {
     return (
       <>
         <p className="meta-line">n = {s.n} · missing = {s.missing} · quartiles use the textbook locator method · SD uses n − 1</p>
+        {s.n === 0 && <p className="alert" role="alert">No numeric values were found in {result.column}. Blank cells, NA, and non-numeric text are skipped. Enter numbers, then compute again.</p>}
+        {s.n === 1 && <p className="note">Only 1 numeric value is present. The mean, median, and quartiles equal that value. SD, SE, and variance need at least 2 values, so those cells show an em dash.</p>}
+        {s.n >= 2 && s.sd === 0 && <p className="note">Every numeric value is the same, so the SD and variance are 0.</p>}
         <div className="tablewrap" tabIndex={0} role="region" aria-label="Summary measures">
           <table>
             <caption>Summary measures for {result.column}</caption>
@@ -1048,6 +1054,7 @@ function ResultView(props: {
     return (
       <>
         <p className="meta-line">{stem.note}</p>
+        <p className="note">Stem-and-leaf of {collectNumeric(cells(result.column)).n} values of {result.column}. {stem.rows.length} stems. {stem.note}</p>
         <OutputTable caption={`Stem-and-leaf for ${result.column}`} columns={["Stem", "Leaves", "Count"]} rows={stem.rows.map((r) => [r.stem, r.leaves, r.count])} />
       </>
     );
@@ -1085,7 +1092,17 @@ function ResultView(props: {
     return (
       <>
         <ScatterChart xName={result.x} yName={result.y} x={pairs.x} y={pairs.y} fit={fit} />
-        {fit && (
+        {fit && !Number.isFinite(fit.slope) && (
+          <p className="alert" role="alert">
+            {fit.n < 3
+              ? "A linear fit with inference needs at least 3 complete pairs. Add more rows, then compute again."
+              : "The X values are all the same, so a slope cannot be estimated. Choose an X variable that varies."}
+          </p>
+        )}
+        {fit && Number.isFinite(fit.slope) && fit.n < 3 && (
+          <p className="note">The line and correlation are shown for {fit.n} pairs. Standard errors, t, and P-values need at least 3 complete pairs.</p>
+        )}
+        {fit && Number.isFinite(fit.slope) && (
           <>
             <OutputTable
               caption="Correlation and linear fit"
@@ -1097,6 +1114,17 @@ function ResultView(props: {
               ]}
               note={`ŷ = ${formatNumber(fit.intercept)} + ${formatNumber(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
             />
+            {fit.n >= 3 && Number.isFinite(fit.se) && (
+              <OutputTable
+                caption="Regression intervals at the mean of X"
+                columns={["Interval", "Estimate", "Lower", "Upper"]}
+                rows={[
+                  ["95% CI for slope", formatNumber(fit.slope), formatNumber(slopeInterval(fit).lower), formatNumber(slopeInterval(fit).upper)],
+                  ["95% CI for mean response", formatNumber(meanResponseInterval(fit, fit.xMean).fit), formatNumber(meanResponseInterval(fit, fit.xMean).lower), formatNumber(meanResponseInterval(fit, fit.xMean).upper)],
+                  ["95% prediction interval", formatNumber(predictionInterval(fit, fit.xMean).fit), formatNumber(predictionInterval(fit, fit.xMean).lower), formatNumber(predictionInterval(fit, fit.xMean).upper)],
+                ]}
+              />
+            )}
             <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
           </>
         )}

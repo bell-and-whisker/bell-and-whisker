@@ -1,4 +1,4 @@
-import { pf, pt } from "./distributions";
+import { pf, pt, qt } from "./distributions";
 import { parseNumericCell } from "./descriptive";
 
 export interface PairedSample {
@@ -117,6 +117,41 @@ export function linearFit(pairs: PairedSample): LinearFit {
 
 export function predict(fit: LinearFit, x: number): number {
   return fit.intercept + fit.slope * x;
+}
+
+export interface RegressionInterval {
+  fit: number;
+  lower: number;
+  upper: number;
+  level: number;
+}
+
+function requireInference(fit: LinearFit) {
+  if (!(fit.n >= 3) || !Number.isFinite(fit.se) || !Number.isFinite(fit.slopeSe)) {
+    throw new Error("Regression intervals need at least 3 complete pairs and a varying X variable.");
+  }
+}
+
+export function slopeInterval(fit: LinearFit, level = 0.95): RegressionInterval {
+  requireInference(fit);
+  const t = qt(1 - (1 - level) / 2, fit.df);
+  return { fit: fit.slope, lower: fit.slope - t * fit.slopeSe, upper: fit.slope + t * fit.slopeSe, level };
+}
+
+export function meanResponseInterval(fit: LinearFit, x: number, level = 0.95): RegressionInterval {
+  requireInference(fit);
+  const yhat = predict(fit, x);
+  const t = qt(1 - (1 - level) / 2, fit.df);
+  const se = fit.se * Math.sqrt(1 / fit.n + ((x - fit.xMean) ** 2) / fit.ssx);
+  return { fit: yhat, lower: yhat - t * se, upper: yhat + t * se, level };
+}
+
+export function predictionInterval(fit: LinearFit, x: number, level = 0.95): RegressionInterval {
+  requireInference(fit);
+  const yhat = predict(fit, x);
+  const t = qt(1 - (1 - level) / 2, fit.df);
+  const se = fit.se * Math.sqrt(1 + 1 / fit.n + ((x - fit.xMean) ** 2) / fit.ssx);
+  return { fit: yhat, lower: yhat - t * se, upper: yhat + t * se, level };
 }
 
 export function residuals(pairs: PairedSample, fit: LinearFit): number[] {

@@ -21,6 +21,8 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
   const [scrollTop, setScrollTop] = useState(0);
   const [viewH, setViewH] = useState(360);
   const [focus, setFocus] = useState({ r: 0, c: 0 });
+  const [anchor, setAnchor] = useState({ r: 0, c: 0 });
+  const extendFocus = useRef(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [renameCol, setRenameCol] = useState<number | null>(null);
@@ -48,14 +50,17 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
     const el = scrollerRef.current;
     if (!el) return;
     const top = r * rowH;
-    if (top < el.scrollTop) el.scrollTop = top;
+    const header = rowH;
+    if (top < el.scrollTop + header) el.scrollTop = Math.max(0, top - header);
     else if (top + rowH > el.scrollTop + el.clientHeight) el.scrollTop = top + rowH - el.clientHeight;
   }, [rowH]);
 
-  const move = (r: number, c: number) => {
+  const move = (r: number, c: number, extend = false) => {
     const nr = Math.max(0, Math.min(rowCount - 1, r));
     const nc = Math.max(0, Math.min(colCount - 1, c));
     setFocus({ r: nr, c: nc });
+    if (!extend) setAnchor({ r: nr, c: nc });
+    extendFocus.current = extend;
     setEditing(false);
     ensureVisible(nr);
     requestAnimationFrame(() => {
@@ -89,22 +94,22 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
     }
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      move(focus.r + 1, focus.c);
+      move(focus.r + 1, focus.c, e.shiftKey);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      move(focus.r - 1, focus.c);
+      move(focus.r - 1, focus.c, e.shiftKey);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      move(focus.r, focus.c + 1);
+      move(focus.r, focus.c + 1, e.shiftKey);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      move(focus.r, focus.c - 1);
+      move(focus.r, focus.c - 1, e.shiftKey);
     } else if (e.key === "Home") {
       e.preventDefault();
-      move(focus.r, 0);
+      move(focus.r, 0, e.shiftKey);
     } else if (e.key === "End") {
       e.preventDefault();
-      move(focus.r, colCount - 1);
+      move(focus.r, colCount - 1, e.shiftKey);
     } else if (e.key === "Enter" || e.key === "F2") {
       e.preventDefault();
       setDraft(rows[focus.r]?.[focus.c] ?? "");
@@ -154,10 +159,28 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
   };
 
   const onCopy = (e: React.ClipboardEvent) => {
-    const value = rows[focus.r]?.[focus.c] ?? "";
-    e.clipboardData.setData("text/plain", value);
+    const r0 = Math.min(anchor.r, focus.r);
+    const r1 = Math.max(anchor.r, focus.r);
+    const c0 = Math.min(anchor.c, focus.c);
+    const c1 = Math.max(anchor.c, focus.c);
+    const lines: string[] = [];
+    for (let r = r0; r <= r1; r++) {
+      const cells: string[] = [];
+      for (let c = c0; c <= c1; c++) cells.push(rows[r]?.[c] ?? "");
+      lines.push(cells.join("\t"));
+    }
+    e.clipboardData.setData("text/plain", lines.join("\n"));
     e.preventDefault();
-    onAnnounce(`Copied ${columns[focus.c]} row ${focus.r + 1}`);
+    const n = (r1 - r0 + 1) * (c1 - c0 + 1);
+    onAnnounce(n === 1 ? `Copied ${columns[focus.c]} row ${focus.r + 1}` : `Copied ${n} cells`);
+  };
+
+  const inRange = (r: number, c: number) => {
+    const r0 = Math.min(anchor.r, focus.r);
+    const r1 = Math.max(anchor.r, focus.r);
+    const c0 = Math.min(anchor.c, focus.c);
+    const c1 = Math.max(anchor.c, focus.c);
+    return r >= r0 && r <= r1 && c >= c0 && c <= c1;
   };
 
   const visibleRows = useMemo(() => {
@@ -247,6 +270,7 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
           aria-label={caption}
           aria-rowcount={rowCount + 1}
           aria-colcount={colCount + 1}
+          aria-multiselectable="true"
           className="aria-grid"
           onKeyDown={onKeyDown}
           onPaste={onPaste}
@@ -278,12 +302,16 @@ export function DataGrid({ columns, rows, caption, onChange, onAnnounce }: DataG
                       key={c}
                       role="gridcell"
                       aria-colindex={c + 2}
-                      aria-selected={selected}
+                      aria-selected={inRange(r, c)}
                       data-r={r}
                       data-c={c}
                       tabIndex={selected ? 0 : -1}
-                      className={`grid-cell${selected ? " focused" : ""}`}
-                      onFocus={() => setFocus({ r, c })}
+                      className={`grid-cell${selected ? " focused" : ""}${inRange(r, c) ? " selected" : ""}`}
+                      onFocus={() => {
+                        setFocus({ r, c });
+                        if (!extendFocus.current) setAnchor({ r, c });
+                        extendFocus.current = false;
+                      }}
                       onDoubleClick={() => {
                         setFocus({ r, c });
                         setDraft(value);

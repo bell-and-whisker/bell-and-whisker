@@ -48,6 +48,12 @@ export function oneProportionTest(
   p0: number,
   alternative: Alternative = "two",
 ): TestResult {
+  if (!(n > 0) || successes < 0 || successes > n) {
+    throw new Error("Enter a sample size of at least 1 and a success count between 0 and n.");
+  }
+  if (!(p0 > 0 && p0 < 1)) {
+    throw new Error("The null proportion p0 must be strictly between 0 and 1. A z test cannot use p0 = 0 or p0 = 1.");
+  }
   const phat = successes / n;
   const se = Math.sqrt((p0 * (1 - p0)) / n);
   const z = (phat - p0) / se;
@@ -67,6 +73,9 @@ export function oneProportionInterval(
   n: number,
   level = 0.95,
 ): IntervalResult {
+  if (!(n > 0) || successes < 0 || successes > n) {
+    throw new Error("Enter a sample size of at least 1 and a success count between 0 and n.");
+  }
   const phat = successes / n;
   const se = Math.sqrt((phat * (1 - phat)) / n);
   const z = qnorm(1 - (1 - level) / 2);
@@ -77,7 +86,9 @@ export function oneProportionInterval(
     lower: phat - z * se,
     upper: phat + z * se,
     n,
-    method: "Wald interval (SE uses p-hat)",
+    method: phat === 0 || phat === 1
+      ? "Wald interval (SE uses p-hat). The sample proportion is 0 or 1, so the Wald standard error is 0 and the interval collapses. Use a method that allows 0 successes or 0 failures, such as Agresti–Coull, before interpreting this interval."
+      : "Wald interval (SE uses p-hat)",
   };
 }
 
@@ -91,10 +102,16 @@ export function twoProportionTest(
   alternative: Alternative = "two",
   delta0 = 0,
 ): TestResult {
+  if (!(n1 > 0 && n2 > 0) || x1 < 0 || x2 < 0 || x1 > n1 || x2 > n2) {
+    throw new Error("Enter both sample sizes and success counts between 0 and n.");
+  }
   const p1 = x1 / n1;
   const p2 = x2 / n2;
   const diff = p1 - p2;
   const pooled = (x1 + x2) / (n1 + n2);
+  if (pooled === 0 || pooled === 1) {
+    throw new Error("The pooled sample proportion is 0 or 1, so the two-proportion z standard error is 0. The test needs at least one success and one failure across the two samples.");
+  }
   const se = Math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2));
   const z = (diff - delta0) / se;
   return {
@@ -141,7 +158,9 @@ export function oneMeanTest(
   const sample = collectNumeric(cells);
   const { mean, variance } = meanAndVariance(sample.values);
   const n = sample.n;
+  if (n < 2) throw new Error("A one-sample t test needs at least 2 numeric values.");
   const sd = Math.sqrt(variance);
+  if (!(sd > 0)) throw new Error("Every value is the same, so the sample SD is 0 and the t statistic is undefined. Enter data with some variation.");
   const se = sd / Math.sqrt(n);
   const df = n - 1;
   const t = (mean - mu0) / se;
@@ -165,7 +184,10 @@ export function oneMeanInterval(
   const sample = collectNumeric(cells);
   const { mean, variance } = meanAndVariance(sample.values);
   const n = sample.n;
-  const se = Math.sqrt(variance) / Math.sqrt(n);
+  if (n < 2) throw new Error("A one-sample t interval needs at least 2 numeric values.");
+  const sd = Math.sqrt(variance);
+  if (!(sd > 0)) throw new Error("Every value is the same, so the sample SD is 0 and the t interval is undefined. Enter data with some variation.");
+  const se = sd / Math.sqrt(n);
   const df = n - 1;
   const tcrit = qt(1 - (1 - level) / 2, df);
   return {
@@ -196,6 +218,7 @@ export function twoMeanTest(
   const mb = meanAndVariance(b.values);
   const n1 = a.n;
   const n2 = b.n;
+  if (n1 < 2 || n2 < 2) throw new Error("A two-sample t test needs at least 2 numeric values in each sample.");
   const diff = ma.mean - mb.mean;
   let se: number;
   let df: number;
@@ -211,6 +234,9 @@ export function twoMeanTest(
     se = Math.sqrt(v1 + v2);
     df = ((v1 + v2) * (v1 + v2)) / ((v1 * v1) / (n1 - 1) + (v2 * v2) / (n2 - 1));
     method = "Two-sample t test (Welch)";
+  }
+  if (!(se > 0) || !Number.isFinite(df)) {
+    throw new Error("Both samples have zero variance, so the two-sample t statistic is undefined. Enter data with some variation.");
   }
   const t = (diff - delta0) / se;
   return {
@@ -238,6 +264,7 @@ export function twoMeanInterval(
   const mb = meanAndVariance(b.values);
   const n1 = a.n;
   const n2 = b.n;
+  if (n1 < 2 || n2 < 2) throw new Error("A two-sample t interval needs at least 2 numeric values in each sample.");
   const diff = ma.mean - mb.mean;
   let se: number;
   let df: number;
@@ -253,6 +280,9 @@ export function twoMeanInterval(
     se = Math.sqrt(v1 + v2);
     df = ((v1 + v2) * (v1 + v2)) / ((v1 * v1) / (n1 - 1) + (v2 * v2) / (n2 - 1));
     method = "Two-sample t interval (Welch)";
+  }
+  if (!(se > 0) || !Number.isFinite(df)) {
+    throw new Error("Both samples have zero variance, so the two-sample t interval is undefined. Enter data with some variation.");
   }
   const tcrit = qt(1 - (1 - level) / 2, df);
   return {
@@ -299,8 +329,11 @@ export function pairedTest(
   alternative: Alternative = "two",
 ): TestResult & { nPairs: number; dropped: number } {
   const p = pairedDifferences(aCells, bCells);
+  if (p.nPairs < 2) throw new Error("A paired t test needs at least 2 complete pairs.");
   const { mean, variance } = meanAndVariance(p.diffs);
-  const se = Math.sqrt(variance) / Math.sqrt(p.nPairs);
+  const sd = Math.sqrt(variance);
+  if (!(sd > 0)) throw new Error("Every paired difference is the same, so the SD of the differences is 0 and the t statistic is undefined.");
+  const se = sd / Math.sqrt(p.nPairs);
   const df = p.nPairs - 1;
   const t = (mean - mu0) / se;
   return {
@@ -323,8 +356,11 @@ export function pairedInterval(
   level = 0.95,
 ): IntervalResult & { nPairs: number; dropped: number } {
   const p = pairedDifferences(aCells, bCells);
+  if (p.nPairs < 2) throw new Error("A paired t interval needs at least 2 complete pairs.");
   const { mean, variance } = meanAndVariance(p.diffs);
-  const se = Math.sqrt(variance) / Math.sqrt(p.nPairs);
+  const sd = Math.sqrt(variance);
+  if (!(sd > 0)) throw new Error("Every paired difference is the same, so the SD of the differences is 0 and the t interval is undefined.");
+  const se = sd / Math.sqrt(p.nPairs);
   const df = p.nPairs - 1;
   const tcrit = qt(1 - (1 - level) / 2, df);
   return {
@@ -358,7 +394,9 @@ export function chiSquareGof(
   expected?: number[],
 ): ChiSquareResult {
   const k = observed.length;
+  if (k < 2) throw new Error("A goodness-of-fit test needs at least 2 categories.");
   const n = observed.reduce((s, v) => s + v, 0);
+  if (!(n > 0)) throw new Error("A goodness-of-fit test needs a positive total count.");
   let exp: number[];
   if (!expected || expected.length === 0) {
     exp = observed.map(() => n / k);
@@ -380,7 +418,7 @@ export function chiSquareGof(
     pValue: pchisqUpper(stat, df),
     n,
     expected: exp,
-    warning: small ? "At least one expected count is less than 5." : undefined,
+    warning: small ? "At least one expected count is less than 5. The chi-square approximation may be unreliable; textbooks usually require every expected count to be at least 5." : undefined,
     method: "Chi-square goodness-of-fit (no continuity correction)",
   };
 }
@@ -399,13 +437,16 @@ export function chiSquareIndependence(
     }
   }
   const df = (table.rowLabels.length - 1) * (table.colLabels.length - 1);
+  if (!(df > 0)) {
+    throw new Error("A chi-square test of independence needs at least 2 rows and 2 columns. One row or one column leaves 0 degrees of freedom.");
+  }
   return {
     statistic: stat,
     df,
-    pValue: df > 0 ? pchisqUpper(stat, df) : NaN,
+    pValue: pchisqUpper(stat, df),
     n: table.total,
     expected: table.expected.flat(),
-    warning: small ? "At least one expected count is less than 5." : undefined,
+    warning: small ? "At least one expected count is less than 5. The chi-square approximation may be unreliable; textbooks usually require every expected count to be at least 5." : undefined,
     method: "Chi-square test of independence (no continuity correction)",
     table,
   };
@@ -454,6 +495,7 @@ export function oneWayAnova(
   }).filter((g) => g.n > 0);
 
   const k = parsed.length;
+  if (k < 2) throw new Error("One-way ANOVA needs at least 2 groups with numeric values.");
   const N = parsed.reduce((s, g) => s + g.n, 0);
   const grand = parsed.reduce((s, g) => s + g.mean * g.n, 0) / N;
   let ssBetween = 0;
@@ -465,10 +507,14 @@ export function oneWayAnova(
   const dfBetween = k - 1;
   const dfWithin = N - k;
   const dfTotal = N - 1;
-  const msBetween = dfBetween > 0 ? ssBetween / dfBetween : NaN;
-  const msWithin = dfWithin > 0 ? ssWithin / dfWithin : NaN;
-  const f = msWithin === 0 ? Infinity : msBetween / msWithin;
-  const pValue = dfBetween > 0 && dfWithin > 0 ? (Number.isFinite(f) ? 1 - pf(f, dfBetween, dfWithin) : 0) : NaN;
+  if (!(dfWithin > 0)) throw new Error("One-way ANOVA needs more observations than groups so the within-group degrees of freedom are at least 1.");
+  const msBetween = ssBetween / dfBetween;
+  const msWithin = ssWithin / dfWithin;
+  if (!(msWithin > 0)) {
+    throw new Error("Every group has zero variance, so the ANOVA F statistic is undefined. Enter data with some variation inside the groups.");
+  }
+  const f = msBetween / msWithin;
+  const pValue = 1 - pf(f, dfBetween, dfWithin);
   return {
     groups: parsed.map(({ name, n, mean, sd, se }) => ({ name, n, mean, sd, se })),
     dfBetween,
@@ -482,5 +528,111 @@ export function oneWayAnova(
     f,
     pValue,
     method: "One-way ANOVA",
+  };
+}
+
+/* ---------- z tests with a known population SD ---------- */
+
+export function oneMeanZTest(
+  cells: Array<string | number | null | undefined>,
+  mu0: number,
+  sigma: number,
+  alternative: Alternative = "two",
+): TestResult {
+  if (!(sigma > 0)) throw new Error("The known population SD σ must be greater than 0.");
+  const sample = collectNumeric(cells);
+  if (sample.n < 1) throw new Error("A one-sample z test needs at least 1 numeric value.");
+  const { mean } = meanAndVariance(sample.values);
+  const se = sigma / Math.sqrt(sample.n);
+  const z = (mean - mu0) / se;
+  return {
+    statistic: z,
+    pValue: zP(z, alternative),
+    estimate: mean,
+    se,
+    n: sample.n,
+    missing: sample.missing,
+    alternative,
+    method: "One-sample z test (known σ)",
+  };
+}
+
+export function oneMeanZInterval(
+  cells: Array<string | number | null | undefined>,
+  sigma: number,
+  level = 0.95,
+): IntervalResult {
+  if (!(sigma > 0)) throw new Error("The known population SD σ must be greater than 0.");
+  const sample = collectNumeric(cells);
+  if (sample.n < 1) throw new Error("A one-sample z interval needs at least 1 numeric value.");
+  const { mean } = meanAndVariance(sample.values);
+  const se = sigma / Math.sqrt(sample.n);
+  const z = qnorm(1 - (1 - level) / 2);
+  return {
+    estimate: mean,
+    se,
+    level,
+    lower: mean - z * se,
+    upper: mean + z * se,
+    n: sample.n,
+    missing: sample.missing,
+    method: "One-sample z interval (known σ)",
+  };
+}
+
+export function twoMeanZTest(
+  aCells: Array<string | number | null | undefined>,
+  bCells: Array<string | number | null | undefined>,
+  sigma1: number,
+  sigma2: number,
+  alternative: Alternative = "two",
+  delta0 = 0,
+): TestResult {
+  if (!(sigma1 > 0 && sigma2 > 0)) throw new Error("Both known population SDs must be greater than 0.");
+  const a = collectNumeric(aCells);
+  const b = collectNumeric(bCells);
+  if (a.n < 1 || b.n < 1) throw new Error("A two-sample z test needs at least 1 numeric value in each sample.");
+  const ma = meanAndVariance(a.values);
+  const mb = meanAndVariance(b.values);
+  const diff = ma.mean - mb.mean;
+  const se = Math.sqrt((sigma1 * sigma1) / a.n + (sigma2 * sigma2) / b.n);
+  const z = (diff - delta0) / se;
+  return {
+    statistic: z,
+    pValue: zP(z, alternative),
+    estimate: diff,
+    se,
+    n: a.n + b.n,
+    missing: a.missing + b.missing,
+    alternative,
+    method: "Two-sample z test (known σ1 and σ2)",
+  };
+}
+
+export function twoMeanZInterval(
+  aCells: Array<string | number | null | undefined>,
+  bCells: Array<string | number | null | undefined>,
+  sigma1: number,
+  sigma2: number,
+  level = 0.95,
+): IntervalResult {
+  if (!(sigma1 > 0 && sigma2 > 0)) throw new Error("Both known population SDs must be greater than 0.");
+  const a = collectNumeric(aCells);
+  const b = collectNumeric(bCells);
+  if (a.n < 1 || b.n < 1) throw new Error("A two-sample z interval needs at least 1 numeric value in each sample.");
+  const ma = meanAndVariance(a.values);
+  const mb = meanAndVariance(b.values);
+  const diff = ma.mean - mb.mean;
+  const se = Math.sqrt((sigma1 * sigma1) / a.n + (sigma2 * sigma2) / b.n);
+  const z = qnorm(1 - (1 - level) / 2);
+  return {
+    estimate: diff,
+    se,
+    level,
+    lower: diff - z * se,
+    upper: diff + z * se,
+    n: a.n + b.n,
+    missing: a.missing + b.missing,
+    method: "Two-sample z interval (known σ1 and σ2)",
   };
 }

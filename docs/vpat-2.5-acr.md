@@ -18,8 +18,8 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 ## Evaluation methods used
 
 - **Automated:** axe-core through Playwright, tags `wcag2a`, `wcag2aa`, `wcag21a`, and `wcag21aa`, in Chromium, on every pull request. The gate requires zero violations. The Sprint 2A and Pages checks, and the local Sprint 2B embed checks, reported zero axe violations on the tested screens.
-- **Automated keyboard, reflow, graph, and embed checks:** `tests/e2e/keyboard.spec.ts`, `tests/e2e/reflow.spec.ts`, `tests/e2e/graphs.spec.ts`, `tests/e2e/phase1-regressions.spec.ts`, `tests/e2e/simulations.spec.ts`, and `tests/e2e/embed.spec.ts`.
-- **Manual:** keyboard-only workflow, focus visibility, 200% text zoom, 400% browser zoom, forced colors, and color-blindness filters. Pending manual verification at Gate 2.
+- **Automated keyboard, reflow, graph, and embed checks:** `tests/e2e/keyboard.spec.ts`, `tests/e2e/reflow.spec.ts`, `tests/e2e/graphs.spec.ts`, `tests/e2e/phase1-regressions.spec.ts`, `tests/e2e/simulations.spec.ts`, `tests/e2e/embed.spec.ts`, and `tests/e2e/a11y-deep.spec.ts`. The deep check covers every menu, dialog Escape and focus return, grid editing and range selection, survey tools, calculators, the simulation hub, focus-indicator contrast, sticky grid headers, accessibility-tree names, 320 px reflow, 200% and 400% zoom with a menu still usable, text spacing, presentation-mode contrast, forced-colors graph marks and focus rings, reduced motion and Pause/Resume on every animated simulation, text alternatives and data tables for the histogram, boxplot, dotplot, bar, pie, scatter, regression line, QQ plot, time plot, stem-and-leaf, probability plots, and simulation plots, alt text that updates when bin width or calculator inputs change, error text with a correction, status messages, hover that does not open menus, and 24 px target size.
+- **Manual:** NVDA, VoiceOver, and ChromeVox wording. The steps are in `docs/manual-at-checklist.md`. Pending manual verification at Gate 2.
 - **Assistive technology:** NVDA, VoiceOver, and ChromeVox. Pending manual verification at Gate 2.
 - **Institutional review:** Ventura College accessibility office. [TBD: review outcome]
 
@@ -45,7 +45,7 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 
 | Criteria | Conformance Level | Remarks and Explanations |
 |---|---|---|
-| 1.1.1 Non-text Content | Partially Supports | Graphs are SVG images with a title, a description, and a companion data table. Automated chart checks passed. Whether each description gives the key values is pending manual verification at Gate 2. |
+| 1.1.1 Non-text Content | Partially Supports | Graphs are SVG images with a title, a description, and a companion data table. Automated checks cover the histogram, boxplot, dotplot, bar, pie, scatter, regression line, QQ plot, time plot, stem-and-leaf text, normal/t/chi-square/F/binomial plots, and simulation plots. Histogram alt text updates when the bin width changes, and probability-plot alt text updates when the cutoff changes. Whether each description gives the key values a listener needs is pending manual verification at Gate 2. |
 | 1.2.1 Audio-only and Video-only (Prerecorded) | Not Applicable | The app and the bundled simulation pages have no audio or video elements. |
 | 1.2.2 Captions (Prerecorded) | Not Applicable | No synchronized media. |
 | 1.2.3 Audio Description or Media Alternative (Prerecorded) | Not Applicable | No prerecorded video. |
@@ -54,15 +54,15 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 | 1.3.3 Sensory Characteristics | Partially Supports | Instructions use text labels. A manual review of every help string is pending at Gate 2. |
 | 1.4.1 Use of Color | Partially Supports | Pie slices and legend swatches use patterns. Other graphs use labels or separate panels. Color-blindness filter checks are pending at Gate 2. |
 | 1.4.2 Audio Control | Not Applicable | The app plays no audio. |
-| 2.1.1 Keyboard | Partially Supports | Automated tests cover the grid, menus, skip link, and dialogs in Chromium. A full keyboard-only lab pass is pending at Gate 2. |
-| 2.1.2 No Keyboard Trap | Partially Supports | Tab leaves the grid. Modal dialogs trap focus and close on Escape. Manual confirmation across browsers is pending at Gate 2. |
+| 2.1.1 Keyboard | Partially Supports | Automated Chromium tests open every menu, edit grid cells, select a range with Shift+Arrow, add rows and columns, and reach the survey tools, calculators, and simulation hub. A screen-reader keyboard pass is pending at Gate 2. |
+| 2.1.2 No Keyboard Trap | Partially Supports | Tab leaves the grid. Modal dialogs keep Tab inside, close on Escape, and return focus to the menu button. Manual confirmation across browsers is pending at Gate 2. |
 | 2.1.4 Character Key Shortcuts | Supports | No single-character shortcuts. Grid keys act only when the grid has focus. |
 | 2.2.1 Timing Adjustable | Supports | The app sets no time limit. The update notice waits for the student to choose Reload. |
-| 2.2.2 Pause, Stop, Hide | Partially Supports | The app stylesheet honors reduced motion. Some simulation pages animate trials and provide Pause and Resume. A manual check that every moving simulation can be paused is pending at Gate 2. |
-| 2.3.1 Three Flashes or Below Threshold | Partially Supports | No flashing content was found in the app. A manual review of the simulation animations is pending at Gate 2. |
+| 2.2.2 Pause, Stop, Hide | Supports | The app and simulation stylesheets honor reduced motion. Automated checks open each animated simulation with reduced motion on, confirm Pause, and confirm that Pause changes to Resume. |
+| 2.3.1 Three Flashes or Below Threshold | Partially Supports | No flashing content was found in the automated review. A manual review of the simulation animations is pending at Gate 2. |
 | 2.4.1 Bypass Blocks | Supports | A skip link is the first Tab stop. Automated keyboard tests check it. |
 | 2.4.2 Page Titled | Partially Supports | The app title is "Bell and Whisker". The title does not change when a data set opens. Simulation pages have their own titles. |
-| 2.4.3 Focus Order | Partially Supports | Automated dialog tests check focus entry, Escape, and focus return. A full manual focus-order pass is pending at Gate 2. |
+| 2.4.3 Focus Order | Partially Supports | Automated tests walk every menu and check dialog focus entry, Escape, and focus return. Focused grid cells scroll clear of the sticky header. A screen-reader focus-order pass is pending at Gate 2. |
 | 2.4.4 Link Purpose (In Context) | Partially Supports | Visible link text is used for simulations, help, and the embed fallback. A manual review of every link is pending at Gate 2. |
 | 2.5.1 Pointer Gestures | Not Applicable | Actions use a single click, tap, or key. |
 | 2.5.2 Pointer Cancellation | Supports | Controls use native buttons and inputs, which activate on the click or up event. |
@@ -71,10 +71,10 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 | 3.1.1 Language of Page | Supports | `index.html` and the simulation pages set `lang="en"`. |
 | 3.2.1 On Focus | Partially Supports | Focusing a control does not open a dialog. Manual confirmation is pending at Gate 2. |
 | 3.2.2 On Input | Partially Supports | Changing a select does not submit a procedure until Compute. Manual confirmation is pending at Gate 2. |
-| 3.3.1 Error Identification | Partially Supports | Dialog errors use `role="alert"` and text. axe checks the error state. Screen-reader announcement is pending at Gate 2. |
-| 3.3.2 Labels or Instructions | Partially Supports | Inputs have labels. Manual review of every dialog instruction is pending at Gate 2. |
+| 3.3.1 Error Identification | Partially Supports | Dialog and calculator errors use text, and dialog errors use `role="alert"`. Zero variance, n under 2, p0 of 0 or 1, and a standard deviation of 0 produce a sentence that says what to fix. Screen-reader announcement is pending at Gate 2. |
+| 3.3.2 Labels or Instructions | Partially Supports | Inputs have labels, including the known-σ fields and the simulation seed field. Manual review of every dialog instruction is pending at Gate 2. |
 | 4.1.1 Parsing | Partially Supports | The app is built from React components. A full HTML validation pass is pending at Gate 2. WCAG 2.2 treats this criterion as always satisfied; this report uses WCAG 2.1. |
-| 4.1.2 Name, Role, Value | Partially Supports | Menus, the grid, and dialogs expose names and roles. axe checks passed. Screen-reader checks are pending at Gate 2. |
+| 4.1.2 Name, Role, Value | Partially Supports | Menus, the grid, and dialogs expose names and roles. The grid sets `role="grid"`, `aria-rowcount`, `aria-colcount`, `aria-multiselectable`, and `aria-selected`. axe checks passed. Screen-reader checks are pending at Gate 2. |
 
 ### Table 2: Success Criteria, Level AA
 
@@ -84,22 +84,22 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 | 1.2.5 Audio Description (Prerecorded) | Not Applicable | No prerecorded video. |
 | 1.3.4 Orientation | Supports | The stylesheet does not lock orientation. |
 | 1.3.5 Identify Input Purpose | Not Applicable | Inputs are data values and analysis settings, not personal autocomplete fields. The survey builder can ask course questions; those questions are written by the instructor. |
-| 1.4.3 Contrast (Minimum) | Partially Supports | axe contrast checks passed on the tested screens. SVG text still needs manual measurement at Gate 2. |
-| 1.4.4 Resize Text | Partially Supports | A 640 px automated check stands in for 200% zoom. Manual text-only zoom is pending at Gate 2. |
+| 1.4.3 Contrast (Minimum) | Partially Supports | axe contrast checks passed. Automated checks also measure heading and menu-button contrast in the default view and in Presentation Mode. SVG text still needs a manual measurement at Gate 2. |
+| 1.4.4 Resize Text | Partially Supports | Automated checks cover a 640 px layout, 200% CSS zoom, and 400% CSS zoom, and confirm the Describe menu still opens at 400%. Manual text-only zoom is pending at Gate 2. |
 | 1.4.5 Images of Text | Supports | Graphs use SVG text. The app does not use raster images of text. |
-| 1.4.10 Reflow | Partially Supports | Automated tests check 320 px with no page-level horizontal overflow. The data grid scrolls inside its own region. Manual clipping review is pending at Gate 2. |
-| 1.4.11 Non-text Contrast | Partially Supports | Control borders and graph marks are designed for contrast. Manual measurement is pending at Gate 2. |
-| 1.4.12 Text Spacing | Partially Supports | No automated text-spacing test exists yet. Pending manual verification at Gate 2. |
-| 1.4.13 Content on Hover or Focus | Partially Supports | Menus open by click or key, not by hover alone. Manual review is pending at Gate 2. |
+| 1.4.10 Reflow | Partially Supports | Automated tests check 320 px, the 400% zoom equivalent, with no page-level horizontal overflow. The data grid scrolls inside its own region. Manual clipping review is pending at Gate 2. |
+| 1.4.11 Non-text Contrast | Partially Supports | The focus outline is at least 3:1 against the page backgrounds used in the automated check. Grid lines and control borders use `#5B6B73`. Forced-colors mode keeps the focused grid cell, the Describe focus ring, and histogram marks visible. Manual measurement of every graph mark is pending at Gate 2. |
+| 1.4.12 Text Spacing | Partially Supports | An automated check applies the WCAG text-spacing values and confirms the menus and grid stay available with no page-level overflow. Manual review of clipped labels is pending at Gate 2. |
+| 1.4.13 Content on Hover or Focus | Supports | An automated check hovers the Describe button and confirms the menu does not open. No control relies on a title attribute as its only name. |
 | 2.4.5 Multiple Ways | Not Applicable | The app is one workspace. Help opens from the menus. Separate documentation pages are not part of the student app. |
 | 2.4.6 Headings and Labels | Partially Supports | Headings and labels are present. Manual review is pending at Gate 2. |
-| 2.4.7 Focus Visible | Partially Supports | A 3 px focus outline is defined. Manual check on every control is pending at Gate 2. |
+| 2.4.7 Focus Visible | Partially Supports | A 3 px focus outline is defined, and an automated check confirms the Describe button shows a visible outline at least 2 px wide. Forced-colors mode uses the Highlight outline. A manual check on every control is pending at Gate 2. |
 | 3.1.2 Language of Parts | Supports | The interface is in English. No other-language passages are used. |
 | 3.2.3 Consistent Navigation | Supports | The same menus appear on every view. Narrow screens add tabs for the same areas. |
 | 3.2.4 Consistent Identification | Partially Supports | Menu labels follow `docs/menu-paths.md`. A manual consistency review is pending at Gate 2. |
-| 3.3.3 Error Suggestion | Partially Supports | Import and procedure errors say what to correct. A full message review is pending at Gate 2. |
+| 3.3.3 Error Suggestion | Partially Supports | Import, procedure, and calculator errors say what to correct, including zero variance, too few values, and invalid probability inputs. A full message review with a screen reader is pending at Gate 2. |
 | 3.3.4 Error Prevention (Legal, Financial, Data) | Partially Supports | The app handles no legal or financial transactions. Replacing a data set is immediate. Whether that needs a confirmation is pending review at Gate 2. |
-| 4.1.3 Status Messages | Partially Supports | Status text is in a polite live region. Screen-reader confirmation is pending at Gate 2. |
+| 4.1.3 Status Messages | Partially Supports | Status text is in a polite live region. Probability results update only after Compute, so typing does not spam the live region. Screen-reader confirmation is pending at Gate 2. |
 
 ### Table 3: Success Criteria, Level AAA
 

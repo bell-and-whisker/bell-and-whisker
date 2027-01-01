@@ -1,6 +1,6 @@
 import { dbinom, pbinom, pchisq, pf, pnorm, pt, qbinom, qchisq, qf, qnorm, qt } from "./distributions";
 
-export type AreaKind = "left" | "right" | "between" | "outside";
+export type AreaKind = "left" | "right" | "between" | "outside" | "left-strict" | "right-strict" | "equal";
 
 export interface AreaResult {
   probability: number;
@@ -38,11 +38,11 @@ export function fArea(df1: number, df2: number, kind: AreaKind, a: number, b = a
 }
 
 function continuousArea(name: string, kind: AreaKind, a: number, b: number, cdf: (x: number) => number): AreaResult {
-  if (kind === "left") {
+  if (kind === "left" || kind === "left-strict" || kind === "equal") {
     const p = cdf(a);
     return { probability: p, description: `${name}: P(X ≤ ${a}) = ${p}` };
   }
-  if (kind === "right") {
+  if (kind === "right" || kind === "right-strict") {
     const p = 1 - cdf(a);
     return { probability: p, description: `${name}: P(X ≥ ${a}) = ${p}` };
   }
@@ -59,10 +59,25 @@ export function binomialArea(n: number, p: number, kind: AreaKind, a: number, b 
     const prob = left(a);
     return { probability: prob, description: `P(X ≤ ${a}) = ${prob}` };
   }
+  if (kind === "left-strict") {
+    const k = Math.ceil(a) - 1;
+    const prob = left(k);
+    return { probability: prob, description: `P(X < ${a}) = ${prob}` };
+  }
+  if (kind === "equal") {
+    const k = Math.round(a);
+    const prob = Number.isInteger(a) || Math.abs(a - k) < 1e-12 ? dbinom(k, n, p) : 0;
+    return { probability: prob, description: `P(X = ${a}) = ${prob}` };
+  }
   if (kind === "right") {
     const k = Math.ceil(a);
     const prob = k <= 0 ? 1 : 1 - left(k - 1);
     return { probability: prob, description: `P(X ≥ ${a}) = ${prob}` };
+  }
+  if (kind === "right-strict") {
+    const k = Math.floor(a) + 1;
+    const prob = k <= 0 ? 1 : 1 - left(k - 1);
+    return { probability: prob, description: `P(X > ${a}) = ${prob}` };
   }
   const lo = Math.ceil(Math.min(a, b));
   const hi = Math.floor(Math.max(a, b));
@@ -84,9 +99,21 @@ export function discreteArea(
     const probability = sum((v) => v <= a);
     return { probability, description: `P(X ≤ ${a}) = ${probability}` };
   }
+  if (kind === "left-strict") {
+    const probability = sum((v) => v < a);
+    return { probability, description: `P(X < ${a}) = ${probability}` };
+  }
+  if (kind === "equal") {
+    const probability = sum((v) => v === a);
+    return { probability, description: `P(X = ${a}) = ${probability}` };
+  }
   if (kind === "right") {
     const probability = sum((v) => v >= a);
     return { probability, description: `P(X ≥ ${a}) = ${probability}` };
+  }
+  if (kind === "right-strict") {
+    const probability = sum((v) => v > a);
+    return { probability, description: `P(X > ${a}) = ${probability}` };
   }
   const lo = Math.min(a, b);
   const hi = Math.max(a, b);
