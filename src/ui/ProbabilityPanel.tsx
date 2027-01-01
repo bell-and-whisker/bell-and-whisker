@@ -9,10 +9,12 @@ import {
   fArea,
   inverseBinomial,
   inverseChiSquare,
+  inverseDiscrete,
   inverseF,
   inverseNormal,
   inverseT,
   normalArea,
+  parseDiscretePairs,
   tArea,
   type AreaKind,
 } from "../stats/probability-calc";
@@ -42,8 +44,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
   const [kind, setKind] = useState<AreaKind>("left");
   const [a, setA] = useState(proc === "binomial" ? "5" : "1");
   const [b, setB] = useState("2");
-  const [lookup, setLookup] = useState<"area" | "inverse">("area");
-  const [tail, setTail] = useState<"left" | "right" | "two">("left");
+  const [tail, setTail] = useState<"left" | "right">("left");
   const [prob, setProb] = useState("0.8413");
   const [tab, setTab] = useState<"tail" | "between">("tail");
   const [driver, setDriver] = useState<"x" | "prob">("x");
@@ -65,12 +66,11 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
   }, [digits]);
 
   useEffect(() => {
-    if (proc === "custom") return;
     const handle = window.setTimeout(() => computeLive(), 250);
     return () => window.clearTimeout(handle);
     // Live calculator follows the field edited last.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [proc, mean, sd, df, df2, n, p, kind, a, b, prob, tab, driver, digits]);
+  }, [proc, mean, sd, df, df2, n, p, kind, a, b, prob, tab, driver, digits, custom]);
 
   function computeLive(): { text: string; probability: number } {
     try {
@@ -89,7 +89,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       setComputed(next);
       return next;
     } catch (err) {
-      const next = { text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN };
+      const next = { text: t(err instanceof Error ? err.message : "Check the inputs."), probability: NaN };
       setComputed(next);
       return next;
     }
@@ -114,6 +114,10 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       requireDf(Number(df2), "Denominator df");
       return inverseF(Number(df), Number(df2), target, side).value;
     }
+    if (proc === "custom") {
+      const pairs = parseDiscretePairs(custom);
+      return inverseDiscrete(pairs.values, pairs.probs, target, side);
+    }
     requireBinomial(Number(n), Number(p));
     if (side === "left") return inverseBinomial(Number(n), Number(p), target).value;
     for (let k = 0; k <= Number(n); k++) {
@@ -123,32 +127,8 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
   }
 
   function computeNow(moveFocus = false) {
-    if (proc !== "custom") {
-      announce(computeLive().text);
-      if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
-      return;
-    }
-    try {
-      if (lookup === "inverse") {
-        const target = Number(prob);
-        if (!(target > 0 && target < 1)) throw new Error("The probability must be strictly between 0 and 1.");
-        const text = "Inverse lookup for a custom distribution uses the cumulative table below.";
-        setComputed({ text, probability: target });
-        announce(text);
-        return;
-      }
-      const area = computeArea();
-      if (!Number.isFinite(area.probability)) throw new Error("Check the inputs. The probability could not be computed.");
-      const text = `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`;
-      setComputed({ text, probability: area.probability });
-      announce(text);
-    } catch (err) {
-      const text = err instanceof Error ? err.message : "Check the inputs.";
-      setComputed({ text, probability: NaN });
-      announce(text);
-    } finally {
-      if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
-    }
+    announce(computeLive().text);
+    if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
   }
 
   function computeArea() {
@@ -176,8 +156,8 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       requireBinomial(Number(n), Number(p));
       return binomialArea(Number(n), Number(p), kind, x, y);
     }
-    const pairs = custom.split(";").map((part) => part.split(",").map((s) => Number(s.trim())));
-    return discreteArea(pairs.map((r) => r[0]), pairs.map((r) => r[1]), kind, x, y);
+    const pairs = parseDiscretePairs(custom);
+    return discreteArea(pairs.values, pairs.probs, kind, x, y);
   }
 
   const chart = useMemo(() => buildChart(), [proc, mean, sd, df, df2, n, p, kind, a, b, custom]);
@@ -200,8 +180,12 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       return { xs: masses.map((m) => m.k), ys: masses.map((m) => m.p), shade, discrete: true };
     }
     if (proc === "custom") {
-      const pairs = custom.split(";").map((part) => part.split(",").map((s) => Number(s.trim()))).filter((r) => r.length >= 2);
-      return { xs: pairs.map((r) => r[0]), ys: pairs.map((r) => r[1]), shade, discrete: true };
+      try {
+        const pairs = parseDiscretePairs(custom);
+        return { xs: pairs.values, ys: pairs.probs, shade, discrete: true };
+      } catch {
+        return { xs: [], ys: [], shade, discrete: true };
+      }
     }
     const lo = proc === "normal" ? Number(mean) - 4 * Number(sd) : 0;
     const hi = proc === "normal" ? Number(mean) + 4 * Number(sd) : proc === "t" ? 5 : proc === "chisq" ? Math.max(10, Number(df) * 3) : 6;
@@ -240,74 +224,31 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <input id="p-custom" value={custom} onChange={(e) => setCustom(e.target.value)} />
         </div>
       )}
-      {proc !== "custom" && (
-        <>
-          <div className="btnrow" role="tablist" aria-label={t("Probability view")}>
-            <button type="button" role="tab" className={tab === "tail" ? undefined : "secondary"} aria-selected={tab === "tail"} onClick={() => { setTab("tail"); setKind(tail === "right" ? "right" : "left"); setDriver("x"); }}>{t("One value")}</button>
-            <button type="button" role="tab" className={tab === "between" ? undefined : "secondary"} aria-selected={tab === "between"} onClick={() => { setTab("between"); setKind("between"); setDriver("x"); }}>{t("Between")}</button>
-          </div>
-          {tab === "tail" ? (
-            <p className="prob-line">
-              <span>P(X</span>
-              <select aria-label={t("Inequality")} value={kind === "right" ? "right" : "left"} onChange={(e) => { setKind(e.target.value as AreaKind); setTail(e.target.value as "left" | "right"); setDriver("x"); }}>
-                <option value="left">≤</option>
-                <option value="right">≥</option>
-              </select>
-              <input className="compact-input" aria-label="x" value={a} onChange={(e) => { setA(e.target.value); setDriver("x"); }} />
-              <span>) =</span>
-              <input className="compact-input" aria-label={t("Probability")} value={prob} onChange={(e) => { setProb(e.target.value); setDriver("prob"); }} />
-            </p>
-          ) : (
-            <p className="prob-line">
-              <span>P(</span>
-              <input className="compact-input" aria-label="a" value={a} onChange={(e) => { setA(e.target.value); setDriver("x"); }} />
-              <span>≤ X ≤</span>
-              <input className="compact-input" aria-label="b" value={b} onChange={(e) => { setB(e.target.value); setDriver("x"); }} />
-              <span>) =</span>
-              <input className="compact-input" aria-label={t("Probability")} value={prob} readOnly />
-            </p>
-          )}
-        </>
-      )}
-      {proc === "custom" && (
-      <div className="field">
-        <label htmlFor="p-lookup">{t("Lookup")}</label>
-        <select id="p-lookup" value={lookup} onChange={(e) => setLookup(e.target.value as "area" | "inverse")}>
-          <option value="area">{t("Area from a value")}</option>
-          <option value="inverse">{t("Value from an area")}</option>
-        </select>
+      <div className="btnrow" role="tablist" aria-label={t("Probability view")}>
+        <button type="button" role="tab" className={tab === "tail" ? undefined : "secondary"} aria-selected={tab === "tail"} onClick={() => { setTab("tail"); setKind(tail === "right" ? "right" : "left"); setDriver("x"); }}>{t("One value")}</button>
+        <button type="button" role="tab" className={tab === "between" ? undefined : "secondary"} aria-selected={tab === "between"} onClick={() => { setTab("between"); setKind("between"); setDriver("x"); }}>{t("Between")}</button>
       </div>
+      {tab === "tail" ? (
+        <p className="prob-line">
+          <span>P(X</span>
+          <select aria-label={t("Inequality")} value={kind === "right" ? "right" : "left"} onChange={(e) => { setKind(e.target.value as AreaKind); setTail(e.target.value as "left" | "right"); setDriver("x"); }}>
+            <option value="left">≤</option>
+            <option value="right">≥</option>
+          </select>
+          <input className="compact-input" aria-label="x" value={a} onChange={(e) => { setA(e.target.value); setDriver("x"); }} />
+          <span>) =</span>
+          <input className="compact-input" aria-label={t("Probability")} value={prob} onChange={(e) => { setProb(e.target.value); setDriver("prob"); }} />
+        </p>
+      ) : (
+        <p className="prob-line">
+          <span>P(</span>
+          <input className="compact-input" aria-label="a" value={a} onChange={(e) => { setA(e.target.value); setDriver("x"); }} />
+          <span>≤ X ≤</span>
+          <input className="compact-input" aria-label="b" value={b} onChange={(e) => { setB(e.target.value); setDriver("x"); }} />
+          <span>) =</span>
+          <input className="compact-input" aria-label={t("Probability")} value={prob} readOnly />
+        </p>
       )}
-      {proc === "custom" && lookup === "area" ? (
-        <>
-          <div className="field">
-            <label htmlFor="p-kind">{t("Area")}</label>
-            <select id="p-kind" value={kind} onChange={(e) => setKind(e.target.value as AreaKind)}>
-              <option value="left">{t("Left: X ≤ a")}</option>
-              <option value="left-strict">{t("Left: X < a")}</option>
-              <option value="equal">{t("Equal: X = a")}</option>
-              <option value="right">{t("Right: X ≥ a")}</option>
-              <option value="right-strict">{t("Right: X > a")}</option>
-              <option value="between">{t("Between a and b")}</option>
-              <option value="outside">{t("Two-tailed: outside a and b")}</option>
-            </select>
-          </div>
-          <Field id="p-a" label="a" value={a} onChange={setA} />
-          {(kind === "between" || kind === "outside") && <Field id="p-b" label="b" value={b} onChange={setB} />}
-        </>
-      ) : proc === "custom" ? (
-        <>
-          <div className="field">
-            <label htmlFor="p-tail">{t("Tail")}</label>
-            <select id="p-tail" value={tail} onChange={(e) => setTail(e.target.value as "left" | "right" | "two")}>
-              <option value="left">{t("Left")}</option>
-              <option value="right">{t("Right")}</option>
-              <option value="two">{t("Two-tailed")}</option>
-            </select>
-          </div>
-          <Field id="p-prob" label="Probability" value={prob} onChange={setProb} />
-        </>
-      ) : null}
       <div className="btnrow">
         <button type="button" onClick={() => computeNow(true)}>{t("Compute")}</button>
       </div>
@@ -318,13 +259,13 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       {chart.xs.length > 1 && (
         <DistributionChart
           title={TITLES[proc]}
-          desc={areaSentence(proc, mean, sd, kind, a, b, result.probability, lookup, digits)}
+          desc={areaSentence(proc, mean, sd, kind, a, b, result.probability, digits)}
           digits={digits}
           xs={chart.xs}
           ys={chart.ys}
           shade={chart.shade}
           discrete={chart.discrete}
-          boundaries={proc === "custom" && lookup !== "area" ? [] : boundaryMarks(kind, Number(a), Number(b))}
+          boundaries={boundaryMarks(kind, Number(a), Number(b))}
         />
       )}
     </div>
@@ -350,10 +291,9 @@ function boundaryMarks(kind: AreaKind, a: number, b: number): Array<{ x: number;
   return [{ x: a, label: `x = ${a}` }];
 }
 
-function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, a: string, b: string, probability: number, lookup: "area" | "inverse", digits: number): string {
+function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, a: string, b: string, probability: number, digits: number): string {
   const p = Number.isFinite(probability) ? formatFixed(probability, digits) : "not available";
   const model = proc === "normal" ? `Normal(mean ${mean}, SD ${sd})` : TITLES[proc];
-  if (lookup === "inverse") return `${TITLES[proc]} inverse lookup. ${p === "not available" ? "" : ""}The requested probability is shown above.`;
   if (kind === "left") return `Shaded area to the left of x = ${a}, including x = ${a} for a discrete model, under ${model} is ${p}.`;
   if (kind === "left-strict") return `Shaded area for X < ${a} under ${model} is ${p}.`;
   if (kind === "equal") return `Probability that X = ${a} under ${model} is ${p}.`;

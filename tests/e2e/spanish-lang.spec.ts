@@ -5,6 +5,8 @@ import { useLocale } from "./locale";
 const ENGLISH_UI = [
   "Skip to main content",
   "Presentation mode",
+  "Theme: Office",
+  "Theme: Club",
   "Workspace",
   "Describe",
   "Relationships",

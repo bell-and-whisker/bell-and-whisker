@@ -148,6 +148,39 @@ export function inverseBinomial(n: number, prob: number, p: number) {
   return { value: qbinom(p, n, prob) };
 }
 
+export function parseDiscretePairs(text: string): { values: number[]; probs: number[] } {
+  const parts = text.split(";").map((part) => part.trim()).filter(Boolean);
+  if (!parts.length) throw new Error("Enter value, probability pairs separated by semicolons.");
+  const values: number[] = [];
+  const probs: number[] = [];
+  for (const part of parts) {
+    const cells = part.split(",").map((cell) => cell.trim());
+    if (cells.length !== 2) throw new Error("Enter value, probability pairs separated by semicolons.");
+    const value = Number(cells[0]);
+    const probability = Number(cells[1]);
+    if (!Number.isFinite(value) || !Number.isFinite(probability)) {
+      throw new Error("Enter value, probability pairs separated by semicolons.");
+    }
+    if (probability < 0) throw new Error("Each probability must be 0 or greater.");
+    values.push(value);
+    probs.push(probability);
+  }
+  const total = probs.reduce((sum, probability) => sum + probability, 0);
+  if (Math.abs(total - 1) > 1e-8) throw new Error("The probabilities must add to 1.");
+  return { values, probs };
+}
+
+export function inverseDiscrete(values: number[], probs: number[], target: number, side: "left" | "right"): number {
+  const support = [...new Set(values)].sort((a, b) => a - b);
+  if (!support.length) throw new Error("Enter value, probability pairs separated by semicolons.");
+  const order = side === "left" ? support : [...support].reverse();
+  for (const x of order) {
+    const probability = discreteArea(values, probs, side, x).probability;
+    if (Math.abs(probability - target) <= 1e-10) return x;
+  }
+  throw new Error("That probability is not defined for this discrete distribution.");
+}
+
 export function binomialMasses(n: number, p: number): Array<{ k: number; p: number }> {
   return Array.from({ length: n + 1 }, (_, k) => ({ k, p: dbinom(k, n, p) }));
 }
