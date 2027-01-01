@@ -10,6 +10,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Label fingerprint: `466982711ca0dd28`
 - Transform & Generate can write binomial counts and discrete uniform integers to a new column. Menu labels did not change.
 - Draw random sample now writes `Sample(column)` values beside the original rows. Several samples can store a mean, median, or sum for each sample. A Where condition limits the rows that can be drawn, and a new seed can be chosen for each run. Menu labels did not change.
+- Contingency Table and Chi-Square Independence can use a table of summary counts. Menu labels did not change.
 
 Current labels:
 

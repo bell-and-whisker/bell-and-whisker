@@ -98,6 +98,45 @@ export interface ContingencyTable {
   chiSquareContrib: number[][];
 }
 
+/** Build a contingency table from a row-label column and columns of counts. */
+export function contingencyFromSummary(
+  rowLabelsIn: Array<string | number | null | undefined>,
+  colLabels: string[],
+  countColumns: Array<Array<string | number | null | undefined>>,
+): ContingencyTable {
+  if (colLabels.length < 2 || countColumns.length !== colLabels.length) {
+    throw new Error("A summary contingency table needs a row-label column and at least two count columns.");
+  }
+  const rowLabels: string[] = [];
+  const counts: number[][] = [];
+  let missing = 0;
+  const n = rowLabelsIn.length;
+  for (let i = 0; i < n; i++) {
+    const label = rowLabelsIn[i] === null || rowLabelsIn[i] === undefined ? "" : String(rowLabelsIn[i]).trim();
+    const values = countColumns.map((col) => Number(String(col[i] ?? "").trim()));
+    if (!label || values.some((v) => !Number.isFinite(v) || v < 0)) {
+      missing += 1;
+      continue;
+    }
+    rowLabels.push(label);
+    counts.push(values);
+  }
+  if (rowLabels.length < 2) throw new Error("A summary contingency table needs at least two rows of counts.");
+  const rowTotals = counts.map((row) => row.reduce((s, v) => s + v, 0));
+  const colTotals = colLabels.map((_, j) => counts.reduce((s, row) => s + row[j], 0));
+  const total = rowTotals.reduce((s, v) => s + v, 0);
+  const expected = counts.map((row, i) =>
+    row.map((_, j) => (total === 0 ? 0 : (rowTotals[i] * colTotals[j]) / total)),
+  );
+  const chiSquareContrib = counts.map((row, i) =>
+    row.map((obs, j) => {
+      const e = expected[i][j];
+      return e === 0 ? 0 : ((obs - e) * (obs - e)) / e;
+    }),
+  );
+  return { rowLabels, colLabels: colLabels.slice(), counts, rowTotals, colTotals, total, missing, expected, chiSquareContrib };
+}
+
 export function contingencyTable(
   rowCells: Array<string | number | null | undefined>,
   colCells: Array<string | number | null | undefined>,
