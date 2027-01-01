@@ -1,0 +1,309 @@
+import { test, expect, type Page } from "@playwright/test";
+import { assertChartA11y, expectNoAxeViolations, expectNoPageOverflow } from "./helpers";
+
+const MENUS = ["Workspace", "Describe", "Relationships", "Inference", "Probability", "Simulate"] as const;
+
+async function contrastRatio(page: Page, selector: string) {
+  return page.locator(selector).first().evaluate((el) => {
+    const parse = (value: string) => {
+      const m = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?/);
+      return m ? { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], a: m[4] === undefined ? 1 : Number(m[4]) } : { rgb: [0, 0, 0], a: 0 };
+    };
+    const over = (fg: { rgb: number[]; a: number }, bg: number[]) => fg.rgb.map((c, i) => Math.round(c * fg.a + bg[i] * (1 - fg.a)));
+    const lum = (rgb: number[]) => {
+      const f = (u: number) => {
+        const c = u / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+    };
+    const style = getComputedStyle(el);
+    const layers: Array<{ rgb: number[]; a: number }> = [];
+    let bgEl: Element | null = el;
+    while (bgEl) {
+      const c = parse(getComputedStyle(bgEl).backgroundColor);
+      if (c.a > 0) layers.push(c);
+      bgEl = bgEl.parentElement;
+    }
+    let bg = [255, 255, 255];
+    for (let i = layers.length - 1; i >= 0; i--) bg = over(layers[i], bg);
+    const fg = lum(over(parse(style.color), bg));
+    const L1 = Math.max(fg, lum(bg));
+    const L2 = Math.min(fg, lum(bg));
+    return (L1 + 0.05) / (L2 + 0.05);
+  });
+}
+
+test("keyboard walkthrough of every menu, dialog escape, and focus return", async ({ page }) => {
+  await page.goto("/?dataset=weekday-sleep-hours");
+  for (const name of MENUS) {
+    const button = page.getByRole("button", { name, exact: true });
+    await button.focus();
+    await page.keyboard.press("ArrowDown");
+    const menu = page.getByRole("menu", { name });
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+  }
+
+  await page.getByRole("button", { name: "Describe", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Summary Measures" }).click();
+  const dialog = page.getByRole("dialog", { name: "Summary Measures" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Describe", exact: true })).toBeFocused();
+
+  await page.getByRole("button", { name: "Inference", exact: true }).click();
+  await page.getByRole("menuitem", { name: "One Mean" }).click();
+  await expect(page.getByRole("dialog", { name: "One Mean" })).toBeVisible();
+  for (let i = 0; i < 16; i++) await page.keyboard.press("Tab");
+  const trapped = await page.evaluate(() => !!document.activeElement?.closest("dialog"));
+  expect(trapped).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Inference", exact: true })).toBeFocused();
+});
+
+test("grid editing, range selection, add row and column, and no keyboard trap", async ({ page }) => {
+  await page.goto("/?dataset=weekday-sleep-hours");
+  const grid = page.getByRole("grid", { name: /data grid/ });
+  await expect(grid).toHaveAttribute("aria-rowcount", "16");
+  await expect(grid).toHaveAttribute("aria-colcount", "2");
+  await expect(grid).toHaveAttribute("aria-multiselectable", "true");
+  await expect(grid.getByRole("columnheader", { name: "Sleep" })).toBeVisible();
+
+  const first = grid.locator('[data-r="0"][data-c="0"]');
+  await first.focus();
+  await expect(first).toBeFocused();
+  await page.keyboard.press("Enter");
+  const editor = page.getByRole("textbox", { name: /Edit Sleep, row 1/ });
+  await expect(editor).toBeVisible();
+  await editor.fill("8");
+  await page.keyboard.press("Enter");
+  await expect(grid.locator('[data-r="0"][data-c="0"]')).toHaveText("8");
+
+  await first.focus();
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(grid.locator('[data-r="1"][data-c="0"]')).toHaveAttribute("aria-selected", "true");
+  await expect(first).toHaveAttribute("aria-selected", "true");
+
+  await page.getByRole("button", { name: "Add row" }).click();
+  await expect(page.locator(".meta-line").filter({ hasText: "16 rows" })).toBeVisible();
+  await page.getByRole("button", { name: "Add column" }).click();
+  await expect(grid.getByRole("columnheader", { name: "Column 2" })).toBeVisible();
+
+  const last = grid.locator('[data-r="15"][data-c="1"]');
+  await last.focus();
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest('[role="grid"]'))).toBe(false);
+});
+
+test("survey, calculators, and simulation hub are reachable and escapable", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Workspace", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Survey Builder & Merger" }).click();
+  await expect(page.getByRole("tab", { name: "Survey builder" })).toBeVisible();
+  await page.getByRole("tab", { name: "Merge submissions" }).click();
+  await expect(page.getByRole("tab", { name: "Merge submissions" })).toHaveAttribute("aria-selected", "true");
+
+  await page.getByRole("button", { name: "Probability", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Binomial Distribution" }).click();
+  await page.getByLabel("Area", { exact: true }).selectOption("left-strict");
+  await page.getByRole("button", { name: "Compute" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /P\(X < 5\)/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Simulate", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Simulations Hub" }).click();
+  await expect(page.getByRole("link", { name: "Law of Large Numbers" })).toBeVisible();
+  await page.goto("/simulations/01-law-of-large-numbers.html");
+  await page.getByLabel("Seed (optional)").fill("2027");
+  await page.getByRole("button", { name: "Use this seed" }).click();
+  await expect(page.locator("#bw-seed-status")).toContainText("Seed 2027");
+  await page.getByRole("button", { name: "Flip 1", exact: true }).click();
+  const first = await page.locator("#recent").innerText();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Use this seed" }).click();
+  await page.getByRole("button", { name: "Flip 1", exact: true }).click();
+  await expect(page.locator("#recent")).toHaveText(first);
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("focus indicator contrast, sticky header, names, and target size", async ({ page }) => {
+  await page.goto("/?dataset=nhts-trips");
+  const describe = page.getByRole("button", { name: "Describe", exact: true });
+  await describe.focus();
+  const outline = await describe.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { width: s.outlineWidth, color: s.outlineColor, style: s.outlineStyle };
+  });
+  expect(outline.style).not.toBe("none");
+  expect(parseFloat(outline.width)).toBeGreaterThanOrEqual(2);
+
+  const cell = page.locator('[data-r="12"][data-c="0"]');
+  await page.locator('[data-r="0"][data-c="0"]').focus();
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowDown");
+  const obscured = await cell.evaluate((el) => {
+    const header = document.querySelector(".header-row");
+    if (!header) return false;
+    const a = el.getBoundingClientRect();
+    const b = header.getBoundingClientRect();
+    return a.top < b.bottom - 1 && a.bottom > b.top + 1;
+  });
+  expect(obscured).toBe(false);
+
+  const snapshot = await page.getByRole("navigation", { name: "Main task menus" }).ariaSnapshot();
+  expect(snapshot).toContain("Workspace");
+  expect(snapshot).toContain("Describe");
+
+  const small = await page.evaluate(() => {
+    const nodes = [...document.querySelectorAll("button, input, select, textarea, a")];
+    return nodes.flatMap((el) => {
+      const r = el.getBoundingClientRect();
+      if (el.classList.contains("vh") || (el instanceof HTMLInputElement && el.type === "file")) return [];
+      if (r.width <= 1 || r.height <= 1) return [];
+      if (r.width + 0.5 < 24 || r.height + 0.5 < 24) return [`${el.tagName} ${el.getAttribute("aria-label") ?? el.textContent?.trim()} ${Math.round(r.width)}x${Math.round(r.height)}`];
+      return [];
+    });
+  });
+  expect(small, small.join("; ")).toEqual([]);
+});
+
+test("reflow, zoom, and text spacing keep content and controls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/?dataset=weekday-sleep-hours");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expectNoPageOverflow(page);
+
+  await page.setViewportSize({ width: 640, height: 800 });
+  await page.goto("/?dataset=weekday-sleep-hours");
+  await expect(page.getByRole("button", { name: "Describe", exact: true })).toBeVisible();
+  await expectNoPageOverflow(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/?dataset=weekday-sleep-hours");
+  await page.addStyleTag({
+    content: `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
+      p { margin-bottom: 2em !important; }`,
+  });
+  await expect(page.getByRole("button", { name: "Workspace", exact: true })).toBeVisible();
+  await expect(page.getByRole("grid")).toBeVisible();
+  await expectNoPageOverflow(page);
+
+  await page.evaluate(() => { document.documentElement.style.zoom = "2"; });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.zoom = "4"; });
+  await expect(page.getByRole("button", { name: "Describe", exact: true })).toBeVisible();
+});
+
+test("contrast, presentation mode, forced colors, and reduced motion", async ({ page }) => {
+  await page.goto("/?dataset=weekday-sleep-hours");
+  expect(await contrastRatio(page, "h1")).toBeGreaterThanOrEqual(4.5);
+  expect(await contrastRatio(page, ".menu-bar button")).toBeGreaterThanOrEqual(4.5);
+
+  await page.goto("/?present=1&dataset=weekday-sleep-hours");
+  expect(await contrastRatio(page, "h1")).toBeGreaterThanOrEqual(4.5);
+  await expectNoAxeViolations(page, "presentation contrast");
+
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep");
+  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  const cell = page.locator('[data-r="0"][data-c="0"]');
+  await cell.focus();
+  const selected = await cell.evaluate((el) => getComputedStyle(el).outlineStyle !== "none" || getComputedStyle(el).boxShadow !== "none");
+  expect(selected).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "none" });
+  await page.goto("/simulations/01-law-of-large-numbers.html");
+  const anim = await page.evaluate(() => getComputedStyle(document.body).animationName);
+  expect(["none", ""]).toContain(anim);
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+});
+
+test("every graph type has alt text and a keyboard-reachable data table", async ({ page }) => {
+  const graphs: Array<[string, string]> = [
+    ["/?dataset=weekday-sleep-hours&proc=histogram&x=Sleep", "Histogram"],
+    ["/?dataset=weekday-sleep-hours&proc=boxplot&x=Sleep", "Boxplot"],
+    ["/?dataset=weekday-sleep-hours&proc=dotplot&x=Sleep", "Dotplot"],
+    ["/?dataset=fatal-crashes-by-day&proc=bar&x=Day", "Bar"],
+    ["/?dataset=fatal-crashes-by-day&proc=pie&x=Day", "Pie"],
+    ["/?dataset=state-education-and-income&proc=scatter&x=Bachelors&y=Income", "Scatter"],
+    ["/?dataset=weekday-sleep-hours&proc=qq&x=Sleep", "QQ"],
+    ["/?dataset=weekday-sleep-hours&proc=stem&x=Sleep", "Stem"],
+  ];
+  for (const [url, label] of graphs) {
+    await page.goto(url);
+    if (label === "Stem") {
+      await expect(page.getByRole("table", { name: /Stem-and-leaf/ })).toBeVisible();
+      await expect(page.getByText(/Stem-and-leaf of/)).toBeVisible();
+      continue;
+    }
+    await expect(page.locator('svg[role="img"]')).toBeVisible();
+    const desc = page.locator('svg[role="img"] desc');
+    await expect(desc).not.toHaveText("");
+    const before = await desc.textContent();
+    await assertChartA11y(page);
+    if (label === "Histogram") {
+      await page.locator("#bin-width").fill("2");
+      await page.getByRole("button", { name: "Update bins" }).click();
+      await expect(desc).not.toHaveText(before ?? "");
+    }
+  }
+
+  for (const proc of ["Normal Distribution", "t Distribution", "Chi-Square Distribution", "F Distribution", "Binomial Distribution"]) {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Probability", exact: true }).click();
+    await page.getByRole("menuitem", { name: proc }).click();
+    await page.getByRole("button", { name: "Compute" }).click();
+    await expect(page.locator('svg[role="img"]')).toBeVisible();
+    const tableToggle = page.getByRole("button", { name: /data table/ });
+    if (await tableToggle.count()) {
+      const label = await tableToggle.first().innerText();
+      if (/View data table/.test(label)) await tableToggle.first().click();
+    }
+    await assertChartA11y(page);
+  }
+
+  await page.goto("/simulations/01-law-of-large-numbers.html");
+  await expect(page.locator('svg[role="img"]')).toBeVisible();
+  await expect(page.getByRole("table").first()).toBeVisible();
+  await page.goto("/simulations/08-variable-sorter-question-builder.html");
+  await expect(page.getByRole("table", { name: /Sorted variable counts/ })).toBeVisible();
+});
+
+test("errors, labels, status messages, and pointer cancellation", async ({ page }) => {
+  await page.goto("/?dataset=weekday-sleep-hours");
+  await page.getByRole("button", { name: "Inference", exact: true }).click();
+  await page.getByRole("menuitem", { name: "One Mean" }).click();
+  await page.getByRole("radio", { name: "With summary" }).check();
+  await page.getByLabel("Summary values").fill("3, 4, 0");
+  await page.getByRole("button", { name: "Compute" }).click();
+  await expect(page.getByRole("alert")).toContainText(/SD|variation|greater than 0/);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Probability", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Normal Distribution" }).click();
+  await expect(page.getByLabel("Mean", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Standard deviation")).toBeVisible();
+  await page.getByLabel("Standard deviation").fill("0");
+  await page.getByRole("button", { name: "Compute" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /greater than 0/ })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("NaN");
+  await expect(page.locator("body")).not.toContainText("Infinity");
+
+  const compute = page.getByRole("button", { name: "Compute" });
+  const box = await compute.boundingBox();
+  expect(box).toBeTruthy();
+  await page.mouse.move(box!.x + 4, box!.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + 4, box!.y + 80);
+  await page.mouse.up();
+  await expect(page.getByRole("status").filter({ hasText: /greater than 0/ })).toBeVisible();
+
+  await page.goto("/?dataset=weekday-sleep-hours&proc=summary&x=Sleep");
+  await expect(page.locator(".live")).toContainText(/Summary|computed|Loaded|Ready/i);
+});

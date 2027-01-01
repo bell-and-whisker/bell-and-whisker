@@ -169,6 +169,16 @@ header.site nav a{max-width:100%;white-space:normal}
       <title id="prevTitle">Variable type progress and valid graph preview</title>
       <desc id="prevDesc">Shows how many cards have been sorted into Categorical and Quantitative bins and previews a matching graph type.</desc>
     </svg>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Sorted variable counts">
+      <table>
+        <caption>Sorted variable counts</caption>
+        <thead><tr><th scope="col">Bin</th><th scope="col">Count</th></tr></thead>
+        <tbody>
+          <tr><td>Categorical</td><td id="tblCat">0</td></tr>
+          <tr><td>Quantitative</td><td id="tblQuant">0</td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <div id="live" class="live" aria-live="polite">Sort the first card: Academic Major. Is it Categorical or Quantitative?</div>
   </section>
@@ -319,6 +329,8 @@ function drawPreview(){
     svg.appendChild(el("text", { x:458, y:112, "text-anchor":"middle", fill:"#5B6B73", "font-size":12 }, "Sort a variable to preview its graph"));
   }
   $("prevDesc").textContent = `Sorted ${sortedCat.length} categorical and ${sortedQuant.length} quantitative variables.`;
+  if ($("tblCat")) $("tblCat").textContent = String(sortedCat.length);
+  if ($("tblQuant")) $("tblQuant").textContent = String(sortedQuant.length);
 }
 
 function renderSort(){

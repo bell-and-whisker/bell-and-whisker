@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DistributionChart } from "../charts/MoreCharts";
 import { dchisq, dfF, dnorm, dt } from "../stats/distributions";
 import {
@@ -44,33 +44,84 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
   const [tail, setTail] = useState<"left" | "right" | "two">("left");
   const [prob, setProb] = useState("0.95");
   const [custom, setCustom] = useState("0, 0.2; 1, 0.5; 2, 0.3");
+  const [computed, setComputed] = useState<{ text: string; probability: number } | null>(null);
 
-  const result = useMemo(() => {
+  const result = computed ?? { text: "Enter the values, then choose Compute.", probability: NaN };
+
+  useEffect(() => {
+    if (computed) computeNow();
+    // Reformat an existing result when the display digits change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [digits]);
+
+  function computeNow() {
     try {
       if (lookup === "inverse") {
         const target = Number(prob);
-        if (proc === "normal") return { text: formatInverse(inverseNormal(Number(mean), Number(sd), target, tail), digits), probability: target };
-        if (proc === "t") return { text: formatInverse(inverseT(Number(df), target, tail), digits), probability: target };
-        if (proc === "chisq") return { text: `Critical value = ${formatFixed(inverseChiSquare(Number(df), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target };
-        if (proc === "f") return { text: `Critical value = ${formatFixed(inverseF(Number(df), Number(df2), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target };
-        if (proc === "binomial") return { text: `Smallest k with P(X ≤ k) ≥ ${formatFixed(target, digits)} is ${inverseBinomial(Number(n), Number(p), target).value}`, probability: target };
-        return { text: "Inverse lookup for a custom distribution uses the cumulative table below.", probability: target };
+        if (!(target > 0 && target < 1)) throw new Error("The probability must be strictly between 0 and 1.");
+        if (proc === "normal") {
+          requirePositive(Number(sd), "Standard deviation");
+          const inv = inverseNormal(Number(mean), Number(sd), target, tail);
+          setComputed({ text: formatInverse(inv, digits), probability: target });
+          return;
+        }
+        if (proc === "t") {
+          requireDf(Number(df), "Degrees of freedom");
+          setComputed({ text: formatInverse(inverseT(Number(df), target, tail), digits), probability: target });
+          return;
+        }
+        if (proc === "chisq") {
+          requireDf(Number(df), "Degrees of freedom");
+          setComputed({ text: `Critical value = ${formatFixed(inverseChiSquare(Number(df), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target });
+          return;
+        }
+        if (proc === "f") {
+          requireDf(Number(df), "Numerator df");
+          requireDf(Number(df2), "Denominator df");
+          setComputed({ text: `Critical value = ${formatFixed(inverseF(Number(df), Number(df2), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target });
+          return;
+        }
+        if (proc === "binomial") {
+          requireBinomial(Number(n), Number(p));
+          setComputed({ text: `Smallest k with P(X ≤ k) ≥ ${formatFixed(target, digits)} is ${inverseBinomial(Number(n), Number(p), target).value}`, probability: target });
+          return;
+        }
+        setComputed({ text: "Inverse lookup for a custom distribution uses the cumulative table below.", probability: target });
+        return;
       }
       const area = computeArea();
-      return { text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability };
+      if (!Number.isFinite(area.probability)) throw new Error("Check the inputs. The probability could not be computed.");
+      setComputed({ text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability });
     } catch (err) {
-      return { text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN };
+      setComputed({ text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN });
     }
-  }, [lookup, proc, mean, sd, df, df2, n, p, kind, a, b, tail, prob, custom, digits]);
+  }
 
   function computeArea() {
     const x = Number(a);
     const y = Number(b);
-    if (proc === "normal") return normalArea(Number(mean), Number(sd), kind, x, y);
-    if (proc === "t") return tArea(Number(df), kind, x, y);
-    if (proc === "chisq") return chiSquareArea(Number(df), kind, x, y);
-    if (proc === "f") return fArea(Number(df), Number(df2), kind, x, y);
-    if (proc === "binomial") return binomialArea(Number(n), Number(p), kind, x, y);
+    if (!Number.isFinite(x)) throw new Error("Enter a numeric value for a.");
+    if (proc === "normal") {
+      requirePositive(Number(sd), "Standard deviation");
+      return normalArea(Number(mean), Number(sd), kind, x, y);
+    }
+    if (proc === "t") {
+      requireDf(Number(df), "Degrees of freedom");
+      return tArea(Number(df), kind, x, y);
+    }
+    if (proc === "chisq") {
+      requireDf(Number(df), "Degrees of freedom");
+      return chiSquareArea(Number(df), kind, x, y);
+    }
+    if (proc === "f") {
+      requireDf(Number(df), "Numerator df");
+      requireDf(Number(df2), "Denominator df");
+      return fArea(Number(df), Number(df2), kind, x, y);
+    }
+    if (proc === "binomial") {
+      requireBinomial(Number(n), Number(p));
+      return binomialArea(Number(n), Number(p), kind, x, y);
+    }
     const pairs = custom.split(";").map((part) => part.split(",").map((s) => Number(s.trim())));
     return discreteArea(pairs.map((r) => r[0]), pairs.map((r) => r[1]), kind, x, y);
   }
@@ -82,7 +133,10 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
     const y = Number(b);
     const shade = (v: number) => {
       if (kind === "left") return v <= x;
+      if (kind === "left-strict") return v < x;
+      if (kind === "equal") return v === x;
       if (kind === "right") return v >= x;
+      if (kind === "right-strict") return v > x;
       const lo = Math.min(x, y);
       const hi = Math.max(x, y);
       return kind === "between" ? v >= lo && v <= hi : v <= lo || v >= hi;
@@ -144,7 +198,10 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
             <label htmlFor="p-kind">Area</label>
             <select id="p-kind" value={kind} onChange={(e) => setKind(e.target.value as AreaKind)}>
               <option value="left">Left: X ≤ a</option>
+              {(proc === "binomial" || proc === "custom") && <option value="left-strict">Left: X &lt; a</option>}
+              {(proc === "binomial" || proc === "custom") && <option value="equal">Equal: X = a</option>}
               <option value="right">Right: X ≥ a</option>
+              {(proc === "binomial" || proc === "custom") && <option value="right-strict">Right: X &gt; a</option>}
               <option value="between">Between a and b</option>
               <option value="outside">Two-tailed: outside a and b</option>
             </select>
@@ -165,7 +222,10 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <Field id="p-prob" label="Probability" value={prob} onChange={setProb} />
         </>
       )}
-      <p className="note stat-math" aria-live="polite">{result.text}</p>
+      <div className="btnrow">
+        <button type="button" onClick={computeNow}>Compute</button>
+      </div>
+      <p className="note stat-math" role="status">{result.text}</p>
       {chart.xs.length > 1 && (
         <DistributionChart
           title={TITLES[proc]}
@@ -205,10 +265,26 @@ function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, 
   const p = Number.isFinite(probability) ? formatFixed(probability, digits) : "not available";
   const model = proc === "normal" ? `Normal(mean ${mean}, SD ${sd})` : TITLES[proc];
   if (lookup === "inverse") return `${TITLES[proc]} inverse lookup. ${p === "not available" ? "" : ""}The requested probability is shown above.`;
-  if (kind === "left") return `Shaded area to the left of x = ${a} under ${model} is ${p}.`;
-  if (kind === "right") return `Shaded area to the right of x = ${a} under ${model} is ${p}.`;
+  if (kind === "left") return `Shaded area to the left of x = ${a}, including x = ${a} for a discrete model, under ${model} is ${p}.`;
+  if (kind === "left-strict") return `Shaded area for X < ${a} under ${model} is ${p}.`;
+  if (kind === "equal") return `Probability that X = ${a} under ${model} is ${p}.`;
+  if (kind === "right") return `Shaded area to the right of x = ${a}, including x = ${a} for a discrete model, under ${model} is ${p}.`;
+  if (kind === "right-strict") return `Shaded area for X > ${a} under ${model} is ${p}.`;
   if (kind === "between") return `Shaded area between x = ${a} and x = ${b} under ${model} is ${p}.`;
   return `Shaded area outside x = ${a} and x = ${b} under ${model} is ${p}.`;
+}
+
+function requirePositive(value: number, label: string) {
+  if (!(value > 0)) throw new Error(`${label} must be greater than 0.`);
+}
+
+function requireDf(value: number, label: string) {
+  if (!(value > 0)) throw new Error(`${label} must be greater than 0. Degrees of freedom under 1 are allowed when they are positive, such as 0.5.`);
+}
+
+function requireBinomial(n: number, p: number) {
+  if (!Number.isInteger(n) || n < 0) throw new Error("Number of trials must be an integer 0 or greater.");
+  if (!(p >= 0 && p <= 1)) throw new Error("Success probability must be between 0 and 1.");
 }
 
 function formatInverse(value: { value: number; low?: number; high?: number }, digits: number): string {

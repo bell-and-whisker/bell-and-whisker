@@ -147,7 +147,7 @@ describe("course verified corpus", () => {
   });
 
   it("paired t drops incomplete pairs", () => {
-    const t = pairedTest(["1", "2", "", "4"], ["0", "1", "3", ""]);
+    const t = pairedTest(["1", "3", "", "4"], ["0", "1", "3", ""]);
     expect(t.nPairs).toBe(2);
     expect(t.dropped).toBe(2);
   });

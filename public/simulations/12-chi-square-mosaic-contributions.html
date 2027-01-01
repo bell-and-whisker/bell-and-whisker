@@ -91,6 +91,7 @@ footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy
 header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
 header.site nav a{max-width:100%;white-space:normal}
 </style>
+  <script src="seeded-rng.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
@@ -294,7 +295,7 @@ function runShuffle1000(){
     for(let s = 0; s < nSim; s++){
       const cnt = new Array(C).fill(0);
       for(let k = 0; k < res.N; k++){
-        const u = Math.random();
+        const u = BWRandom.random();
         let j = 0; while(j < C - 1 && u > cdf[j]) j++;
         cnt[j]++;
       }
@@ -313,7 +314,7 @@ function runShuffle1000(){
     const expMat = Array.from({length:R}, (_, i) => Array.from({length:C}, (_, j) => (res.rowSums[i] * res.colSums[j]) / res.N));
     for(let s = 0; s < nSim; s++){
       for(let k = pool.length - 1; k > 0; k--){
-        const r = Math.floor(Math.random() * (k + 1));
+        const r = Math.floor(BWRandom.random() * (k + 1));
         const tmp = pool[k]; pool[k] = pool[r]; pool[r] = tmp;
       }
       let idx = 0, c2 = 0;

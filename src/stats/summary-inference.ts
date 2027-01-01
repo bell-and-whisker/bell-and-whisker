@@ -1,4 +1,4 @@
-import { pchisqUpper, pf, pnorm, pt, qt } from "./distributions";
+import { pchisqUpper, pf, pnorm, pt, qnorm, qt } from "./distributions";
 import type { Alternative, IntervalResult, TestResult } from "./inference";
 
 function tP(t: number, df: number, alternative: Alternative): number {
@@ -14,6 +14,7 @@ export function oneMeanFromSummary(
   mu0: number,
   alternative: Alternative = "two",
 ): TestResult {
+  if (!(n > 1) || !(sd > 0)) throw new Error("Enter n of at least 2 and a sample SD greater than 0.");
   const se = sd / Math.sqrt(n);
   const df = n - 1;
   const t = (mean - mu0) / se;
@@ -30,6 +31,7 @@ export function oneMeanFromSummary(
 }
 
 export function oneMeanIntervalFromSummary(n: number, mean: number, sd: number, level = 0.95): IntervalResult {
+  if (!(n > 1) || !(sd > 0)) throw new Error("Enter n of at least 2 and a sample SD greater than 0.");
   const se = sd / Math.sqrt(n);
   const df = n - 1;
   const tcrit = qt(1 - (1 - level) / 2, df);
@@ -56,6 +58,7 @@ export function twoMeanFromSummary(
   pooled = false,
   delta0 = 0,
 ): TestResult {
+  if (!(n1 > 1 && n2 > 1) || !(sd1 >= 0 && sd2 >= 0)) throw new Error("Enter n of at least 2 and a sample SD of at least 0 for each sample.");
   const diff = mean1 - mean2;
   let se: number;
   let df: number;
@@ -72,6 +75,7 @@ export function twoMeanFromSummary(
     df = ((v1 + v2) * (v1 + v2)) / ((v1 * v1) / (n1 - 1) + (v2 * v2) / (n2 - 1));
     method = "Two-sample t test (Welch, summary statistics)";
   }
+  if (!(se > 0) || !Number.isFinite(df)) throw new Error("Both samples have SD 0, so the two-sample t statistic is undefined.");
   const t = (diff - delta0) / se;
   return { statistic: t, df, pValue: tP(t, df, alternative), estimate: diff, se, n: n1 + n2, alternative, method };
 }
@@ -109,6 +113,7 @@ export function pairedFromSummary(
   mu0 = 0,
   alternative: Alternative = "two",
 ): TestResult {
+  if (!(n > 1) || !(sdDiff > 0)) throw new Error("Enter n of at least 2 and an SD of the differences greater than 0.");
   const se = sdDiff / Math.sqrt(n);
   const df = n - 1;
   const t = (meanDiff - mu0) / se;
@@ -125,6 +130,7 @@ export function pairedFromSummary(
 }
 
 export function pairedIntervalFromSummary(n: number, meanDiff: number, sdDiff: number, level = 0.95): IntervalResult {
+  if (!(n > 1) || !(sdDiff > 0)) throw new Error("Enter n of at least 2 and an SD of the differences greater than 0.");
   const se = sdDiff / Math.sqrt(n);
   const df = n - 1;
   const tcrit = qt(1 - (1 - level) / 2, df);
@@ -142,6 +148,7 @@ export function pairedIntervalFromSummary(n: number, meanDiff: number, sdDiff: n
 
 export function anovaFromSummary(groups: Array<{ name: string; n: number; mean: number; sd: number }>) {
   const k = groups.length;
+  if (k < 2) throw new Error("One-way ANOVA needs at least 2 groups.");
   const N = groups.reduce((s, g) => s + g.n, 0);
   const grand = groups.reduce((s, g) => s + g.mean * g.n, 0) / N;
   let ssBetween = 0;
@@ -152,10 +159,12 @@ export function anovaFromSummary(groups: Array<{ name: string; n: number; mean: 
   }
   const dfBetween = k - 1;
   const dfWithin = N - k;
+  if (!(dfWithin > 0)) throw new Error("One-way ANOVA needs more observations than groups so the within-group degrees of freedom are at least 1.");
   const msBetween = ssBetween / dfBetween;
   const msWithin = ssWithin / dfWithin;
-  const f = msWithin === 0 ? Infinity : msBetween / msWithin;
-  const pValue = Number.isFinite(f) ? 1 - pf(f, dfBetween, dfWithin) : 0;
+  if (!(msWithin > 0)) throw new Error("Every group has SD 0, so the ANOVA F statistic is undefined.");
+  const f = msBetween / msWithin;
+  const pValue = 1 - pf(f, dfBetween, dfWithin);
   return {
     groups: groups.map((g) => ({ ...g, se: g.sd / Math.sqrt(g.n) })),
     dfBetween,
@@ -193,12 +202,75 @@ export function chiSquareIndependenceFromCounts(counts: number[][]): {
     }
   }
   const df = (rows - 1) * (cols - 1);
+  if (!(df > 0) || !(total > 0)) {
+    throw new Error("A chi-square test of independence needs at least 2 rows, 2 columns, and a positive total.");
+  }
   return {
     statistic: stat,
     df,
-    pValue: df > 0 ? pchisqUpper(stat, df) : NaN,
+    pValue: pchisqUpper(stat, df),
     expected,
-    warning: small ? "At least one expected count is less than 5." : undefined,
+    warning: small ? "At least one expected count is less than 5. The chi-square approximation may be unreliable; textbooks usually require every expected count to be at least 5." : undefined,
+  };
+}
+
+export function oneMeanZFromSummary(
+  n: number,
+  mean: number,
+  sigma: number,
+  mu0: number,
+  alternative: Alternative = "two",
+): TestResult {
+  if (!(n > 0) || !(sigma > 0) || !Number.isFinite(mean)) throw new Error("Enter n of at least 1, a mean, and a known population SD σ greater than 0.");
+  const se = sigma / Math.sqrt(n);
+  const z = (mean - mu0) / se;
+  const pValue = alternative === "less" ? pnorm(z) : alternative === "greater" ? 1 - pnorm(z) : 2 * (1 - pnorm(Math.abs(z)));
+  return { statistic: z, pValue, estimate: mean, se, n, alternative, method: "One-sample z test (known σ, summary statistics)" };
+}
+
+export function oneMeanZIntervalFromSummary(n: number, mean: number, sigma: number, level = 0.95): IntervalResult {
+  if (!(n > 0) || !(sigma > 0) || !Number.isFinite(mean)) throw new Error("Enter n of at least 1, a mean, and a known population SD σ greater than 0.");
+  const se = sigma / Math.sqrt(n);
+  const z = qnorm(1 - (1 - level) / 2);
+  return { estimate: mean, se, level, lower: mean - z * se, upper: mean + z * se, n, method: "One-sample z interval (known σ, summary statistics)" };
+}
+
+export function twoMeanZFromSummary(
+  n1: number,
+  mean1: number,
+  sigma1: number,
+  n2: number,
+  mean2: number,
+  sigma2: number,
+  alternative: Alternative = "two",
+): TestResult {
+  if (!(n1 > 0 && n2 > 0) || !(sigma1 > 0 && sigma2 > 0)) throw new Error("Enter both sample sizes and known population SDs greater than 0.");
+  const diff = mean1 - mean2;
+  const se = Math.sqrt((sigma1 * sigma1) / n1 + (sigma2 * sigma2) / n2);
+  const z = diff / se;
+  const pValue = alternative === "less" ? pnorm(z) : alternative === "greater" ? 1 - pnorm(z) : 2 * (1 - pnorm(Math.abs(z)));
+  return { statistic: z, pValue, estimate: diff, se, n: n1 + n2, alternative, method: "Two-sample z test (known σ1 and σ2, summary statistics)" };
+}
+
+export function twoMeanZIntervalFromSummary(
+  n1: number,
+  mean1: number,
+  sigma1: number,
+  n2: number,
+  mean2: number,
+  sigma2: number,
+  level = 0.95,
+): IntervalResult {
+  const test = twoMeanZFromSummary(n1, mean1, sigma1, n2, mean2, sigma2);
+  const z = qnorm(1 - (1 - level) / 2);
+  return {
+    estimate: test.estimate,
+    se: test.se,
+    level,
+    lower: test.estimate - z * test.se,
+    upper: test.estimate + z * test.se,
+    n: test.n,
+    method: "Two-sample z interval (known σ1 and σ2, summary statistics)",
   };
 }
 

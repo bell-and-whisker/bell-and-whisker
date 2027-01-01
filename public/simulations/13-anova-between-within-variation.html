@@ -90,6 +90,7 @@ footer.site{text-align:center;padding:.7rem 1rem;border-top:2px solid var(--navy
 header.site nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;max-width:100%;min-width:0}
 header.site nav a{max-width:100%;white-space:normal}
 </style>
+  <script src="seeded-rng.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
@@ -240,7 +241,7 @@ function runShuffle1000(){
   const sims = new Array(nSim);
   for(let s = 0; s < nSim; s++){
     for(let i = N - 1; i > 0; i--){
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(BWRandom.random() * (i + 1));
       const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
     }
     const g0 = pool.slice(0, 10), g1 = pool.slice(10, 20), g2 = pool.slice(20, 30);
