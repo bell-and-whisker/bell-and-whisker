@@ -42,6 +42,50 @@ export function frequencyTable(
   return { rows, n, missing };
 }
 
+export type OtherRule =
+  | { kind: "none" }
+  | { kind: "below"; threshold: number }
+  | { kind: "top"; count: number };
+
+/** Keep the named categories and fold the rest into a final Other row. */
+export function groupFrequencyOther(
+  table: { rows: FrequencyRow[]; n: number; missing: number },
+  rule: OtherRule,
+): { rows: FrequencyRow[]; n: number; missing: number; grouped: number } {
+  if (rule.kind === "none" || table.rows.length === 0) return { ...table, grouped: 0 };
+  const ranked = table.rows.slice().sort((a, b) => b.frequency - a.frequency || a.value.localeCompare(b.value, undefined, { numeric: true }));
+  const keep = new Set<string>();
+  if (rule.kind === "below") {
+    const threshold = rule.threshold;
+    if (!(threshold > 0)) return { ...table, grouped: 0 };
+    for (const row of table.rows) if (row.frequency >= threshold) keep.add(row.value);
+  } else {
+    const count = Math.floor(rule.count);
+    if (!(count > 0)) return { ...table, grouped: 0 };
+    for (const row of ranked.slice(0, count)) keep.add(row.value);
+  }
+  const kept = table.rows.filter((row) => keep.has(row.value) && row.value !== "Other");
+  const folded = table.rows.filter((row) => !keep.has(row.value) || row.value === "Other");
+  if (folded.length === 0) return { ...table, grouped: 0 };
+  const frequency = folded.reduce((sum, row) => sum + row.frequency, 0);
+  const rows = kept.map((row) => ({ ...row }));
+  rows.push({
+    value: "Other",
+    frequency,
+    relative: table.n === 0 ? 0 : frequency / table.n,
+    cumulative: table.n,
+    cumulativeRelative: table.n === 0 ? 0 : 1,
+  });
+  let cum = 0;
+  for (const row of rows) {
+    cum += row.frequency;
+    row.cumulative = cum;
+    row.cumulativeRelative = table.n === 0 ? 0 : cum / table.n;
+    row.relative = table.n === 0 ? 0 : row.frequency / table.n;
+  }
+  return { rows, n: table.n, missing: table.missing, grouped: folded.length };
+}
+
 export interface ContingencyTable {
   rowLabels: string[];
   colLabels: string[];

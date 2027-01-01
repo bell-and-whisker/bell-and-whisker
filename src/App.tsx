@@ -18,7 +18,10 @@ import {
   formatNumber,
   formatPValue,
   frequencyTable,
+  groupFrequencyOther,
   histogramBins,
+  locatorPercentile,
+  sortedCopy,
   niceHistogramDefaults,
   linearFit,
   meanResponseInterval,
@@ -83,6 +86,9 @@ interface ResultState {
   group?: string;
   percent?: "count" | "row" | "col" | "total";
   stacked?: boolean;
+  otherRule?: "none" | "below" | "top";
+  otherValue?: number;
+  histScale?: "frequency" | "relative" | "density";
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -1034,13 +1040,16 @@ function ResultView(props: {
             </tbody>
           </table>
         </div>
+        {sample.n > 0 && <PercentileBox column={result.column} values={sample.values} />}
         {sample.n > 0 && (
           <HistogramPanel
             column={result.column}
             values={sample.values}
             start={result.binStart}
             width={result.binWidth}
+            scale={result.histScale}
             onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
+            onScale={(histScale) => props.onChange({ ...result, histScale })}
           />
         )}
         <Gaise text="Describe the shape, center, and spread. Note outliers and whether the sample is a random sample from the population of interest." />
@@ -1049,14 +1058,44 @@ function ResultView(props: {
   }
 
   if (result.kind === "frequency" && result.column) {
-    const f = frequencyTable(cells(result.column));
+    const base = frequencyTable(cells(result.column));
+    const rule = result.otherRule ?? "none";
+    const amount = result.otherValue ?? (rule === "top" ? 5 : 2);
+    const f = groupFrequencyOther(base, rule === "below" ? { kind: "below", threshold: amount } : rule === "top" ? { kind: "top", count: amount } : { kind: "none" });
     return (
-      <OutputTable
-        caption={`Frequency table for ${result.column}`}
-        columns={["Value", "Frequency", "Relative frequency", "Percent", "Cumulative frequency", "Cumulative relative frequency"]}
-        rows={f.rows.map((r) => [r.value, r.frequency, r.relative.toFixed(4), `${(r.relative * 100).toFixed(1)}%`, r.cumulative, r.cumulativeRelative.toFixed(4)])}
-        note={`n = ${f.n}, missing = ${f.missing}.`}
-      />
+      <>
+        <div className="field">
+          <label htmlFor="other-rule">Other bucket</label>
+          <select
+            id="other-rule"
+            value={rule}
+            onChange={(e) => props.onChange({ ...result, otherRule: e.target.value as ResultState["otherRule"] })}
+          >
+            <option value="none">No Other bucket</option>
+            <option value="below">Group categories below a frequency</option>
+            <option value="top">Keep the top categories</option>
+          </select>
+        </div>
+        {rule !== "none" && (
+          <div className="field">
+            <label htmlFor="other-value">{rule === "top" ? "Number of categories to keep" : "Frequency threshold"}</label>
+            <input
+              id="other-value"
+              type="number"
+              min="1"
+              step="1"
+              value={amount}
+              onChange={(e) => props.onChange({ ...result, otherValue: Number(e.target.value) })}
+            />
+          </div>
+        )}
+        <OutputTable
+          caption={`Frequency table for ${result.column}`}
+          columns={["Value", "Frequency", "Relative frequency", "Percent", "Cumulative frequency", "Cumulative relative frequency"]}
+          rows={f.rows.map((r) => [r.value, r.frequency, r.relative.toFixed(4), `${(r.relative * 100).toFixed(1)}%`, r.cumulative, r.cumulativeRelative.toFixed(4)])}
+          note={`n = ${f.n}, missing = ${f.missing}.${f.grouped ? ` Other combines ${f.grouped} categories.` : ""}`}
+        />
+      </>
     );
   }
 
@@ -1068,7 +1107,9 @@ function ResultView(props: {
         values={sample.values}
         start={result.binStart}
         width={result.binWidth}
+        scale={result.histScale}
         onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
+        onScale={(histScale) => props.onChange({ ...result, histScale })}
       />
     );
   }
@@ -1215,21 +1256,59 @@ function ResultView(props: {
   return <p>Choose a column to continue.</p>;
 }
 
+function PercentileBox(props: { column: string; values: number[] }) {
+  const [draft, setDraft] = useState("80");
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <form
+      className="bin-controls"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const p = Number(draft);
+        if (!Number.isFinite(p) || p < 0 || p > 100) {
+          setMessage("Enter a percentile from 0 to 100.");
+          return;
+        }
+        const value = locatorPercentile(sortedCopy(props.values), p / 100);
+        setMessage(`The ${formatNumber(p, 4)} percentile of ${props.column} is ${formatNumber(value, 6)}.`);
+      }}
+    >
+      <div className="field">
+        <label htmlFor="percentile-p">Percentile from 0 to 100</label>
+        <input id="percentile-p" type="number" min="0" max="100" step="any" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      </div>
+      <button type="submit">Show percentile</button>
+      {message && <p className="note" role="status">{message}</p>}
+    </form>
+  );
+}
+
 function HistogramPanel(props: {
   column: string;
   values: number[];
   start?: number;
   width?: number;
+  scale?: "frequency" | "relative" | "density";
   onChange: (start: number, width: number) => void;
+  onScale: (scale: "frequency" | "relative" | "density") => void;
 }) {
   const defaults = niceHistogramDefaults(props.values);
   const start = props.start ?? defaults.start;
   const width = props.width ?? defaults.width;
+  const scale = props.scale ?? "frequency";
   const [startDraft, setStartDraft] = useState(String(start));
   const [widthDraft, setWidthDraft] = useState(String(width));
   const bins = histogramBins(props.values, start, width);
   return (
     <>
+      <div className="field">
+        <label htmlFor="hist-scale">Histogram scale</label>
+        <select id="hist-scale" value={scale} onChange={(e) => props.onScale(e.target.value as "frequency" | "relative" | "density")}>
+          <option value="frequency">Frequency</option>
+          <option value="relative">Relative frequency</option>
+          <option value="density">Density</option>
+        </select>
+      </div>
       <form
         className="bin-controls"
         onSubmit={(e) => {
@@ -1249,7 +1328,7 @@ function HistogramPanel(props: {
         </div>
         <button type="submit">Update bins</button>
       </form>
-      <HistogramChart column={props.column} bins={bins} n={props.values.length} />
+      <HistogramChart column={props.column} bins={bins} n={props.values.length} scale={scale} />
     </>
   );
 }

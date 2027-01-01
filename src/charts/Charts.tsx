@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import type { BoxplotStats, HistogramBin } from "../stats/descriptive";
-import { formatEdge } from "../stats/descriptive";
+import type { BoxplotStats, HistogramBin, HistogramScale } from "../stats/descriptive";
+import { formatEdge, histogramBarValue } from "../stats/descriptive";
 import type { LinearFit } from "../stats/regression";
 import { clipSegment, PLOT, PLOT_H, PLOT_W } from "./clip";
 import { axisTitle, formatTick, regressionEquation } from "./format";
@@ -213,8 +213,10 @@ function domain(values: number[], pad = 0.06): { min: number; max: number } {
   return { min: lo - span * pad, max: hi + span * pad };
 }
 
-export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number }) {
-  const maxCount = Math.max(1, ...props.bins.map((b) => b.count));
+export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number; scale?: HistogramScale }) {
+  const scale = props.scale ?? "frequency";
+  const heights = props.bins.map((b) => histogramBarValue(b, scale));
+  const maxCount = Math.max(scale === "frequency" ? 1 : 0, ...heights, scale === "frequency" ? 1 : 0.0001);
   const xMin = props.bins[0]?.start ?? 0;
   const xMax = props.bins[props.bins.length - 1]?.end ?? 1;
   const yTicks = ticksInside(0, maxCount * 1.08, 5).filter((t) => t >= 0);
@@ -223,7 +225,11 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
   const clipId = `clip-hist-${props.column.replace(/\W/g, "")}`;
   const title = `Histogram of ${axisTitle(props.column)}`;
-  const desc = `${props.n} values in ${props.bins.length} bins. Bars show frequency. Tallest bar is ${Math.max(...props.bins.map((b) => b.count))}.`;
+  const tallest = Math.max(0, ...heights);
+  const scaleWord = scale === "relative" ? "relative frequency" : scale === "density" ? "density" : "frequency";
+  const tallestText = scale === "frequency" ? String(tallest) : tallest.toFixed(3);
+  const desc = `${props.n} values in ${props.bins.length} bins. Bars show ${scaleWord}. Tallest bar is ${tallestText}.`;
+  const yLabel = scale === "relative" ? "Relative frequency" : scale === "density" ? "Density" : "Frequency";
   return (
     <ChartFrame
       title={title}
@@ -231,15 +237,15 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
       alt={desc}
       table={{
         caption: `Histogram bins for ${axisTitle(props.column)}`,
-        columns: ["Bin", "Frequency", "Relative frequency"],
-        rows: props.bins.map((b) => [`[${formatEdge(b.start)} to ${formatEdge(b.end)})`, b.count, b.relative.toFixed(3)]),
+        columns: ["Bin", "Frequency", "Relative frequency", "Density"],
+        rows: props.bins.map((b) => [`[${formatEdge(b.start)} to ${formatEdge(b.end)})`, b.count, b.relative.toFixed(3), histogramBarValue(b, "density").toFixed(4)]),
       }}
     >
       <Axes
         xTicks={ticksInside(xMin, xMax, 6)}
         yTicks={yTicks}
         xLabel={axisTitle(props.column)}
-        yLabel="Frequency"
+        yLabel={yLabel}
         xMap={xMap}
         yMap={yMap}
         clipId={clipId}
@@ -248,7 +254,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
         {props.bins.map((b) => {
           const x = xMap(b.start);
           const w = Math.max(1, xMap(b.end) - x);
-          const y = yMap(b.count);
+          const y = yMap(histogramBarValue(b, scale));
           return (
             <rect
               key={b.label}
