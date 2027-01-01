@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { t } from "../i18n/runtime";
 import { Phrase } from "../i18n/Phrase";
-import { encodeWhere, type WhereOp, type WhereSpec } from "../stats/where";
+import { describeWhere, encodeWhere, type WhereOp, type WhereSpec } from "../stats/where";
 
 export interface WhereDraft {
   column: string;
@@ -55,11 +56,32 @@ function OpSelect(props: { id: string; value: WhereOp; onChange: (value: WhereOp
   );
 }
 
+const WHERE_OPEN_KEY = "bw-where-open";
+
+function readWhereOpen(): boolean {
+  try {
+    return localStorage.getItem(WHERE_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function WhereFields(props: { columns: string[]; draft: WhereDraft; onChange: (draft: WhereDraft) => void }) {
   const set = (patch: Partial<WhereDraft>) => props.onChange({ ...props.draft, ...patch });
+  const [open, setOpen] = useState(readWhereOpen);
+  const spec = whereFromDraft(props.draft);
+  const summary = spec ? describeWhere(spec) : t("none");
   return (
-    <fieldset className="survey-q">
-      <legend>{t("Where")}</legend>
+    <details
+      className="fold survey-q"
+      open={open}
+      onToggle={(event) => {
+        const next = event.currentTarget.open;
+        setOpen(next);
+        try { localStorage.setItem(WHERE_OPEN_KEY, next ? "1" : "0"); } catch { /* private mode */ }
+      }}
+    >
+      <summary>{t("Where")}: {summary}</summary>
       <div className="field">
         <label htmlFor="where-col">{t("Where column")}</label>
         <select id="where-col" value={props.draft.column} onChange={(e) => set({ column: e.target.value })}>
@@ -106,6 +128,6 @@ export function WhereFields(props: { columns: string[]; draft: WhereDraft; onCha
         </>
       )}
       <p className="meta-line"><Phrase text="Where uses only the matching rows. The table itself stays the same." /></p>
-    </fieldset>
+    </details>
   );
 }

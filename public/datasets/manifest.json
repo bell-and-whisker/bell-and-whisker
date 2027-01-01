@@ -29,7 +29,7 @@
         "DurationMin",
         "DistanceMi"
       ],
-      "usedBy": "Videos: StatCrunch: Frequency Tables and Graphs; StatCrunch: Summary Stats and Boxplots; StatCrunch: Confidence Intervals; StatCrunch: Hypothesis Testing; StatCrunch: Chi-Square Tests; StatCrunch: One-Way ANOVA",
+      "usedBy": "Videos: Frequency Tables and Graphs; Summary Stats and Boxplots; Confidence Intervals; Hypothesis Testing; Chi-Square Tests; One-Way ANOVA",
       "sourceFile": "derived from 2025 NHTS trippub.csv"
     },
     {
@@ -45,7 +45,7 @@
       "name": "Intro Stats - Capital Bikeshare Rides (replaced)",
       "rows": 0,
       "columns": [],
-      "usedBy": "Videos: StatCrunch: Frequency Tables and Graphs; StatCrunch: Summary Stats and Boxplots; StatCrunch: Confidence Intervals; StatCrunch: Hypothesis Testing; StatCrunch: Chi-Square Tests; StatCrunch: One-Way ANOVA",
+      "usedBy": "Videos: Frequency Tables and Graphs; Summary Stats and Boxplots; Confidence Intervals; Hypothesis Testing; Chi-Square Tests; One-Way ANOVA",
       "replacedBy": "nhts-trips",
       "aliases": [
         "bikeshare"
@@ -61,7 +61,7 @@
         "UnionRatePct",
         "MembersMillions"
       ],
-      "usedBy": "Videos: StatCrunch: Frequency Tables and Graphs",
+      "usedBy": "Videos: Frequency Tables and Graphs",
       "sourceFile": "us_union_membership_annual.csv"
     },
     {
@@ -74,7 +74,7 @@
         "MMR_2014_15",
         "MMR_2023_24"
       ],
-      "usedBy": "Videos: StatCrunch: Hypothesis Testing",
+      "usedBy": "Videos: Hypothesis Testing",
       "sourceFile": "state_mmr_coverage_paired.csv"
     },
     {
@@ -528,7 +528,7 @@
         "Sumo",
         "Natty"
       ],
-      "usedBy": "Videos: AN-2 One-Way ANOVA Requirements and Table; AN-3 One-Way ANOVA from Start to Finish; SC-AN StatCrunch: One-Way ANOVA",
+      "usedBy": "Videos: AN-2 One-Way ANOVA Requirements and Table; AN-3 One-Way ANOVA from Start to Finish; SC-AN One-Way ANOVA",
       "sourceFile": "USDA ARS oat trial, Brookings SD, 2023 extract"
     },
     {
@@ -536,7 +536,7 @@
       "name": "Intro Stats - Chick Weights by Feed (replaced)",
       "rows": 0,
       "columns": [],
-      "usedBy": "Videos: AN-2 One-Way ANOVA Requirements and Table; AN-3 One-Way ANOVA from Start to Finish; SC-AN StatCrunch: One-Way ANOVA",
+      "usedBy": "Videos: AN-2 One-Way ANOVA Requirements and Table; AN-3 One-Way ANOVA from Start to Finish; SC-AN One-Way ANOVA",
       "replacedBy": "oat-yields-by-variety"
     },
     {
@@ -563,7 +563,7 @@
         "LifeExp",
         "Population"
       ],
-      "usedBy": "Videos: HT-5 Testing a Claim About Linear Correlation; RG-2 The Regression Equation and Predictions; RG-4 Explained Variation and Common Errors; RG-7 Residuals, Outliers, and Influential Points; StatCrunch: Scatterplots, Correlation, and Linear Regression",
+      "usedBy": "Videos: HT-5 Testing a Claim About Linear Correlation; RG-2 The Regression Equation and Predictions; RG-4 Explained Variation and Common Errors; RG-7 Residuals, Outliers, and Influential Points; Scatterplots, Correlation, and Linear Regression",
       "sourceFile": "intro_stats_health_spending_and_life_expectancy.csv"
     }
   ]

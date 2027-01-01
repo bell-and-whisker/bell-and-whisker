@@ -4,6 +4,7 @@ import {
   applyCanvasColumns,
   canvasImportSummary,
   canvasPrivacyFlags,
+  identityWarnings,
   type CanvasColumn,
   type CanvasImportResult,
 } from "../survey/canvas-analysis";
@@ -183,6 +184,27 @@ export function CanvasImportReview(props: {
           }}
         >
           <Phrase text="Open dataset" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const nextRows = mergeSmallCategories(columns.map((column) => column.name), applied.rows, categorical);
+            const keep = columns.map((column, index) => ({ column, index })).filter((item) => !(dropEssays && item.column.type === "text"));
+            const nextColumns = keep.map((item) => item.column.name);
+            const opened = nextRows.map((row) => keep.map((item) => row[item.index] ?? ""));
+            const csv = tableToCsv(nextColumns, opened);
+            const keptColumns = columns.filter((column) => !(dropEssays && column.type === "text"));
+            const warnings = identityWarnings(keptColumns, opened, []);
+            if (warnings.length > 0 && !confirmIdentity) {
+              setConfirmIdentity(true);
+              props.onAnnounce(`Identity check: ${warnings.join(" ")} Review the answers before opening.`);
+              return;
+            }
+            props.onOpen(nextColumns, opened, csv, stricter);
+            props.onAnnounce("Opened the cleaned class dataset. Names, IDs, and essay answers are removed, and categories with fewer than 5 responses are merged into Other.");
+          }}
+        >
+          <Phrase text="Open cleaned class dataset" />
         </button>
         <button type="button" className="secondary" onClick={props.onCancel}>{t("Cancel")}</button>
       </div>

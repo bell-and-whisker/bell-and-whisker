@@ -76,6 +76,7 @@ export const MENUS: MenuDef[] = [
       { id: "gof", label: "Chi-Square Goodness-of-Fit", proc: "gof" },
       { id: "independence", label: "Chi-Square Independence", proc: "independence" },
       { id: "anova", label: "One-Way ANOVA", proc: "anova" },
+      { id: "sample-size", label: "Sample Size and Margin of Error", proc: "sample-size" },
     ],
   },
   {

@@ -28,8 +28,8 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
   return (
     <ChartFrame
       title={chosen(props.labels?.title, `Side-by-side boxplots of ${props.column}`)}
-      desc={`Boxplots of ${props.column} for ${stats.length} groups. Whiskers use the 1.5 IQR rule.`}
-      alt={`Side-by-side boxplots of ${props.column} by group.`}
+      desc={`Boxplots of ${props.column} for ${stats.length} groups: ${stats.map((item) => item.group).join(", ")}. Whiskers use the 1.5 IQR rule.`}
+      alt={`Side-by-side boxplots of ${props.column}. Groups: ${stats.map((item) => item.group).join(", ")}.`}
       table={{
         caption: `Grouped boxplot values for ${props.column}`,
         columns: ["Group", "n", "Min", "Q1", "Median", "Q3", "Max"],

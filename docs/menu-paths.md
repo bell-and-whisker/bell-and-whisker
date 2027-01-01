@@ -62,6 +62,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Inference > Chi-Square Independence
 - Inference > Chi-Square Independence, With summary
 - Inference > One-Way ANOVA
+- Inference > Sample Size and Margin of Error
 
 ## Probability
 
@@ -99,6 +100,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Columns to sample
 - Where
 - Where column
+- Group by (optional)
 - Undo filter
 - Use a new seed
 - Number of trials

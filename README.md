@@ -39,7 +39,7 @@ npm run test:e2e
 - Logo files and regeneration notes: `assets/logo/`
 - Dataset sources: `datasets/ATTRIBUTION.md`
 
-Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.
+Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson.
 
 ## UI contract
 
