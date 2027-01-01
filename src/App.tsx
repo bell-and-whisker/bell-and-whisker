@@ -2221,16 +2221,8 @@ function HistogramPanel(props: {
   const bins = histogramBins(props.values, start, width);
   return (
     <>
-      <div className="field">
-        <label htmlFor="hist-scale">{t("Histogram scale")}</label>
-        <select id="hist-scale" value={scale} onChange={(e) => props.onScale(e.target.value as "frequency" | "relative" | "density")}>
-          <option value="frequency">{t("Frequency")}</option>
-          <option value="relative">{t("Relative frequency")}</option>
-          <option value="density">{t("Density")}</option>
-        </select>
-      </div>
       <form
-        className="bin-controls"
+        className="bin-controls hist-strip"
         onSubmit={(e) => {
           e.preventDefault();
           const nextStart = Number(startDraft);
@@ -2239,19 +2231,27 @@ function HistogramPanel(props: {
         }}
       >
         <div className="field">
+          <label htmlFor="hist-scale">{t("Histogram scale")}</label>
+          <select id="hist-scale" value={scale} onChange={(e) => props.onScale(e.target.value as "frequency" | "relative" | "density")}>
+            <option value="frequency">{t("Frequency")}</option>
+            <option value="relative">{t("Relative frequency")}</option>
+            <option value="density">{t("Density")}</option>
+          </select>
+        </div>
+        <div className="field">
           <label htmlFor="bin-start">{t("Bin start")}</label>
-          <input id="bin-start" type="number" step="any" value={startDraft} onChange={(e) => setStartDraft(e.target.value)} />
+          <input id="bin-start" className="compact-input" type="number" step="any" value={startDraft} onChange={(e) => setStartDraft(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="bin-width">{t("Bin width")}</label>
-          <input id="bin-width" type="number" step="any" min="0" value={widthDraft} onChange={(e) => setWidthDraft(e.target.value)} />
+          <input id="bin-width" className="compact-input" type="number" step="any" min="0" value={widthDraft} onChange={(e) => setWidthDraft(e.target.value)} />
         </div>
         <button type="submit"><Phrase text="Update bins" /></button>
+        <MarkerChecks
+          result={{ kind: "histogram", title: "Histogram", markMean: props.markMean, markMedian: props.markMedian }}
+          onChange={(next) => props.onMarks(!!next.markMean, !!next.markMedian)}
+        />
       </form>
-      <MarkerChecks
-        result={{ kind: "histogram", title: "Histogram", markMean: props.markMean, markMedian: props.markMedian }}
-        onChange={(next) => props.onMarks(!!next.markMean, !!next.markMedian)}
-      />
       <HistogramChart
         column={props.column}
         bins={bins}

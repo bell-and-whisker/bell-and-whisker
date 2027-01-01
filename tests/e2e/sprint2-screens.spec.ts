@@ -5,7 +5,8 @@ test("normal calculator, stem plot, hub, and presentation mode pass axe", async 
   await page.goto("/");
   await page.getByRole("button", { name: "Probability", exact: true }).click();
   await page.getByRole("menuitem", { name: "Normal Distribution" }).click();
-  await expect(page.getByRole("heading", { level: 3, name: "Normal Distribution" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Normal Distribution" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Normal Distribution" })).toHaveCount(0);
   await expect(page.locator('svg.chart')).toBeVisible();
   await page.getByRole("button", { name: "Compute" }).click();
   await expect(page.locator("svg.chart desc")).toContainText(/Shaded area to the left of x = 1.*Normal.*0\.8413/);
@@ -40,7 +41,7 @@ test("probability and presentation reflow at 320 px", async ({ page }) => {
   await page.getByRole("button", { name: "Probability", exact: true }).click();
   await page.getByRole("menuitem", { name: "Binomial Distribution" }).click();
   await page.getByRole("tab", { name: "Results" }).click();
-  await expect(page.getByRole("heading", { level: 3, name: "Binomial Distribution" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Binomial Distribution" })).toBeVisible();
   await expectNoPageOverflow(page);
   await expectNoAxeViolations(page, "binomial 320");
 });

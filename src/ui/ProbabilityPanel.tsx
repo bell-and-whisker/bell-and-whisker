@@ -217,7 +217,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
 
   return (
     <div>
-      <h3>{t(TITLES[proc])}</h3>
+      <div className="param-row">
       <DisplayDigits digits={digits} onDigits={onDigits} />
       {proc === "normal" && (
         <>
@@ -233,6 +233,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <Field id="p-p" label="Success probability" value={p} onChange={setP} />
         </>
       )}
+      </div>
       {proc === "custom" && (
         <div className="field">
           <label htmlFor="p-custom">{t("Values and probabilities, as value, probability pairs separated by semicolons")}</label>
@@ -242,8 +243,8 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       {proc !== "custom" && (
         <>
           <div className="btnrow" role="tablist" aria-label={t("Probability view")}>
-            <button type="button" role="tab" aria-selected={tab === "tail"} onClick={() => { setTab("tail"); setKind(tail === "right" ? "right" : "left"); setDriver("x"); }}>{t("One value")}</button>
-            <button type="button" role="tab" aria-selected={tab === "between"} onClick={() => { setTab("between"); setKind("between"); setDriver("x"); }}>{t("Between")}</button>
+            <button type="button" role="tab" className={tab === "tail" ? undefined : "secondary"} aria-selected={tab === "tail"} onClick={() => { setTab("tail"); setKind(tail === "right" ? "right" : "left"); setDriver("x"); }}>{t("One value")}</button>
+            <button type="button" role="tab" className={tab === "between" ? undefined : "secondary"} aria-selected={tab === "between"} onClick={() => { setTab("between"); setKind("between"); setDriver("x"); }}>{t("Between")}</button>
           </div>
           {tab === "tail" ? (
             <p className="prob-line">

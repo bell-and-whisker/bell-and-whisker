@@ -301,6 +301,15 @@ sub { font-size: 0.75em; }
   background: rgba(17, 35, 52, 0.45);
   z-index: 20;
 }
+.dialog-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.param-row, .hist-strip { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: end; }
+.param-row .field, .hist-strip .field, .digits-field { margin-bottom: 0.35rem; }
+.digits-field select, .hist-strip select { width: auto; }
+.btnrow [role="tab"][aria-selected="true"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+.btnrow [role="tab"][aria-selected="false"] { background: #fff; color: var(--navy); }
+@media (max-width: 520px) {
+  .dialog-split { grid-template-columns: 1fr; }
+}
 .modal {
   position: fixed;
   inset: 0;
@@ -308,8 +317,8 @@ sub { font-size: 0.75em; }
   height: fit-content;
   border: 2px solid var(--navy);
   border-radius: 10px;
-  padding: 1rem;
-  max-width: min(36rem, calc(100vw - 1.5rem));
+  padding: 0.7rem 0.8rem;
+  max-width: min(34rem, calc(100vw - 1.5rem));
   max-height: calc(100vh - 1.5rem);
   overflow: auto;
   width: 100%;
