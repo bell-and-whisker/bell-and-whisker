@@ -1,5 +1,7 @@
 # Bell and Whisker
 
+![Bell and Whisker logo](assets/logo/bell_and_whisker_logo.png)
+
 Free, accessible, browser-only statistics for Introduction to Statistics (STAT C1000).
 
 Bell and Whisker runs entirely in the browser. It does not use accounts, cookies, analytics, or third-party CDNs. Student data stays on the device.
@@ -33,7 +35,8 @@ npm run test:e2e
 ## Licenses
 
 - Application code: MIT (`LICENSE`)
-- Documentation and course-authored data: CC BY 4.0 (`LICENSE-docs`)
+- Documentation, course-authored data, and the logo: CC BY 4.0 (`LICENSE-docs`)
+- Logo files and regeneration notes: `assets/logo/`
 - Dataset sources: `datasets/ATTRIBUTION.md`
 
 Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson or StatCrunch.

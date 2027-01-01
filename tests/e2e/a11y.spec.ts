@@ -5,6 +5,9 @@ test.describe("accessibility gate", () => {
   test("empty workspace has zero axe violations", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: /Bell and Whisker/ })).toBeVisible();
+    await expect(page.locator("header img.brand-mark")).toHaveAttribute("alt", "");
+    await expect(page.locator("header img.brand-mark")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("header").getByRole("img")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Main task menus" })).toBeVisible();
     await expectNoAxeViolations(page, "empty workspace");
   });
