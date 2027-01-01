@@ -44,11 +44,19 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
   const [b, setB] = useState("2");
   const [lookup, setLookup] = useState<"area" | "inverse">("area");
   const [tail, setTail] = useState<"left" | "right" | "two">("left");
-  const [prob, setProb] = useState("0.95");
+  const [prob, setProb] = useState("0.8413");
+  const [tab, setTab] = useState<"tail" | "between">("tail");
+  const [driver, setDriver] = useState<"x" | "prob">("x");
   const [custom, setCustom] = useState("0, 0.2; 1, 0.5; 2, 0.3");
   const [computed, setComputed] = useState<{ text: string; probability: number } | null>(null);
+  const [spoken, setSpoken] = useState("Enter the values, then choose Compute.");
 
   const result = computed ?? { text: "Enter the values, then choose Compute.", probability: NaN };
+
+  function announce(text: string) {
+    setSpoken("");
+    window.setTimeout(() => setSpoken(text), 0);
+  }
 
   useEffect(() => {
     if (computed) computeNow();
@@ -56,46 +64,88 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [digits]);
 
+  useEffect(() => {
+    if (proc === "custom") return;
+    const handle = window.setTimeout(() => computeLive(), 250);
+    return () => window.clearTimeout(handle);
+    // Live calculator follows the field edited last.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proc, mean, sd, df, df2, n, p, kind, a, b, prob, tab, driver, digits]);
+
+  function computeLive(): { text: string; probability: number } {
+    try {
+      if (tab === "between" || driver === "x") {
+        const area = computeArea();
+        const next = { text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability };
+        setProb(formatFixed(area.probability, digits));
+        setComputed(next);
+        return next;
+      }
+      const target = Number(prob);
+      if (!(target > 0 && target < 1)) throw new Error("The probability must be strictly between 0 and 1.");
+      const nextX = inverseValue(target);
+      const next = { text: `x = ${formatFixed(nextX, digits)}`, probability: target };
+      setA(formatFixed(nextX, digits));
+      setComputed(next);
+      return next;
+    } catch (err) {
+      const next = { text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN };
+      setComputed(next);
+      return next;
+    }
+  }
+
+  function inverseValue(target: number): number {
+    const side = kind === "right" ? "right" : "left";
+    if (proc === "normal") {
+      requirePositive(Number(sd), "Standard deviation");
+      return inverseNormal(Number(mean), Number(sd), target, side).value;
+    }
+    if (proc === "t") {
+      requireDf(Number(df), "Degrees of freedom");
+      return inverseT(Number(df), target, side).value;
+    }
+    if (proc === "chisq") {
+      requireDf(Number(df), "Degrees of freedom");
+      return inverseChiSquare(Number(df), target, side).value;
+    }
+    if (proc === "f") {
+      requireDf(Number(df), "Numerator df");
+      requireDf(Number(df2), "Denominator df");
+      return inverseF(Number(df), Number(df2), target, side).value;
+    }
+    requireBinomial(Number(n), Number(p));
+    if (side === "left") return inverseBinomial(Number(n), Number(p), target).value;
+    for (let k = 0; k <= Number(n); k++) {
+      if (binomialArea(Number(n), Number(p), "right", k).probability <= target) return k;
+    }
+    return Number(n);
+  }
+
   function computeNow(moveFocus = false) {
+    if (proc !== "custom") {
+      announce(computeLive().text);
+      if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
+      return;
+    }
     try {
       if (lookup === "inverse") {
         const target = Number(prob);
         if (!(target > 0 && target < 1)) throw new Error("The probability must be strictly between 0 and 1.");
-        if (proc === "normal") {
-          requirePositive(Number(sd), "Standard deviation");
-          const inv = inverseNormal(Number(mean), Number(sd), target, tail);
-          setComputed({ text: formatInverse(inv, digits), probability: target });
-          return;
-        }
-        if (proc === "t") {
-          requireDf(Number(df), "Degrees of freedom");
-          setComputed({ text: formatInverse(inverseT(Number(df), target, tail), digits), probability: target });
-          return;
-        }
-        if (proc === "chisq") {
-          requireDf(Number(df), "Degrees of freedom");
-          setComputed({ text: `Critical value = ${formatFixed(inverseChiSquare(Number(df), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target });
-          return;
-        }
-        if (proc === "f") {
-          requireDf(Number(df), "Numerator df");
-          requireDf(Number(df2), "Denominator df");
-          setComputed({ text: `Critical value = ${formatFixed(inverseF(Number(df), Number(df2), target, tail === "right" ? "right" : "left").value, digits)}`, probability: target });
-          return;
-        }
-        if (proc === "binomial") {
-          requireBinomial(Number(n), Number(p));
-          setComputed({ text: `Smallest k with P(X ≤ k) ≥ ${formatFixed(target, digits)} is ${inverseBinomial(Number(n), Number(p), target).value}`, probability: target });
-          return;
-        }
-        setComputed({ text: "Inverse lookup for a custom distribution uses the cumulative table below.", probability: target });
+        const text = "Inverse lookup for a custom distribution uses the cumulative table below.";
+        setComputed({ text, probability: target });
+        announce(text);
         return;
       }
       const area = computeArea();
       if (!Number.isFinite(area.probability)) throw new Error("Check the inputs. The probability could not be computed.");
-      setComputed({ text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability });
+      const text = `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`;
+      setComputed({ text, probability: area.probability });
+      announce(text);
     } catch (err) {
-      setComputed({ text: err instanceof Error ? err.message : "Check the inputs.", probability: NaN });
+      const text = err instanceof Error ? err.message : "Check the inputs.";
+      setComputed({ text, probability: NaN });
+      announce(text);
     } finally {
       if (moveFocus) window.setTimeout(() => document.getElementById("results-h")?.focus(), 0);
     }
@@ -189,6 +239,36 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <input id="p-custom" value={custom} onChange={(e) => setCustom(e.target.value)} />
         </div>
       )}
+      {proc !== "custom" && (
+        <>
+          <div className="btnrow" role="tablist" aria-label={t("Probability view")}>
+            <button type="button" role="tab" aria-selected={tab === "tail"} onClick={() => { setTab("tail"); setKind(tail === "right" ? "right" : "left"); setDriver("x"); }}>{t("One value")}</button>
+            <button type="button" role="tab" aria-selected={tab === "between"} onClick={() => { setTab("between"); setKind("between"); setDriver("x"); }}>{t("Between")}</button>
+          </div>
+          {tab === "tail" ? (
+            <p className="prob-line">
+              <span>P(X</span>
+              <select aria-label={t("Inequality")} value={kind === "right" ? "right" : "left"} onChange={(e) => { setKind(e.target.value as AreaKind); setTail(e.target.value as "left" | "right"); setDriver("x"); }}>
+                <option value="left">≤</option>
+                <option value="right">≥</option>
+              </select>
+              <input className="compact-input" aria-label="x" value={a} onChange={(e) => { setA(e.target.value); setDriver("x"); }} />
+              <span>) =</span>
+              <input className="compact-input" aria-label={t("Probability")} value={prob} onChange={(e) => { setProb(e.target.value); setDriver("prob"); }} />
+            </p>
+          ) : (
+            <p className="prob-line">
+              <span>P(</span>
+              <input className="compact-input" aria-label="a" value={a} onChange={(e) => { setA(e.target.value); setDriver("x"); }} />
+              <span>≤ X ≤</span>
+              <input className="compact-input" aria-label="b" value={b} onChange={(e) => { setB(e.target.value); setDriver("x"); }} />
+              <span>) =</span>
+              <input className="compact-input" aria-label={t("Probability")} value={prob} readOnly />
+            </p>
+          )}
+        </>
+      )}
+      {proc === "custom" && (
       <div className="field">
         <label htmlFor="p-lookup">{t("Lookup")}</label>
         <select id="p-lookup" value={lookup} onChange={(e) => setLookup(e.target.value as "area" | "inverse")}>
@@ -196,16 +276,17 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <option value="inverse">{t("Value from an area")}</option>
         </select>
       </div>
-      {lookup === "area" ? (
+      )}
+      {proc === "custom" && lookup === "area" ? (
         <>
           <div className="field">
             <label htmlFor="p-kind">{t("Area")}</label>
             <select id="p-kind" value={kind} onChange={(e) => setKind(e.target.value as AreaKind)}>
               <option value="left">{t("Left: X ≤ a")}</option>
-              {(proc === "binomial" || proc === "custom") && <option value="left-strict">{t("Left: X < a")}</option>}
-              {(proc === "binomial" || proc === "custom") && <option value="equal">{t("Equal: X = a")}</option>}
+              <option value="left-strict">{t("Left: X < a")}</option>
+              <option value="equal">{t("Equal: X = a")}</option>
               <option value="right">{t("Right: X ≥ a")}</option>
-              {(proc === "binomial" || proc === "custom") && <option value="right-strict">{t("Right: X > a")}</option>}
+              <option value="right-strict">{t("Right: X > a")}</option>
               <option value="between">{t("Between a and b")}</option>
               <option value="outside">{t("Two-tailed: outside a and b")}</option>
             </select>
@@ -213,25 +294,25 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <Field id="p-a" label="a" value={a} onChange={setA} />
           {(kind === "between" || kind === "outside") && <Field id="p-b" label="b" value={b} onChange={setB} />}
         </>
-      ) : (
+      ) : proc === "custom" ? (
         <>
           <div className="field">
             <label htmlFor="p-tail">{t("Tail")}</label>
             <select id="p-tail" value={tail} onChange={(e) => setTail(e.target.value as "left" | "right" | "two")}>
               <option value="left">{t("Left")}</option>
               <option value="right">{t("Right")}</option>
-              {(proc === "normal" || proc === "t") && <option value="two">{t("Two-tailed")}</option>}
+              <option value="two">{t("Two-tailed")}</option>
             </select>
           </div>
           <Field id="p-prob" label="Probability" value={prob} onChange={setProb} />
         </>
-      )}
+      ) : null}
       <div className="btnrow">
         <button type="button" onClick={() => computeNow(true)}>{t("Compute")}</button>
       </div>
       <p className="note stat-math" role="status">
         <span aria-hidden="true">{result.text}</span>
-        <span className="vh">{spokenProbability(result.text)}</span>
+        <span className="vh">{spokenProbability(spoken)}</span>
       </p>
       {chart.xs.length > 1 && (
         <DistributionChart
@@ -242,7 +323,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           ys={chart.ys}
           shade={chart.shade}
           discrete={chart.discrete}
-          boundaries={lookup === "area" ? boundaryMarks(kind, Number(a), Number(b)) : []}
+          boundaries={proc === "custom" && lookup !== "area" ? [] : boundaryMarks(kind, Number(a), Number(b))}
         />
       )}
     </div>
@@ -253,7 +334,7 @@ function Field(props: { id: string; label: string; value: string; onChange: (v: 
   return (
     <div className="field">
       <label htmlFor={props.id}>{t(props.label)}</label>
-      <input id={props.id} value={props.value} onChange={(e) => props.onChange(e.target.value)} />
+      <input id={props.id} className="compact-input" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
     </div>
   );
 }
@@ -294,9 +375,3 @@ function requireBinomial(n: number, p: number) {
   if (!(p >= 0 && p <= 1)) throw new Error("Success probability must be between 0 and 1.");
 }
 
-function formatInverse(value: { value: number; low?: number; high?: number }, digits: number): string {
-  if (value.low !== undefined && value.high !== undefined) {
-    return `Two-tailed bounds: ${formatFixed(value.low, digits)} and ${formatFixed(value.high, digits)}`;
-  }
-  return `Critical value = ${formatFixed(value.value, digits)}`;
-}
