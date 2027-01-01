@@ -6,6 +6,7 @@ import {
   HistogramChart,
   PieChart,
   ScatterChart,
+  ChartActionsContext,
 } from "./charts/Charts";
 import { tableFromText, tableToCsv, tableToTsv, CsvError } from "./data/csv";
 import { isDatasetId, parseVersionedData } from "./data/data-url";
@@ -1190,10 +1191,12 @@ export function App() {
         <div className="header-actions">
           <button
             type="button"
-            className="secondary"
+            className="secondary theme-toggle"
+            aria-label={tx(theme === "club" ? "Theme: Club" : "Theme: Office")}
             onClick={() => setTheme((current) => (current === "club" ? "office" : "club"))}
           >
-            {tx(theme === "club" ? "Theme: Club" : "Theme: Office")}
+            <span className="theme-icon" aria-hidden="true">{theme === "club" ? "◐" : "◑"}</span>
+            <span className="theme-label">{tx(theme === "club" ? "Theme: Club" : "Theme: Office")}</span>
           </button>
         </div>
         <nav
@@ -1562,6 +1565,12 @@ export function App() {
           {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result && result.kind !== "notice" && (
             <>
             {result.where && <p className="meta-line">{tx("Where")}: {describeWhere(result.where)}. {rowsMatching(columns, rows, result.where).length} {tx("rows used")}. {tx("The table itself stays the same.")}</p>}
+            <ChartActionsContext.Provider value={(
+              <>
+                <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
+                <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
+              </>
+            )}>
             <ResultView
               result={result}
               columns={columns}
@@ -1579,9 +1588,10 @@ export function App() {
                 });
               }}
             />
+            </ChartActionsContext.Provider>
             </>
           )}
-          {(inferenceCard || (result && result.kind !== "notice")) && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
+          {(inferenceCard || (result && result.kind !== "notice" && !["histogram", "boxplot", "dotplot", "bar", "pie", "scatter", "regression", "qq", "timeseries"].includes(result.kind))) && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
             <div className="btnrow">
               <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
               <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
@@ -2170,6 +2180,41 @@ function ProcedureDialog(props: {
   );
 }
 
+const GRAPH_LABELS_KEY = "bw-graph-labels-open";
+
+function GraphLabelFields(props: { result: ResultState; onChange: (result: ResultState) => void }) {
+  const [open, setOpen] = useState(() => {
+    try { return localStorage.getItem(GRAPH_LABELS_KEY) === "1"; } catch { return false; }
+  });
+  return (
+    <details
+      className="fold"
+      open={open}
+      onToggle={(event) => {
+        const next = event.currentTarget.open;
+        setOpen(next);
+        try { localStorage.setItem(GRAPH_LABELS_KEY, next ? "1" : "0"); } catch { /* private mode */ }
+      }}
+    >
+      <summary>{t("Graph labels")}</summary>
+      <div className="graph-label-row">
+        <div className="field">
+          <label htmlFor="graph-title">{t("Graph title")}</label>
+          <input id="graph-title" value={props.result.graphTitle ?? ""} onChange={(e) => props.onChange({ ...props.result, graphTitle: e.target.value })} />
+        </div>
+        <div className="field">
+          <label htmlFor="graph-x">{t("Horizontal axis label")}</label>
+          <input id="graph-x" value={props.result.graphX ?? ""} onChange={(e) => props.onChange({ ...props.result, graphX: e.target.value })} />
+        </div>
+        <div className="field">
+          <label htmlFor="graph-y">{t("Vertical axis label")}</label>
+          <input id="graph-y" value={props.result.graphY ?? ""} onChange={(e) => props.onChange({ ...props.result, graphY: e.target.value })} />
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function ResultView(props: {
   result: ResultState;
   columns: string[];
@@ -2183,23 +2228,7 @@ function ResultView(props: {
   const show = (value: number) => formatDisplay(value, digits);
   const [regressionAlpha, setRegressionAlpha] = useState("0.05");
   const graphLabels = { title: result.graphTitle, x: result.graphX, y: result.graphY };
-  const labelEditor = (
-    <fieldset className="survey-q">
-      <legend>{t("Graph labels")}</legend>
-      <div className="field">
-        <label htmlFor="graph-title">{t("Graph title")}</label>
-        <input id="graph-title" value={result.graphTitle ?? ""} onChange={(e) => props.onChange({ ...result, graphTitle: e.target.value })} />
-      </div>
-      <div className="field">
-        <label htmlFor="graph-x">{t("Horizontal axis label")}</label>
-        <input id="graph-x" value={result.graphX ?? ""} onChange={(e) => props.onChange({ ...result, graphX: e.target.value })} />
-      </div>
-      <div className="field">
-        <label htmlFor="graph-y">{t("Vertical axis label")}</label>
-        <input id="graph-y" value={result.graphY ?? ""} onChange={(e) => props.onChange({ ...result, graphY: e.target.value })} />
-      </div>
-    </fieldset>
-  );
+  const labelEditor = <GraphLabelFields result={result} onChange={props.onChange} />;
   const cells = (name?: string) => {
     const i = columns.indexOf(name ?? "");
     return i < 0 ? [] : rows.map((r) => r[i] ?? "");
@@ -2353,7 +2382,6 @@ function ResultView(props: {
     const sample = collectNumeric(cells(result.column));
     return (
       <>
-        {labelEditor}
         <HistogramPanel
           column={result.column}
           values={sample.values}
@@ -2367,14 +2395,15 @@ function ResultView(props: {
           markMedian={result.markMedian}
           onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
         />
+        {labelEditor}
       </>
     );
   }
   if (result.kind === "boxplot" && result.column && result.group) {
-    return <>{labelEditor}<GroupedBoxplotChart column={result.column} groups={groupedValues(cells(result.column), cells(result.group))} labels={graphLabels} /></>;
+    return <><GroupedBoxplotChart column={result.column} groups={groupedValues(cells(result.column), cells(result.group))} labels={graphLabels} />{labelEditor}</>;
   }
   if (result.kind === "boxplot" && result.column) {
-    return <>{labelEditor}<BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} labels={graphLabels} /></>;
+    return <><BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} labels={graphLabels} />{labelEditor}</>;
   }
   if (result.kind === "stem" && result.column) {
     const stem = stemAndLeaf(collectNumeric(cells(result.column)).values);
@@ -2387,7 +2416,7 @@ function ResultView(props: {
     );
   }
   if (result.kind === "qq" && result.column) {
-    return <>{labelEditor}<QQChart column={result.column} points={normalQQ(collectNumeric(cells(result.column)).values)} labels={graphLabels} /></>;
+    return <><QQChart column={result.column} points={normalQQ(collectNumeric(cells(result.column)).values)} labels={graphLabels} />{labelEditor}</>;
   }
   if (result.kind === "timeseries" && result.column) {
     const sample = collectNumeric(cells(result.column));
@@ -2395,7 +2424,7 @@ function ResultView(props: {
       ? collectNumeric(cells(result.group)).values
       : sample.values.map((_, i) => i + 1);
     const n = Math.min(sample.values.length, xs.length);
-    return <>{labelEditor}<TimeSeriesChart column={result.column} values={sample.values.slice(0, n)} xs={xs.slice(0, n)} xLabel={result.group ?? "Index"} labels={graphLabels} /></>;
+    return <><TimeSeriesChart column={result.column} values={sample.values.slice(0, n)} xs={xs.slice(0, n)} xLabel={result.group ?? "Index"} labels={graphLabels} />{labelEditor}</>;
   }
   if (result.kind === "dotplot" && result.column) {
     const sample = collectNumeric(cells(result.column));
@@ -2403,14 +2432,14 @@ function ResultView(props: {
     return (
       <>
         <MarkerChecks result={result} onChange={props.onChange} />
-        {labelEditor}
         <DotplotChart column={result.column} values={sample.values} stats={{ mean: stats.mean, median: stats.median, sd: stats.sd }} markMean={result.markMean} markMedian={result.markMedian} labels={graphLabels} />
+        {labelEditor}
       </>
     );
   }
   if (result.kind === "bar" && result.x && result.y) {
     const table = twoWayCounts(cells(result.x), cells(result.y));
-    return <>{labelEditor}<GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} labels={graphLabels} /></>;
+    return <><GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} labels={graphLabels} />{labelEditor}</>;
   }
   if ((result.kind === "bar" || result.kind === "pie") && result.column) {
     const summary = result.countColumn
@@ -2425,8 +2454,8 @@ function ResultView(props: {
       counts = order.map((item) => item.count);
     }
     return result.kind === "bar"
-      ? <>{labelEditor}<BarChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} /></>
-      : <>{labelEditor}<PieChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} /></>;
+      ? <><BarChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} />{labelEditor}</>
+      : <><PieChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} />{labelEditor}</>;
   }
   if (result.kind === "scatter" && result.x && result.y && result.group) {
     const groupCells = cells(result.group);
@@ -2442,7 +2471,6 @@ function ResultView(props: {
     }
     return (
       <>
-        {labelEditor}
         <ScatterChart
           xName={result.x}
           yName={result.y}
@@ -2452,6 +2480,7 @@ function ResultView(props: {
           groupName={result.group}
           labels={graphLabels}
         />
+        {labelEditor}
       </>
     );
   }
@@ -2459,7 +2488,6 @@ function ResultView(props: {
     const labels = [""];
     return (
       <>
-        {labelEditor}
         {labels.map((label) => {
           const pairs = collectPairs(cells(result.x!), cells(result.y!));
           const fit = result.kind === "regression" ? linearFit(pairs) : null;
@@ -2548,6 +2576,7 @@ function ResultView(props: {
             </section>
           );
         })}
+        {labelEditor}
       </>
     );
   }
