@@ -70,8 +70,9 @@ New Quizzes:
 
 1. Open Bell and Whisker.
 2. Choose **Workspace > Import Canvas survey results**, or drop the CSV on the data grid.
-3. The app keeps the survey answers, drops names and other Canvas bookkeeping columns, and announces how many responses were imported, which columns were created, how many blank rows were dropped, and how many unreadable numbers were left blank.
-4. Use **Save cleaned CSV** if you want a file without names.
+3. The app drops names and other Canvas bookkeeping columns, even when an anonymous export leaves those cells blank or omits the columns. It proposes a short column name and a numeric or categorical type for each question. You can rename a column or change its type before opening.
+4. If any category, or pair of categories, has fewer than 5 responses, the app says so and will not save or open the cleaned table until you merge those small categories into Other or suppress them.
+5. Use **Save cleaned CSV** if you want a file without names.
 
 The import stays in the browser. It does not upload the Canvas file.
 

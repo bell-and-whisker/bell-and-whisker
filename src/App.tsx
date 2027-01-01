@@ -31,7 +31,9 @@ import {
   summaryMeasures,
 } from "./stats";
 import { validateDefinition, type SurveyDefinition } from "./survey/survey";
-import { canvasImportSummary, isCanvasSurveyCsv, parseCanvasSurveyCsv } from "./survey/canvas-analysis";
+import { canvasImportSummary, canvasPrivacyFlags, isCanvasSurveyCsv, parseCanvasSurveyCsv, type CanvasImportResult } from "./survey/canvas-analysis";
+import { kAnonymityFlags } from "./survey/k-anonymity";
+import { CanvasImportReview } from "./ui/CanvasImportReview";
 import { HelpPage, type HelpTopic } from "./ui/HelpPages";
 import { focusResultsHeading, ModalDialog } from "./ui/ModalDialog";
 import { InferenceDialog, InferenceResult, inferenceDecision, type InferenceCard, type InferenceProc } from "./ui/InferencePanel";
@@ -125,6 +127,7 @@ export function App() {
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasFileRef = useRef<HTMLInputElement>(null);
   const [cleanedCsv, setCleanedCsv] = useState<string | null>(null);
+  const [canvasReview, setCanvasReview] = useState<CanvasImportResult | null>(null);
   const projectRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
   const menuButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -511,15 +514,11 @@ export function App() {
     try {
       const text = await file.text();
       const imported = parseCanvasSurveyCsv(text);
-      setColumns(imported.columns);
-      setRows(imported.rows);
-      setDatasetName("Canvas class survey");
-      setDatasetSlug(undefined);
       setLoadError(null);
-      setCleanedCsv(tableToCsv(imported.columns, imported.rows));
       setSurveyOpen(false);
-      setResult(null);
-      announce(canvasImportSummary(imported));
+      setCanvasReview(imported);
+      const flags = canvasPrivacyFlags(imported.columns, imported.rows);
+      announce(`${canvasImportSummary(imported)} Review the columns before opening. ${flags.length === 0 ? "Privacy check: every category and pair has at least 5 responses." : `Privacy check: ${flags.length} categories or combinations have fewer than 5 responses.`}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "The Canvas survey file could not be imported.";
       setLoadError(msg);
@@ -684,7 +683,18 @@ export function App() {
               <button
                 type="button"
                 className="secondary"
-                onClick={() => { void saveExport("canvas-survey-cleaned.csv", cleanedCsv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled."); }}
+                onClick={() => {
+                  const categorical = columns.map((_, index) => rows.some((row) => {
+                    const cell = row[index] ?? "";
+                    return cell !== "" && !Number.isFinite(Number(cell));
+                  }));
+                  const flags = kAnonymityFlags(columns, rows, categorical);
+                  if (flags.length > 0) {
+                    announce(`Privacy check: ${flags.length} categories or combinations have fewer than 5 responses. Merge or suppress them before saving.`);
+                    return;
+                  }
+                  void saveExport("canvas-survey-cleaned.csv", cleanedCsv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
+                }}
               >
                 Save cleaned CSV
               </button>
@@ -818,6 +828,29 @@ export function App() {
         <p>UI ui-v1 · Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
         <p>Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed.</p>
       </footer>
+
+      {canvasReview && (
+        <CanvasImportReview
+          initial={canvasReview}
+          returnFocus={dialogReturnFocus.current}
+          onAnnounce={announce}
+          onCancel={() => { setCanvasReview(null); restoreFocus(); }}
+          onSave={(csv) => {
+            setCleanedCsv(csv);
+            void saveExport("canvas-survey-cleaned.csv", csv, "text/csv", "Saved the cleaned survey CSV.", "The cleaned CSV save was cancelled.");
+          }}
+          onOpen={(nextColumns, nextRows, csv) => {
+            setColumns(nextColumns);
+            setRows(nextRows);
+            setDatasetName("Canvas class survey");
+            setDatasetSlug(undefined);
+            setCleanedCsv(csv);
+            setCanvasReview(null);
+            setResult(null);
+            announce(`Opened the cleaned Canvas survey: ${tableSizeLabel(nextRows.length, nextColumns.length)}.`);
+          }}
+        />
+      )}
 
       {exportFallback && (
         <ModalDialog labelledBy="export-blocked-h" returnFocus={dialogReturnFocus.current} onClose={() => { setExportFallback(null); restoreFocus(); }}>

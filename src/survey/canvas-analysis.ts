@@ -1,5 +1,6 @@
 import { parseDelimited } from "../data/csv";
 import surveySpec from "./class-survey.json";
+import { kAnonymityFlags } from "./k-anonymity";
 
 export interface SurveyQuestionSpec {
   id: string;
@@ -12,16 +13,26 @@ export interface SurveyQuestionSpec {
 export const CLASS_SURVEY = surveySpec as { title: string; questions: SurveyQuestionSpec[] };
 
 const DROP = new Set([
-  "name", "id", "sis_id", "sisid", "section", "section_id", "sectionid", "section_sis_id", "sectionsisid", "sectionsisids",
-  "root_account", "attempt", "submitted", "started", "finished", "elapsedtime", "time_elapsed", "time elapsed",
-  "score", "overallscore", "overall_score", "overall score", "n_correct", "n correct", "numberofcorrect",
-  "n_incorrect", "n incorrect", "numberofincorrect", "noresponse", "no_response", "no response",
-  "points", "points_possible", "earnedpoints", "earned_points", "points earned", "status",
-  "itemtype", "item_type", "item type", "itemid", "item_id", "item id",
+  "name", "id", "sis_id", "sisid", "sis_login_id", "login_id", "section", "section_id", "sectionid",
+  "section_sis_id", "sectionsisid", "sectionsisids", "root_account", "attempt", "submitted", "started",
+  "finished", "elapsedtime", "time_elapsed", "time elapsed", "score", "overallscore", "overall_score",
+  "overall score", "n_correct", "n correct", "numberofcorrect", "n_incorrect", "n incorrect",
+  "numberofincorrect", "noresponse", "no_response", "no response", "points", "points_possible",
+  "earnedpoints", "earned_points", "points earned", "status", "itemtype", "item_type", "item type",
+  "itemid", "item_id", "item id",
 ]);
 
+export type CanvasColumnType = "number" | "choice";
+
+export interface CanvasColumn {
+  name: string;
+  type: CanvasColumnType;
+  sourceHeader: string;
+}
+
 export interface CanvasImportResult {
-  columns: string[];
+  columns: CanvasColumn[];
+  rawRows: string[][];
   rows: string[][];
   responses: number;
   droppedBlank: number;
@@ -37,20 +48,29 @@ function cleanHeader(header: string): string {
   return header.replace(/^\d+\s*:\s*/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function shortName(header: string): string | null {
+/** Short unique snake_case name from question text. Known class-survey labels keep their short ids. */
+export function shortColumnName(header: string): string | null {
   const cleaned = cleanHeader(header);
   const lower = cleaned.toLowerCase();
   for (const question of CLASS_SURVEY.questions) {
     if (lower === question.id || lower === question.label.toLowerCase()) return question.id;
     if (lower.startsWith(question.label.toLowerCase())) return question.id;
-    if (lower.includes(question.id)) return question.id;
   }
-  if (!cleaned) return null;
-  return cleaned.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || null;
+  const words = cleaned.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+  let name = "";
+  for (const word of words) {
+    const next = name ? `${name}_${word}` : word;
+    if (name && next.length > 32) break;
+    name = next;
+  }
+  if (/^\d/.test(name)) name = `q_${name}`;
+  return name || null;
 }
 
 function isDropHeader(header: string): boolean {
   const key = norm(header);
+  if (!key) return true;
   if (DROP.has(key) || DROP.has(key.replace(/ /g, "_"))) return true;
   return /^\d+(\.\d+)?$/.test(header.trim());
 }
@@ -58,16 +78,17 @@ function isDropHeader(header: string): boolean {
 function looksLikeCanvas(headers: string[]): boolean {
   const keys = headers.map(norm);
   const classic = headers.some((header) => /^\d+\s*:/.test(header.trim()));
-  const named = keys.some((key) => ["name", "sis_id", "sisid", "attempt", "submitted"].includes(key));
+  const bookkeeping = keys.some((key) => ["name", "id", "sis_id", "sisid", "attempt", "submitted", "score"].includes(key));
   const items = keys.some((key) => key === "itemid" || key === "item id" || key === "student response" || key === "earnedpoints");
-  const labeled = headers.some((header) => CLASS_SURVEY.questions.some((question) => header.toLowerCase().includes(question.label.toLowerCase()) || header.toLowerCase().includes(question.id)));
-  return classic || (named && (items || labeled));
+  const questions = headers.filter((header) => !isDropHeader(header)).length;
+  return classic || items || (bookkeeping && questions > 0);
 }
 
-function canonicalChoice(question: SurveyQuestionSpec | undefined, value: string): string {
+function canonicalChoice(value: string, sourceHeader: string): string {
   const trimmed = value.replace(/\s+/g, " ").trim();
-  if (!question?.options) return trimmed;
-  return question.options.find((option) => option.toLowerCase() === trimmed.toLowerCase()) ?? trimmed;
+  const question = CLASS_SURVEY.questions.find((entry) => entry.label.toLowerCase() === sourceHeader.toLowerCase() || entry.id === sourceHeader);
+  const match = question?.options?.find((option) => option.toLowerCase() === trimmed.toLowerCase());
+  return match ?? trimmed;
 }
 
 /** Parse a survey number. Returns "" for a blank, the number text, or null when the text is not a number. */
@@ -82,6 +103,41 @@ export function parseSurveyNumber(value: string): string | null {
   if (!match) return null;
   const n = Number(match[0]);
   return Number.isFinite(n) ? String(n) : null;
+}
+
+function inferType(values: string[]): CanvasColumnType {
+  const filled = values.map((value) => value.trim()).filter(Boolean);
+  if (filled.length === 0) return "choice";
+  const numeric = filled.filter((value) => parseSurveyNumber(value) !== null).length;
+  return numeric * 2 >= filled.length ? "number" : "choice";
+}
+
+function uniqueNames(names: string[]): string[] {
+  const used = new Map<string, number>();
+  return names.map((name) => {
+    const count = used.get(name) ?? 0;
+    used.set(name, count + 1);
+    return count === 0 ? name : `${name}_${count + 1}`;
+  });
+}
+
+export function applyCanvasColumns(columns: CanvasColumn[], rawRows: string[][]): { rows: string[][]; unparsedNumbers: number } {
+  let unparsedNumbers = 0;
+  const rows = rawRows.map((raw) => columns.map((column, index) => {
+    const value = raw[index] ?? "";
+    if (column.type !== "number") return canonicalChoice(value, column.sourceHeader);
+    const parsed = parseSurveyNumber(value);
+    if (parsed === null) {
+      unparsedNumbers += 1;
+      return "";
+    }
+    return parsed;
+  }));
+  return { rows, unparsedNumbers };
+}
+
+export function canvasPrivacyFlags(columns: CanvasColumn[], rows: string[][]): string[] {
+  return kAnonymityFlags(columns.map((column) => column.name), rows, columns.map((column) => column.type === "choice"));
 }
 
 export function isCanvasSurveyCsv(text: string): boolean {
@@ -101,62 +157,65 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
   const classic = headers.some((header) => /^\d+\s*:/.test(header.trim()));
   const newQuizzes = headers.map(norm).some((header) => header === "itemid" || header === "item id" || header === "student response" || header === "earnedpoints");
 
-  const keep: Array<{ index: number; column: string }> = [];
+  const keep: Array<{ index: number; header: string }> = [];
   for (const [index, header] of headers.entries()) {
     if (isDropHeader(header)) continue;
-    const mapped = shortName(header);
-    if (!mapped) continue;
-    const known = CLASS_SURVEY.questions.some((question) => question.id === mapped);
-    if (known || /^\d+\s*:/.test(header.trim()) || newQuizzes) keep.push({ index, column: mapped });
+    if (!shortColumnName(header)) continue;
+    keep.push({ index, header });
   }
+  if (keep.length === 0) throw new Error("The Canvas survey file has no question columns.");
 
-  const used = new Map<string, number>();
-  const columns = keep.map((item) => {
-    const count = used.get(item.column) ?? 0;
-    used.set(item.column, count + 1);
-    return count === 0 ? item.column : `${item.column}_${count + 1}`;
-  });
-
+  const names = uniqueNames(keep.map((item) => shortColumnName(item.header) ?? "question"));
   let droppedBlank = 0;
-  let unparsedNumbers = 0;
-  const rows: string[][] = [];
+  const rawRows: string[][] = [];
   for (const raw of table.slice(1)) {
     if (raw.every((cell) => cell.trim() === "")) {
       droppedBlank += 1;
       continue;
     }
-    const row = keep.map((item, columnIndex) => {
-      const question = CLASS_SURVEY.questions.find((entry) => entry.id === columns[columnIndex]);
-      const value = raw[item.index] ?? "";
-      if (question?.type === "number") {
-        const parsed = parseSurveyNumber(value);
-        if (parsed === null) {
-          unparsedNumbers += 1;
-          return "";
-        }
-        return parsed;
-      }
-      return canonicalChoice(question, value);
-    });
-    if (row.every((cell) => cell === "")) {
+    const row = keep.map((item) => raw[item.index] ?? "");
+    if (row.every((cell) => cell.trim() === "")) {
       droppedBlank += 1;
       continue;
     }
-    rows.push(row);
+    rawRows.push(row);
   }
 
+  const columns: CanvasColumn[] = names.map((name, index) => ({
+    name,
+    type: inferType(rawRows.map((row) => row[index] ?? "")),
+    sourceHeader: cleanHeader(keep[index].header),
+  }));
+  const folded = rawRows.map((row) => row.slice());
+  columns.forEach((column, index) => {
+    if (column.type !== "choice") return;
+    const seen = new Map<string, string>();
+    for (const row of folded) {
+      const value = canonicalChoice(row[index] ?? "", column.sourceHeader);
+      if (!value) {
+        row[index] = "";
+        continue;
+      }
+      const key = value.toLowerCase();
+      if (!seen.has(key)) seen.set(key, value);
+      row[index] = seen.get(key) ?? value;
+    }
+  });
+  const applied = applyCanvasColumns(columns, folded);
   return {
     columns,
-    rows,
-    responses: rows.length,
+    rawRows: folded,
+    rows: applied.rows,
+    responses: applied.rows.length,
     droppedBlank,
-    unparsedNumbers,
+    unparsedNumbers: applied.unparsedNumbers,
     source: classic ? "classic" : newQuizzes ? "new-quizzes" : "unknown",
   };
 }
 
-export function canvasImportSummary(result: CanvasImportResult): string {
+export function canvasImportSummary(result: Pick<CanvasImportResult, "responses" | "columns" | "droppedBlank" | "unparsedNumbers">): string {
   const rowWord = result.droppedBlank === 1 ? "row" : "rows";
   const valueWord = result.unparsedNumbers === 1 ? "value" : "values";
-  return `Imported ${result.responses} responses. Columns: ${result.columns.join(", ")}. Dropped ${result.droppedBlank} blank ${rowWord}. Left ${result.unparsedNumbers} unreadable numeric ${valueWord} blank.`;
+  const names = result.columns.map((column) => column.name).join(", ");
+  return `Imported ${result.responses} responses. Columns: ${names}. Dropped ${result.droppedBlank} blank ${rowWord}. Left ${result.unparsedNumbers} unreadable numeric ${valueWord} blank.`;
 }

@@ -1,3 +1,5 @@
+import { kAnonymityFlags } from "./k-anonymity";
+
 export const PRIVACY_NOTICE =
   "Your instructor sees who submitted your response for completion credit. Before the class dataset is shared, all names and Canvas IDs are removed and rare combinations of answers are grouped or suppressed.";
 
@@ -215,30 +217,9 @@ export async function mergeResponses(
     for (const id of columns) row[id] = v.answers[id] ?? "";
     return row;
   });
-  const choiceIds = def.questions.filter((q) => q.type === "choice").map((q) => q.id);
-  const kFlags: string[] = [];
-  for (const id of choiceIds) {
-    const counts = new Map<string, number>();
-    for (const row of rows) {
-      const v = String(row[id] ?? "");
-      counts.set(v, (counts.get(v) ?? 0) + 1);
-    }
-    for (const [value, count] of counts) {
-      if (value && count < 5) kFlags.push(`${id} = ${value} has ${count} response(s), fewer than 5.`);
-    }
-  }
-  for (let i = 0; i < choiceIds.length; i++) {
-    for (let j = i + 1; j < choiceIds.length; j++) {
-      const counts = new Map<string, number>();
-      for (const row of rows) {
-        const key = `${row[choiceIds[i]]} | ${row[choiceIds[j]]}`;
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-      }
-      for (const [value, count] of counts) {
-        if (count < 5) kFlags.push(`${choiceIds[i]} and ${choiceIds[j]}: “${value}” has ${count} response(s), fewer than 5.`);
-      }
-    }
-  }
+  const table = rows.map((row) => columns.map((id) => String(row[id] ?? "")));
+  const categorical = columns.map((id) => def.questions.find((question) => question.id === id)?.type === "choice");
+  const kFlags = kAnonymityFlags(columns, table, categorical);
   return { accepted: rows.length, rejected, duplicatesDropped, rows, columns, kFlags };
 }
 
