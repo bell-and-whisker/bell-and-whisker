@@ -105,6 +105,7 @@ interface ResultState {
   histScale?: "frequency" | "relative" | "density";
   markMean?: boolean;
   markMedian?: boolean;
+  columns?: string[];
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -1848,6 +1849,7 @@ function ProcedureDialog(props: {
   const [stacked, setStacked] = useState(false);
   const [summaryTable, setSummaryTable] = useState(false);
   const [countColumns, setCountColumns] = useState(props.numericColumns.slice(0, 2));
+  const [summaryColumns, setSummaryColumns] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -1898,12 +1900,28 @@ function ProcedureDialog(props: {
           </div>
         </>
       ) : (
+
         <div className="field">
           <label htmlFor="one-col">{t("Column")}</label>
           <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
             {choices.map((c) => <option key={c} lang="en">{c}</option>)}
           </select>
         </div>
+      )}
+      {proc === "summary" && props.numericColumns.length > 1 && (
+        <fieldset className="sample-cols">
+          <legend>{t("Additional columns")}</legend>
+          {props.numericColumns.filter((c) => c !== column).map((c) => (
+            <label key={c} className="check">
+              <input
+                type="checkbox"
+                checked={summaryColumns.includes(c)}
+                onChange={(e) => setSummaryColumns((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
+              />
+              <span lang="en">{c}</span>
+            </label>
+          ))}
+        </fieldset>
       )}
       {(proc === "summary" || proc === "boxplot" || proc === "scatter" || proc === "regression") && (
         <div className="field">
@@ -1947,6 +1965,21 @@ function ProcedureDialog(props: {
             }
             if (needsTwo && (!x || !y)) {
               setError(t("Choose both variables."));
+              return;
+            }
+            if (proc === "summary") {
+              if (!column) {
+                setError(t("Choose a column."));
+                return;
+              }
+              const chosen = [column, ...summaryColumns.filter((name) => name !== column)];
+              props.onCompute({
+                kind: "summary",
+                title: props.item.label,
+                column,
+                columns: group ? undefined : chosen,
+                group: group || undefined,
+              });
               return;
             }
             if (!needsTwo && !column) {
@@ -2000,6 +2033,21 @@ function ResultView(props: {
     );
   }
 
+  if (result.kind === "summary" && result.columns && result.columns.length > 1) {
+    const headers = ["Column", "n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
+    const body = result.columns.map((name) => {
+      const s = summaryMeasures(collectNumeric(cells(name)));
+      return [name, s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv];
+    });
+    return (
+      <>
+        <DisplayDigits digits={digits} onDigits={props.onDigits} />
+        <p className="meta-line"><Phrase text="Method: sample SD uses n − 1. Quartiles use the textbook locator method, L = (k/100)n. CV is the SD divided by the absolute mean, times 100." /></p>
+        <OutputTable caption="Summary measures for selected columns" columns={headers} rows={body.map((row) => row.map((v) => typeof v === "number" ? show(v) : v))} />
+      </>
+    );
+  }
+
   if (result.kind === "summary" && result.column) {
     const sample = collectNumeric(cells(result.column));
     const s = summaryMeasures(sample);
@@ -2015,13 +2063,13 @@ function ResultView(props: {
             <caption>{t(`Summary measures for ${result.column}`)}</caption>
             <thead>
               <tr>
-                {["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"].map((h) => <th key={h} scope="col">{h}</th>)}
+                {["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"].map((h) => <th key={h} scope="col">{t(h)}</th>)}
               </tr>
             </thead>
             <tbody>
               <tr>
-                {[s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v, i) => (
-                  <td key={i}>{typeof v === "number" ? show(v) : v}</td>
+                {[s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v, i) => (
+                  <td key={i}>{typeof v === "number" ? show(v) : t(String(v))}</td>
                 ))}
               </tr>
             </tbody>
@@ -2032,8 +2080,8 @@ function ResultView(props: {
             type="button"
             className="secondary"
             onClick={() => {
-              const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR"];
-              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)));
+              const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)));
               void navigator.clipboard.writeText([headers.join(","), cells.join(",")].join("\n"));
             }}
           >
@@ -2043,7 +2091,7 @@ function ResultView(props: {
             type="button"
             className="secondary"
             onClick={() => {
-              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
+              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
               void navigator.clipboard.writeText(cells.join("\t"));
             }}
           >
@@ -2420,6 +2468,11 @@ function MarkerChecks(props: { result: ResultState; onChange: (result: ResultSta
       </label>
     </div>
   );
+}
+
+function modeText(mode: number[] | "none" | "multiple"): string {
+  if (mode === "none" || mode === "multiple") return mode;
+  return mode.map(String).join(", ");
 }
 
 function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string }) {

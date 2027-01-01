@@ -31,6 +31,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 ## Describe
 
 - Describe > Summary Measures
+- Describe > Summary Measures, several columns
 - Describe > Frequency Table
 - Describe > Histogram
 - Describe > Boxplot
