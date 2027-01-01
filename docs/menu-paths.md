@@ -85,6 +85,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 
 - `?projector=1` opens projector mode.
 - `?dataset=<slug>` opens a bundled course dataset. Replaced slugs, including `bikeshare`, `lab-measles-vaccine-coverage-by-country`, `astrological-signs`, `happiness-by-age-group`, and `chick-weights-by-feed`, show a replacement notice with a link to the new slug.
-- `?data=12,15,9&name=Weights` opens one inline column.
+- `?data=<id>` opens the same bundled dataset. The permanent ID is the slug. `?catalog=1` lists every current ID, name, and column.
+- `?data=12,15,9&name=Weights` opens one inline column. Versioned inline tables are documented in `docs/data-url-format.md`.
 - `?cols=Hours:1,2,3|Score:65,70,78` opens inline columns.
 - `&proc=histogram&x=DurationMin` opens a procedure after the data load.

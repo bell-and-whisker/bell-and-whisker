@@ -3,6 +3,7 @@ export interface UrlState {
   data?: string;
   name?: string;
   cols?: string;
+  catalog?: boolean;
   proc?: string;
   x?: string;
   y?: string;
@@ -17,6 +18,7 @@ export function readUrlState(search = window.location.search): UrlState {
     data: q.get("data") ?? undefined,
     name: q.get("name") ?? undefined,
     cols: q.get("cols") ?? undefined,
+    catalog: q.get("catalog") === "1",
     proc: q.get("proc") ?? undefined,
     x: q.get("x") ?? undefined,
     y: q.get("y") ?? undefined,
@@ -43,7 +45,7 @@ export function parseInlineData(state: UrlState): { columns: string[]; rows: str
     const rows = Array.from({ length: n }, (_, i) => series.map((s) => s[i] ?? ""));
     return { columns, rows };
   }
-  if (state.data) {
+  if (state.data && !state.data.startsWith("v1.") && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(state.data)) {
     const values = state.data.split(",").map((v) => v.trim());
     const name = state.name?.trim() || "Values";
     return { columns: [name], rows: values.map((v) => [v]) };

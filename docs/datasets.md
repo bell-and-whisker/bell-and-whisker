@@ -58,7 +58,7 @@ Third-party data are not relicensed as CC BY 4.0. See `LICENSES/DATA.md` and `da
 
 ## Course links
 
-Each course slug opens with `?dataset=<slug>`. Replaced slugs stay reserved. They open a notice that the dataset was replaced and a one-click link to the new slug. They do not load the replacement rows under the old name.
+Each course slug is a permanent ID. It opens with `?data=<slug>` or `?dataset=<slug>`. `?catalog=1` lists the current IDs, names, and columns. Replaced slugs stay reserved. They open a notice that the dataset was replaced and a one-click link to the new slug. They do not load the replacement rows under the old name.
 
 | Old slug | Opens |
 |---|---|

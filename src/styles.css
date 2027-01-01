@@ -348,6 +348,8 @@ h2 { color: var(--navy); margin: 0 0 0.4rem; font-size: 0.95rem; }
 }
 .live::before { content: "Status: "; font-weight: 700; }
 .tablewrap { overflow-x: auto; max-width: 100%; margin: 0.4rem 0; }
+.catalog-card { max-width: 1440px; margin: 0.6rem auto; }
+.catalog-card td, .catalog-card th { overflow-wrap: anywhere; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.86rem; }
 caption { text-align: left; font-weight: 700; color: var(--navy); margin-bottom: 0.25rem; }
 th, td { border: 1px solid var(--line); padding: 0.28rem 0.4rem; text-align: left; }

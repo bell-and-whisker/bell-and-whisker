@@ -32,5 +32,7 @@ describe("inline URL data", () => {
       columns: ["Hours", "Score"],
       rows: [["1", "65"], ["2", "70"], ["3", "78"]],
     });
+    expect(parseInlineData({ data: "weekday-sleep-hours" })).toBeNull();
+    expect(parseInlineData({ data: "v1.cols.Hours:1,2" })).toBeNull();
   });
 });
