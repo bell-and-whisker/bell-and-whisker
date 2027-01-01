@@ -92,7 +92,7 @@ describe("Canvas survey import", () => {
       "Anything else you want to add?",
     ]);
     expect(result.columns.map((column) => column.sourceHeader).join(" ")).not.toMatch(/name|email|section|sis|login|\bid\b/i);
-    expect(result.rows.flat().join(" ")).not.toMatch(/\b9001\b|SYN-A|SEC-1|STAT C1000/);
+    expect(result.rows.flat().join(" ")).not.toMatch(/\b9001\b|SYN-A|SEC-1|Introduction to Statistics/);
     expect(result.identityWarnings.some((warning) => warning.includes("email-like"))).toBe(true);
     expect(result.identityWarnings.some((warning) => warning.includes("name that was removed"))).toBe(true);
     expect(result.identityWarnings.join(" ")).not.toMatch(/Synthetic Student|example\.edu/);

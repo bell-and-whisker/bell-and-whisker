@@ -1,8 +1,8 @@
 # Dataset attribution
 
-Course datasets bundled in `public/datasets/` are teaching extracts prepared for STAT C1000. Most rows come from outside public sources, named below. None of these files are Pearson or StatCrunch data products. The mapping file `statcrunch-url-map.csv` records only old numeric data identifiers and the replacement slug.
+Course datasets bundled in `public/datasets/` are teaching extracts prepared for Introduction to Statistics. Most rows come from outside public sources, named below. None of these files are Pearson or StatCrunch data products. The mapping file `statcrunch-url-map.csv` records only old numeric data identifiers and the replacement slug.
 
-This file does **not** relicense third-party data as CC BY 4.0. The checked license notes are in `docs/datasets.md` and `LICENSES/DATA.md`. Course documentation written for STAT C1000 remains CC BY 4.0; that license covers the course notes, not the underlying agency or survey data.
+This file does **not** relicense third-party data as CC BY 4.0. The checked license notes are in `docs/datasets.md` and `LICENSES/DATA.md`. Course documentation written for Introduction to Statistics remains CC BY 4.0; that license covers the course notes, not the underlying agency or survey data.
 
 Only `bike-share-temperature-and-rentals.csv` is an illustrative course example rather than an extract from an outside data release.
 
@@ -47,7 +47,7 @@ Only `bike-share-temperature-and-rentals.csv` is an illustrative course example 
 | `births-by-month.csv` | CDC NVSS provisional live births by month, 2023, summed from state counts | https://www.cdc.gov/nchs/nvss/vsrr/VSRR_Provisional_Counts_State_Births.csv | Public Domain U.S. Government; cite CDC/NCHS |
 | `health-status-by-age-group.csv` | CDC National Health Interview Survey 2023, general health status by age group | https://ftp.cdc.gov/pub/health_statistics/nchs/datasets/nhis/2023/ | Public CDC NHIS data; cite CDC/NCHS |
 | `oat-yields-by-variety.csv` | USDA ARS oat grain yield by variety, 2023 extract from the Brookings trial | https://doi.org/10.15482/usda.adc/28597334 | U.S. public domain; cite USDA ARS |
-| `bike-share-temperature-and-rentals.csv` | Illustrative course example of temperature and bike rentals. Not an extract from an outside data release. | — | Course illustration for STAT C1000 |
+| `bike-share-temperature-and-rentals.csv` | Illustrative course example of temperature and bike rentals. Not an extract from an outside data release. | — | Course illustration for Introduction to Statistics |
 
 ## NIST StRD
 

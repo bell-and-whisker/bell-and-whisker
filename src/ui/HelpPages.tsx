@@ -9,7 +9,7 @@ export function HelpPage({ topic }: { topic: HelpTopic }) {
         <h3><Phrase text="Saving your work" /></h3>
         <p><Phrase text="Bell and Whisker auto-saves the open workspace in this browser. For a file you can keep, use Save Project or Export CSV. Save Project stores the data and the analyses you ran, then Open Project recomputes those analyses from the saved data. There is no account and no upload." /></p>
         <h3><Phrase text="Chromebook, with Google Drive in the Files app" /></h3>
-        <p><Phrase text="Click Workspace > Save Project, or Export CSV. In the Files window, click Google Drive, then My Drive, in the left sidebar. Create a STAT C1000 folder if you want one, name the file, and click Save. To reopen it later, click Workspace > Open Project and pick the file from Google Drive." /></p>
+        <p><Phrase text="Click Workspace > Save Project, or Export CSV. In the Files window, click Google Drive, then My Drive, in the left sidebar. Create an Introduction to Statistics folder if you want one, name the file, and click Save. To reopen it later, click Workspace > Open Project and pick the file from Google Drive." /></p>
         <h3><Phrase text="Windows" /></h3>
         <p><Phrase text="Click Workspace > Save Project, or Export CSV. In File Explorer, choose your Google Drive or OneDrive folder, or Documents, and click Save. If Chrome or Edge saves straight to Downloads, turn on “Ask where to save each file before downloading” in the browser settings, or move the file into Google Drive afterward." /></p>
         <h3><Phrase text="Mac" /></h3>

@@ -1,5 +1,5 @@
 score,name,id,sis_id,section,section_id,section_sis_id,submitted,attempt,103: Height (inches),0.0,101: Typical hours of sleep per night (hours),1.0,102: Primary commute mode,0.0,n correct,n incorrect
-1,Synthetic Student A,9001,SYN-A,STAT C1000,11,SEC-1,2027-03-02 18:00:00 UTC,1,66,0,7.5 hrs,1,drive,0,0,0
-1,Synthetic Student B,9002,SYN-B,STAT C1000,11,SEC-1,2027-03-02 18:05:00 UTC,1,70 in,0,"7,5",1,Bus,0,0,0
+1,Synthetic Student A,9001,SYN-A,Introduction to Statistics,11,SEC-1,2027-03-02 18:00:00 UTC,1,66,0,7.5 hrs,1,drive,0,0,0
+1,Synthetic Student B,9002,SYN-B,Introduction to Statistics,11,SEC-1,2027-03-02 18:05:00 UTC,1,70 in,0,"7,5",1,Bus,0,0,0
 ,,,,,,,,,,,,,,
-1,Synthetic Student C,9003,SYN-C,STAT C1000,11,SEC-1,2027-03-02 18:10:00 UTC,1,about tall,0,8,1,Walk/Bike,0,0,0
+1,Synthetic Student C,9003,SYN-C,Introduction to Statistics,11,SEC-1,2027-03-02 18:10:00 UTC,1,about tall,0,8,1,Walk/Bike,0,0,0
