@@ -481,7 +481,7 @@ export function InferenceDialog(props: {
   const [affirmed, setAffirmed] = useState(false);
   const title = TITLES[props.proc];
   const [whereDraft, setWhereDraft] = useState(() => draftFromWhere(decodeWhere(start?.where)));
-  const usesSummary = props.proc !== "gof" && props.proc !== "independence";
+  const usesSummary = props.proc !== "gof";
   const [countCols, setCountCols] = useState(props.numericColumns.slice());
   const [typedCounts, setTypedCounts] = useState(start?.summary ?? "");
 
