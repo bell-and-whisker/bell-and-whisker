@@ -147,7 +147,8 @@ export function computeInference(recipe: InferenceRecipe, columns: string[], row
   const upper = typeof row?.[1] === "number" ? row[1] : undefined;
   const intervalOnly = recipe.goal === "interval";
   const interpretation = interpretationFromCard({ ...card, recipe, lower, upper, intervalOnly });
-  return { ...card, recipe, intervalOnly, lower, upper, interpretation };
+  const method = intervalOnly ? card.method.replace(/^.*?\.\s*/, "") : card.method;
+  return { ...card, recipe, intervalOnly, lower, upper, interpretation, method: intervalOnly ? method : card.method };
 }
 
 function computeInferenceCard(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
@@ -162,6 +163,12 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
 
   const conf = Number(level);
   if (!(conf > 0 && conf < 1)) throw new Error("Confidence level must be between 0 and 1.");
+  if (mode === "summary" && summary.trim() === "" && proc !== "gof" && proc !== "independence" && proc !== "anova") {
+    throw new Error("Enter the summary values.");
+  }
+  if (recipe.goal !== "interval" && (proc === "one-prop" || proc === "one-mean" || proc === "paired") && nullValue.trim() === "") {
+    throw new Error(proc === "one-prop" ? "Enter the null proportion." : "Enter the null value.");
+  }
   const mu0 = Number(nullValue);
   const alphaValue = Number(alpha);
   if (!(alphaValue > 0 && alphaValue < 1)) throw new Error("Significance level α must be between 0 and 1.");
@@ -344,9 +351,9 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
   }
 
   if (proc === "gof") {
-    const observed = mode === "data"
-      ? frequencyFromColumn(cells(columns, rows, column))
-      : summary.split(",").map((s) => Number(s.trim()));
+    const grouped = mode === "data" ? frequencyFromColumn(cells(columns, rows, column)) : null;
+    const observed = grouped ? grouped.counts : summary.split(",").map((s) => Number(s.trim()));
+    const categories = grouped ? grouped.labels : observed.map((_, i) => String(i + 1));
     if (observed.length < 2 || observed.some((v) => !Number.isFinite(v) || v < 0)) throw new Error("Enter at least two observed counts.");
     const expected = expectedForGof(group, observed.length, columns, rows, column, mode);
     const result = chiSquareGof(observed, expected);
@@ -356,7 +363,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       hypotheses: "H₀: the category proportions equal the hypothesized proportions. Hₐ: at least one proportion differs.",
       sampleCaption: "Observed and expected counts",
       sampleColumns: ["Category", "Observed", "Expected", "Contribution"],
-      sampleRows: observed.map((o, i) => [i + 1, o, result.expected[i], result.expected[i] > 0 ? ((o - result.expected[i]) ** 2) / result.expected[i] : 0]),
+      sampleRows: observed.map((o, i) => [categories[i] ?? String(i + 1), o, result.expected[i], result.expected[i] > 0 ? ((o - result.expected[i]) ** 2) / result.expected[i] : 0]),
       testCaption: "Chi-square goodness-of-fit test",
       testColumns: ["χ²", "df", "P-value", "n"],
       testRows: [[result.statistic, result.df, result.pValue, result.n]],
@@ -678,7 +685,7 @@ export function InferenceDialog(props: {
               </div>
             </>
           )}
-          {(props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && props.proc !== "paired" && (
+          {goal !== "interval" && (props.proc === "one-prop" || props.proc === "one-mean" || props.proc === "paired") && props.proc !== "paired" && (
             <div className="field">
               <label htmlFor="inf-null">{props.proc === "one-prop" ? <>{t("Null proportion")} <MathMark mark="p0" /></> : t("Null value")}</label>
               <input id="inf-null" className="compact-input" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
@@ -819,7 +826,7 @@ export function InferenceDialog(props: {
           )}
         </>
       )}
-      {(props.proc === "one-prop" || props.proc === "paired") && (mode === "summary" || props.proc === "paired") && (
+      {goal !== "interval" && (props.proc === "one-prop" || props.proc === "paired") && (mode === "summary" || props.proc === "paired") && (
         <div className="field">
           <label htmlFor="inf-null">{props.proc === "one-prop" ? <>{t("Null proportion")} <MathMark mark="p0" /></> : t("Null value")}</label>
           <input id="inf-null" className="compact-input" value={nullValue} onChange={(e) => setNullValue(e.target.value)} aria-describedby={liveNullWarning ? "null-match-warn" : undefined} />
@@ -914,9 +921,15 @@ export function conditionsForRecipe(recipe: InferenceRecipe, columns: string[], 
 }
 
 export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">, digits = 4): string {
-  return card.pValue < card.alpha
-    ? `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue, digits)}, which is less than α, so we reject H₀.`
-    : `At α = ${card.alpha}, the P-value is ${formatPValue(card.pValue, digits)}, which is not less than α, so we do not reject H₀.`;
+  const shownP = formatPValue(card.pValue, digits);
+  const shownAlpha = digits < 0 ? String(card.alpha) : formatDisplay(card.alpha, digits);
+  if (card.pValue < card.alpha) {
+    const roundsToAlpha = digits >= 0 && shownP === shownAlpha;
+    return roundsToAlpha
+      ? `At α = ${card.alpha}, the P-value is less than α, so we reject H₀. The displayed P-value rounds to ${shownP}.`
+      : `At α = ${card.alpha}, the P-value is ${shownP}, which is less than α, so we reject H₀.`;
+  }
+  return `At α = ${card.alpha}, the P-value is ${shownP}, which is not less than α, so we do not reject H₀.`;
 }
 
 export function InferenceResult({ card, digits, onDigits, onEdit }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void; onEdit?: () => void }) {
@@ -949,6 +962,9 @@ export function InferenceResult({ card, digits, onDigits, onEdit }: { card: Infe
     ...card.sampleRows.map((r) => r.map((cell, j) => showCell(cell, card.sampleColumns[j] ?? "")).join("\t")),
     card.testColumns.join("\t"),
     ...card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : showCell(cell, card.testColumns[j] ?? ""))).join("\t")),
+    ...(card.intervalColumns && card.intervalRows
+      ? [card.intervalColumns.join("\t"), ...card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : showCell(cell, card.intervalColumns?.[j] ?? ""))).join("\t"))]
+      : []),
   ].join("\n");
   return (
     <div>
@@ -1018,14 +1034,14 @@ function MathHeader({ text }: { text: string }) {
   return <>{parts.map((part, i) => part === "p0" ? <MathMark key={i} mark="p0" /> : part)}</>;
 }
 
-function frequencyFromColumn(values: string[]): number[] {
+function frequencyFromColumn(values: string[]): { labels: string[]; counts: number[] } {
   const counts = new Map<string, number>();
   for (const v of values) {
     const t = v.trim();
     if (!t) continue;
     counts.set(t, (counts.get(t) ?? 0) + 1);
   }
-  return [...counts.values()];
+  return { labels: [...counts.keys()], counts: [...counts.values()] };
 }
 
 function parseExpectedSpec(spec: string): { kind: string; text: string; column: string } {

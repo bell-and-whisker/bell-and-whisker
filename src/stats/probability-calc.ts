@@ -162,6 +162,7 @@ export function parseDiscretePairs(text: string): { values: number[]; probs: num
       throw new Error("Enter value, probability pairs separated by semicolons.");
     }
     if (probability < 0) throw new Error("Each probability must be 0 or greater.");
+    if (values.includes(value)) throw new Error("Each value must appear only once.");
     values.push(value);
     probs.push(probability);
   }
