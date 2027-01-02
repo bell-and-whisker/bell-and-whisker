@@ -9,7 +9,7 @@ import { axisTitle, formatTick, regressionEquation } from "./format";
 import { markerDescription, type MarkerStats } from "./markers";
 import { chart, inlineSvgPaint, SERIES } from "./paint";
 import { t } from "../i18n/runtime";
-import { formatDisplay } from "../stats/format";
+import { formatDisplay, formatPercent, formatPlaces, snapTick } from "../format/number";
 
 export interface ChartTable {
   caption: string;
@@ -33,7 +33,7 @@ export function ticksInside(min: number, max: number, count = 5): number[] {
   const start = Math.ceil((min - step * 1e-9) / step) * step;
   const ticks: number[] = [];
   for (let v = start; v <= max + step * 1e-9 && ticks.length < 12; v += step) {
-    ticks.push(Number(v.toPrecision(10)));
+    ticks.push(snapTick(v));
   }
   if (ticks.length === 0) return [min, max];
   return ticks;
@@ -388,7 +388,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const title = chosen(props.labels?.title, `Histogram of ${axisTitle(props.column)}`);
   const tallest = Math.max(0, ...heights);
   const scaleWord = scale === "relative" ? "relative frequency" : scale === "density" ? "density" : "frequency";
-  const tallestText = scale === "frequency" ? String(tallest) : tallest.toFixed(3);
+  const tallestText = scale === "frequency" ? String(tallest) : formatPlaces(tallest, 3);
   const desc = `${props.n} values in ${props.bins.length} bins. Bars show ${scaleWord}. Tallest bar is ${tallestText}.${markerDescription(props.stats ?? { mean: 0, median: 0, sd: 0 }, !!props.markMean, !!props.markMedian)}`;
   const yLabel = chosen(props.labels?.y, scale === "relative" ? "Relative frequency" : scale === "density" ? "Density" : "Frequency");
   return (
@@ -400,7 +400,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
       table={{
         caption: `Histogram bins for ${axisTitle(props.column)}`,
         columns: ["Bin", "Frequency", "Relative frequency", "Density"],
-        rows: props.bins.map((b) => [`[${formatEdge(b.start)} to ${formatEdge(b.end)})`, b.count, b.relative.toFixed(3), histogramBarValue(b, "density").toFixed(4)]),
+        rows: props.bins.map((b) => [`[${formatEdge(b.start)} to ${formatEdge(b.end)})`, b.count, formatPlaces(b.relative, 3), formatPlaces(histogramBarValue(b, "density"), 4)]),
       }}
     >
       <Axes
@@ -421,7 +421,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
             <rect
               key={b.label}
               data-plot-mark="bar"
-              data-tip={`Class ${formatEdge(b.start)} to ${formatEdge(b.end)}: count ${b.count}, relative frequency ${b.relative.toFixed(3)} (${(b.relative * 100).toFixed(1)}%).`}
+              data-tip={`Class ${formatEdge(b.start)} to ${formatEdge(b.end)}: count ${b.count}, relative frequency ${formatPlaces(b.relative, 3)} (${formatPercent(b.relative, 1)}).`}
               x={x}
               y={y}
               width={w}
@@ -583,7 +583,7 @@ export function BarChart(props: { column: string; labels: string[]; counts: numb
           const y = yMap(props.counts[i]);
           return (
             <g key={lab}>
-              <rect data-plot-mark="bar" data-tip={`${lab}: count ${props.counts[i]}, ${(((props.counts[i] ?? 0) / Math.max(1, props.counts.reduce((sum, n) => sum + n, 0))) * 100).toFixed(1)}%.`} x={x} y={y} width={w} height={Math.max(0, PLOT.bottom - y)} fill={chart.series2} stroke={chart.axis} strokeWidth={2.25} />
+              <rect data-plot-mark="bar" data-tip={`${lab}: count ${props.counts[i]}, ${formatPercent((props.counts[i] ?? 0) / Math.max(1, props.counts.reduce((sum, n) => sum + n, 0)), 1)}.`} x={x} y={y} width={w} height={Math.max(0, PLOT.bottom - y)} fill={chart.series2} stroke={chart.axis} strokeWidth={2.25} />
               <text x={x + w / 2} y={PLOT.bottom + 18} textAnchor="middle" fontSize={13} fill={chart.axis}>
                 {lab.length > 12 ? `${lab.slice(0, 11)}…` : lab}
               </text>
@@ -683,7 +683,7 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
       table={{
         caption: `Pie chart shares for ${axisTitle(props.column)}`,
         columns: ["Category", "Count", "Percent"],
-        rows: props.labels.map((l, i) => [l, props.counts[i], `${((props.counts[i] / total) * 100).toFixed(1)}%`]),
+        rows: props.labels.map((l, i) => [l, props.counts[i], formatPercent(props.counts[i] / total, 1)]),
       }}
     >
       <defs>
@@ -695,7 +695,7 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
             data-plot-mark="slice"
             data-pattern={PIE_PATTERNS[s.i % PIE_PATTERNS.length]}
             d={s.path}
-            data-tip={`${s.lab}: count ${props.counts[s.i]}, ${(s.frac * 100).toFixed(1)}%.`}
+            data-tip={`${s.lab}: count ${props.counts[s.i]}, ${formatPercent(s.frac, 1)}.`}
             fill={SERIES[s.i % SERIES.length]}
             stroke={chart.pattern}
             strokeWidth={2.25}
@@ -708,7 +708,7 @@ export function PieChart(props: { column: string; labels: string[]; counts: numb
           <g key={lab} transform={`translate(0 ${i * 24})`}>
             <rect data-legend-swatch={PIE_PATTERNS[i % PIE_PATTERNS.length]} width={14} height={14} fill={SERIES[i % SERIES.length]} stroke={chart.axis} />
             <rect width={14} height={14} fill={`url(#${uid}-pie-${i})`} stroke={chart.axis} />
-            <text x={20} y={12} fontSize={13} fill={chart.axis}>{`${lab} (${((props.counts[i] / total) * 100).toFixed(1)}%)`}</text>
+            <text x={20} y={12} fontSize={13} fill={chart.axis}>{`${lab} (${formatPercent(props.counts[i] / total, 1)})`}</text>
           </g>
         ))}
       </g>
