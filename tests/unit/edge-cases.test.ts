@@ -55,7 +55,7 @@ describe("edge cases give a clear result and never a bare NaN or Infinity", () =
     expect(tiny.mean).toBeCloseTo(2e-12, 20);
   });
 
-  it("uses the Wald interval, which is StatCrunch Standard-Wald, and differs from Agresti-Coull", () => {
+  it("uses the Wald interval and differs from Agresti-Coull", () => {
     const ci = oneProportionInterval(108, 150);
     const z = 1.959963984540054;
     const phat = 108 / 150;

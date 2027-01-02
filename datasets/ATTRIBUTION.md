@@ -1,6 +1,6 @@
 # Dataset attribution
 
-Course datasets bundled in `public/datasets/` are teaching extracts prepared for Introduction to Statistics. Most rows come from outside public sources, named below. None of these files are Pearson or StatCrunch data products. The mapping file `statcrunch-url-map.csv` records only old numeric data identifiers and the replacement slug.
+Course datasets bundled in `public/datasets/` are teaching extracts prepared for Introduction to Statistics. Most rows come from outside public sources, named below.
 
 This file does **not** relicense third-party data as CC BY 4.0. The checked license notes are in `docs/datasets.md` and `LICENSES/DATA.md`. Course documentation written for Introduction to Statistics remains CC BY 4.0; that license covers the course notes, not the underlying agency or survey data.
 

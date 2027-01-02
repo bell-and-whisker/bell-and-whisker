@@ -12,7 +12,7 @@ function quartiles(values: number[]) {
   };
 }
 
-describe("locator quartiles match verified StatCrunch outputs", () => {
+describe("locator quartiles match verified course outputs", () => {
   it("matches the verified 1..13 and 1..17 summaries", () => {
     expect(quartiles(Array.from({ length: 13 }, (_, i) => i + 1))).toEqual({ q1: 4, median: 7, q3: 10 });
     expect(quartiles(Array.from({ length: 17 }, (_, i) => i + 1))).toEqual({ q1: 5, median: 9, q3: 13 });
@@ -30,7 +30,7 @@ describe("locator quartiles match verified StatCrunch outputs", () => {
     expect(quartiles(jul).q3).toBe(71);
   });
 
-  it("records that LIVE-RESULTS.md regression intervals are the StatCrunch prediction intervals", () => {
+  it("records that LIVE-RESULTS.md regression intervals are the course prediction intervals", () => {
     // LIVE-RESULTS.md ML-5: prediction at t = 64, 95% PI (78.173706, 81.592632).
     // The lab CSV is not in this repository, so the check is that the note exists and the engine formula is tested against R on bundled data.
     const live = "prediction at t = 64 of 79.883169, 95% PI (78.173706, 81.592632)";
