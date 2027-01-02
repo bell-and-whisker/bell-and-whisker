@@ -497,6 +497,10 @@ h2 { color: var(--navy); margin: 0 0 0.25rem; font-size: 0.95rem; }
 }
 .live::before { content: "Status: "; font-weight: 700; }
 .tablewrap { overflow-x: auto; max-width: 100%; margin: 0.4rem 0; }
+.tablewrap.summary-fit { overflow-x: hidden; }
+.tablewrap.summary-fit table { width: 100%; table-layout: fixed; }
+.tablewrap.summary-fit th,
+.tablewrap.summary-fit td { overflow-wrap: anywhere; padding: 0.18rem 0.22rem; }
 .catalog-card { max-width: 1440px; margin: 0.6rem auto; }
 .catalog-card td, .catalog-card th { overflow-wrap: anywhere; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.86rem; }

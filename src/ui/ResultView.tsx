@@ -104,6 +104,7 @@ export function ResultView(props: {
     const grouped = groupedSummary(cells(result.column), cells(result.group));
     return (
       <OutputTable
+        fit
         caption={`Summary measures for ${result.column} by ${result.group}`}
         columns={["Group", "n", "Mean", "SD", "Median", "Q1", "Q3"]}
         rows={grouped.groups.map((g) => [g.group, formatInteger(g.summary.n), show(g.summary.mean), show(g.summary.sd), show(g.summary.median), show(g.summary.q1), show(g.summary.q3)])}
@@ -122,7 +123,7 @@ export function ResultView(props: {
       <>
         <DisplayDigits digits={digits} onDigits={props.onDigits} />
         <p className="meta-line"><Phrase text="Method: sample SD uses n − 1. Quartiles use the textbook locator method, L = (k/100)n. CV is the SD divided by the absolute mean, times 100." /></p>
-        <OutputTable caption="Summary measures for selected columns" columns={headers} rows={body.map((row) => row.map((v) => typeof v === "number" ? show(v) : v))} />
+        <OutputTable fit caption="Summary measures for selected columns" columns={headers} rows={body.map((row) => row.map((v) => typeof v === "number" ? show(v) : v))} />
       </>
     );
   }
@@ -138,7 +139,7 @@ export function ResultView(props: {
         {s.n === 0 && <p className="alert" role="alert"><Phrase text={`No numeric values were found in ${result.column}. Blank cells, NA, and non-numeric text are skipped. Enter numbers, then compute again.`} /></p>}
         {s.n === 1 && <p className="note"><Phrase text="Only 1 numeric value is present. The mean, median, and quartiles equal that value. SD, SE, and variance need at least 2 values, so those cells show an em dash." /></p>}
         {s.n >= 2 && s.sd === 0 && <p className="note"><Phrase text="Every numeric value is the same, so the SD and variance are 0." /></p>}
-        <div className="tablewrap" tabIndex={0} role="region" aria-label={t("Summary measures")}>
+        <div className="tablewrap summary-fit" tabIndex={0} role="region" aria-label={t("Summary measures")}>
           <table>
             <caption>{t(`Summary measures for ${result.column}`)}</caption>
             <thead>
@@ -701,11 +702,11 @@ function modeText(mode: number[] | "none" | "multiple"): string {
   return mode.map(String).join(", ");
 }
 
-function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string }) {
+function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string; fit?: boolean }) {
   return (
     <>
       {props.note && <p className="meta-line">{props.note}</p>}
-      <div className="tablewrap" tabIndex={0} role="region" aria-label={props.caption}>
+      <div className={props.fit ? "tablewrap summary-fit" : "tablewrap"} tabIndex={0} role="region" aria-label={props.caption}>
         <table>
           <caption>{props.caption}</caption>
           <thead>

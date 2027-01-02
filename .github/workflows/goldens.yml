@@ -1,0 +1,36 @@
+name: R Goldens Drift Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/r/**"
+      - "goldens/**"
+      - "public/datasets/**"
+      - ".github/workflows/goldens.yml"
+  pull_request:
+    paths:
+      - "tests/r/**"
+      - "goldens/**"
+      - "public/datasets/**"
+      - ".github/workflows/goldens.yml"
+  workflow_dispatch:
+
+jobs:
+  check-goldens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.5.0"
+      - name: Install R jsonlite
+        run: Rscript -e 'install.packages("jsonlite", repos="https://cloud.r-project.org")'
+      - name: Save committed goldens
+        run: cp goldens/goldens.json /tmp/committed-goldens.json
+      - name: Regenerate R goldens
+        run: Rscript tests/r/generate-goldens.R
+      - name: Show any textual goldens diff
+        run: git diff goldens/ || true
+      - name: Fail if committed goldens drifted beyond numeric tolerance
+        run: Rscript tests/r/check-goldens-drift.R /tmp/committed-goldens.json goldens/goldens.json
