@@ -1,49 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {
-  BarChart,
-  BoxplotChart,
-  DotplotChart,
-  HistogramChart,
-  PieChart,
-  ScatterChart,
-  ChartActionsContext,
-} from "./charts/Charts";
 import { tableFromText, tableToCsv, tableToTsv, CsvError } from "./data/csv";
 import { isDatasetId, parseVersionedData } from "./data/data-url";
 import { parseInlineData, readUrlState } from "./data/url";
 import { DataGrid } from "./grid/DataGrid";
 import {
-  boxplotStats,
   collectNumeric,
-  collectPairs,
-  contingencyFromSummary,
-  contingencyTable,
-  formatDisplay,
-  formatInteger,
-  formatNumber,
-  formatPValue,
-  formatPercent,
   formatPlaces,
-  frequencyTable,
-  groupFrequencyOther,
-  groupedFrequencyTable,
-  countsFromSummary,
-  simulateSampleProportions,
   histogramBins,
-  ignoredTextNote,
-  locatorPercentile,
-  sortedCopy,
-  niceHistogramDefaults,
-  linearFit,
-  meanResponseInterval,
-  predict,
-  predictionInterval,
-  residuals,
-  slopeInterval,
   summaryMeasures,
-  type LinearFit,
 } from "./stats";
-import type { SurveyDefinition } from "./survey/survey";
 import type { CanvasImportResult } from "./survey/canvas-analysis";
 import { kAnonymityFlags, mergeSmallCategories, suppressSmallCategories } from "./survey/k-anonymity";
 import type { HelpTopic } from "./ui/HelpPages";
@@ -53,25 +18,24 @@ import type { ProbProc } from "./ui/ProbabilityPanel";
 import type { SimulatorRequest } from "./ui/SimulatorDialog";
 import type { SimKind } from "./stats/trial-sims";
 import { loadFeature, useFeature } from "./ui/use-feature";
-import { GroupedBarChart, GroupedBoxplotChart, QQChart, TimeSeriesChart } from "./charts/MoreCharts";
-import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } from "./stats/describe-extra";
 import { MENUS, type MenuItem } from "./ui/menus";
 import { decodeShareState, DownloadBlockedError, encodeShareState, loadWorkspace, saveTextFile, saveWorkspace, storageAvailable } from "./workspace/persist";
 import { publicPageUrl } from "./public-url";
 import { inferenceRecipeFromOptions, missingRecipeColumn, parseProject, type AnalysisRecipe } from "./workspace/project";
-import { decodeWhere, describeWhere, encodeWhere, rowsMatching } from "./stats/where";
-import { emptyWhere, WhereFields, whereFromDraft, type WhereDraft } from "./ui/WhereFields";
+import { decodeWhere, encodeWhere } from "./stats/where";
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
-import { DisplayDigits } from "./ui/DisplayDigits";
-import { ResultsErrorBoundary } from "./ui/ResultsErrorBoundary";
+import { ResultsPane } from "./ui/ResultsPane";
 import { applyDocumentLanguage, readLanguage, saveLanguage, TRANSLATION_REVIEWED, type Language } from "./i18n/language";
 import { applyTheme, readTheme, saveTheme, type ThemeName } from "./ui/theme";
 import { setSpanishModule, t } from "./i18n/runtime";
 import { Data, Phrase } from "./i18n/Phrase";
-import { interpret } from "./stats/interpret";
 import { analysisSteps, decodeAnalysisLink, encodeAnalysisLink } from "./workspace/share-recipe";
 import { statusSpeech, tableSizeLabel } from "./ui/a11y-text";
+import { ProcedureDialog } from "./ui/ProcedureDialog";
+import { useViewState } from "./view/ViewState";
+import { analysisResult, viewLead } from "./view/view-state";
+import type { ResultState } from "./view/types";
 
 interface ManifestEntry {
   slug: string;
@@ -82,64 +46,6 @@ interface ManifestEntry {
   aliases?: string[];
   replacedBy?: string;
   benchmark?: boolean;
-}
-
-type ActiveView =
-  | { kind: "empty" }
-  | { kind: "analysis" }
-  | { kind: "probability"; proc: ProbProc }
-  | { kind: "hub" }
-  | { kind: "outlier" }
-  | { kind: "survey" };
-
-type ResultKind =
-  | "summary"
-  | "frequency"
-  | "histogram"
-  | "boxplot"
-  | "dotplot"
-  | "bar"
-  | "pie"
-  | "scatter"
-  | "regression"
-  | "contingency"
-  | "stem"
-  | "timeseries"
-  | "qq"
-  | "sampling-dist"
-  | "notice";
-
-interface ResultState {
-  kind: ResultKind;
-  title: string;
-  column?: string;
-  x?: string;
-  y?: string;
-  message?: string;
-  replacedBy?: string;
-  binStart?: number;
-  binWidth?: number;
-  group?: string;
-  percent?: "count" | "row" | "col" | "total";
-  stacked?: boolean;
-  countColumns?: string[];
-  otherRule?: "none" | "below" | "top";
-  otherValue?: number;
-  histScale?: "frequency" | "relative" | "density";
-  markMean?: boolean;
-  markMedian?: boolean;
-  columns?: string[];
-  where?: import("./stats/where").WhereSpec;
-  countColumn?: string;
-  pareto?: boolean;
-  simP?: string;
-  simN?: string;
-  simRuns?: string;
-  simSeed?: string;
-  graphTitle?: string;
-  graphX?: string;
-  graphY?: string;
-  predictX?: string;
 }
 
 const EMPTY_COLS = ["Column 1", "Column 2", "Column 3"];
@@ -206,13 +112,15 @@ export function App() {
   }, [openMenu]);
   const [dialog, setDialog] = useState<MenuItem | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [result, setResult] = useState<ResultState | null>(null);
+  const { view, dispatch } = useViewState();
+  const result = analysisResult(view);
+  const inferenceCard = view.kind === "analysis" ? view.inference : null;
+  const probProc = view.kind === "probability" ? view.proc : null;
+  const surveyOpen = view.kind === "survey";
+  const hubOpen = view.kind === "hub";
+  const outlierOpen = view.kind === "outlier";
   const [mobileTab, setMobileTab] = useState<"data" | "analyze" | "results">("data");
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState<ActiveView>({ kind: "empty" });
-  const [surveyOpen, setSurveyOpen] = useState(false);
-  const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
-  const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
   const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
   const [sampleSizeOpen, setSampleSizeOpen] = useState(false);
   const [featureLoadError, setFeatureLoadError] = useState<string | null>(null);
@@ -222,11 +130,7 @@ export function App() {
   });
   const [inferenceEdit, setInferenceEdit] = useState<import("./ui/InferencePanel").InferenceRecipe | null>(null);
   const [editingInference, setEditingInference] = useState(false);
-  const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
   const [recipes, setRecipes] = useState<AnalysisRecipe[]>([]);
-  const [probProc, setProbProc] = useState<ProbProc | null>(null);
-  const [hubOpen, setHubOpen] = useState(false);
-  const [outlierOpen, setOutlierOpen] = useState(false);
   const [simKind, setSimKind] = useState<SimKind | null>(null);
   const [lastSim, setLastSim] = useState<SimulatorRequest | null>(null);
   const simRand = useRef<(() => number) | null>(null);
@@ -252,23 +156,19 @@ export function App() {
     setFeatureLoadError("The inference dialog could not be opened. Choose it again.");
   });
   const probabilityUi = useFeature(Boolean(probProc), "probability", () => import("./ui/ProbabilityPanel"), () => {
-    setProbProc(null);
-    setActiveView({ kind: "empty" });
+    dispatch({ type: "show-empty" });
     setFeatureLoadError("The probability calculator could not be opened. Choose it again.");
   });
   const hubUi = useFeature(hubOpen, "simulate-hub", () => import("./ui/SimulateHub"), () => {
-    setHubOpen(false);
-    setActiveView({ kind: "empty" });
+    dispatch({ type: "show-empty" });
     setFeatureLoadError("The simulations hub could not be opened. Choose it again.");
   });
   const outlierUi = useFeature(outlierOpen, "outlier-sim", () => import("./ui/OutlierSim"), () => {
-    setOutlierOpen(false);
-    setActiveView({ kind: "empty" });
+    dispatch({ type: "show-empty" });
     setFeatureLoadError("The outlier demo could not be opened. Choose it again.");
   });
   const surveyUi = useFeature(surveyOpen, "survey", () => import("./ui/SurveyPanel"), () => {
-    setSurveyOpen(false);
-    setActiveView({ kind: "empty" });
+    dispatch({ type: "show-empty" });
     setFeatureLoadError("The survey tools could not be opened. Choose them again.");
   });
   const helpUi = useFeature(Boolean(helpTopic), "help", () => import("./ui/HelpPages"), () => {
@@ -443,10 +343,7 @@ export function App() {
         .then(async (raw) => {
           const survey = await loadFeature("survey-def", () => import("./survey/survey"));
           const def = survey.validateDefinition(raw);
-          setHostedSurvey(def);
-          setSurveyTab("take");
-          claimPanel({ kind: "survey" });
-          setResult({ kind: "notice", title: def.title, message: "Survey" });
+          dispatch({ type: "show-survey", title: def.title, tab: "take", hosted: def });
           setMobileTab("results");
           announce(`Opened survey ${def.title}.`);
         })
@@ -529,15 +426,9 @@ export function App() {
   useEffect(() => {
     const untitled = datasetName === "Untitled workspace";
     const place = untitled ? "" : datasetName;
-    let lead = "";
-    if (activeView.kind === "analysis" && inferenceCard) lead = `${inferenceCard.title} results`;
-    else if (activeView.kind === "probability") lead = `${result?.title ?? "Probability"} results`;
-    else if (activeView.kind === "analysis" && result && result.kind !== "notice") lead = `${result.title} results`;
-    else if (activeView.kind === "survey") lead = "Survey";
-    else if (activeView.kind === "hub") lead = "Simulations Hub";
-    else if (result?.kind === "notice" && result.title) lead = result.title;
+    const lead = viewLead(view);
     document.title = [lead, place, "Bell and Whisker"].filter(Boolean).join(" – ");
-  }, [datasetName, result, inferenceCard, activeView]);
+  }, [datasetName, view]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -628,13 +519,16 @@ export function App() {
       if (recipe.options.proc) {
         const inference = await loadFeature("inference", () => import("./ui/InferencePanel"));
         const card = inference.computeInference(inferenceRecipeFromOptions(recipe.options), cols, dataRows, cols.filter((name) => collectNumeric(columnCells(name, cols, dataRows)).n > 0));
-        claimPanel({ kind: "analysis" });
-        setInferenceCard({ ...card, recipe: inferenceRecipeFromOptions(recipe.options) });
-        setResult({ kind: "notice", title: card.title, message: card.title });
+        dispatch({
+          type: "show-analysis",
+          result: { kind: "notice", title: card.title, message: card.title },
+          inference: { ...card, recipe: inferenceRecipeFromOptions(recipe.options) },
+        });
       } else {
-        claimPanel({ kind: "analysis" });
-        setInferenceCard(null);
-        setResult({
+        dispatch({
+          type: "show-analysis",
+          inference: null,
+          result: {
           kind: recipe.id as ResultState["kind"],
           title: procTitle(recipe.id),
           column: stringOption(recipe.options.column),
@@ -648,6 +542,7 @@ export function App() {
           graphX: stringOption(recipe.options.graphX),
           graphY: stringOption(recipe.options.graphY),
           predictX: stringOption(recipe.options.predictX),
+          },
         });
       }
       setRecipes([recipe]);
@@ -725,11 +620,14 @@ export function App() {
       setRows(EMPTY_ROWS);
       setDatasetName("Untitled workspace");
       setDatasetSlug(undefined);
-      setResult({
-        kind: "notice",
-        title: "Dataset replaced",
-        message: `${message} ${nextName} is the replacement for ${entry.name}.`,
-        replacedBy: nextSlug,
+      dispatch({
+        type: "show-empty",
+        notice: {
+          kind: "notice",
+          title: "Dataset replaced",
+          message: `${message} ${nextName} is the replacement for ${entry.name}.`,
+          replacedBy: nextSlug,
+        },
       });
       setMobileTab("results");
       announce(message);
@@ -748,7 +646,7 @@ export function App() {
       const table = tableFromText(text, { header: true });
       showTable({ columns: table.columns, rows: table.rows, datasetName: entry.name, datasetSlug: entry.slug }, alongside);
       setLoadError(null);
-      setResult((prev) => (prev?.replacedBy ? null : prev));
+      dispatch({ type: "clear-replaced" });
       const ms = performance.now() - t0;
       announce(`Loaded ${entry.name}: ${tableSizeLabel(table.rows.length, table.columns.length)}.`);
       (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = {
@@ -767,38 +665,31 @@ export function App() {
   }
 
   function openProc(proc: string, cols = columns, x?: string, y?: string, dataRows = rows) {
-    claimPanel({ kind: "analysis" });
-    setInferenceCard(null);
     const numeric = cols.filter((c) => collectNumeric(columnCells(c, cols, dataRows)).n > 0);
     const first = numeric[0] ?? cols[0];
     const second = numeric[1] ?? cols[1] ?? first;
     if (proc === "summary" || proc === "histogram" || proc === "boxplot" || proc === "dotplot" || proc === "frequency" || proc === "bar" || proc === "pie" || proc === "stem" || proc === "qq" || proc === "timeseries") {
-      setResult({ kind: proc, title: procTitle(proc), column: x && cols.includes(x) ? x : first });
+      dispatch({ type: "show-analysis", inference: null, result: { kind: proc, title: procTitle(proc), column: x && cols.includes(x) ? x : first } });
       setMobileTab("results");
       focusResults();
     } else if (proc === "scatter" || proc === "regression") {
-      setResult({
-        kind: proc,
-        title: procTitle(proc),
-        x: x && cols.includes(x) ? x : first,
-        y: y && cols.includes(y) ? y : second,
+      dispatch({
+        type: "show-analysis",
+        inference: null,
+        result: {
+          kind: proc,
+          title: procTitle(proc),
+          x: x && cols.includes(x) ? x : first,
+          y: y && cols.includes(y) ? y : second,
+        },
       });
       setMobileTab("results");
       focusResults();
     } else if (proc === "contingency") {
-      setResult({ kind: "contingency", title: "Contingency Table", x: cols[0], y: cols[1] ?? cols[0] });
+      dispatch({ type: "show-analysis", inference: null, result: { kind: "contingency", title: "Contingency Table", x: cols[0], y: cols[1] ?? cols[0] } });
       setMobileTab("results");
       focusResults();
     }
-  }
-
-  function claimPanel(view: ActiveView) {
-    setActiveView(view);
-    setProbProc(view.kind === "probability" ? view.proc : null);
-    setSurveyOpen(view.kind === "survey");
-    setHubOpen(view.kind === "hub");
-    setOutlierOpen(view.kind === "outlier");
-    if (view.kind !== "analysis") setInferenceCard(null);
   }
 
   function columnCells(name: string, cols = columns, dataRows = rows): string[] {
@@ -813,13 +704,15 @@ export function App() {
     dialogReturnFocus.current = opener;
     opener?.focus();
     setOpenMenu(null);
-    if (item.proc !== "outlier") setOutlierOpen(false);
     if (item.sprint2) {
-      claimPanel({ kind: "analysis" });
-      setResult({
-        kind: "notice",
-        title: item.label,
-        message: `${item.label} is scheduled for the next sprint. The statistical engine for this procedure is already in the app and covered by reference tests.`,
+      dispatch({
+        type: "show-analysis",
+        inference: null,
+        result: {
+          kind: "notice",
+          title: item.label,
+          message: `${item.label} is scheduled for the next sprint. The statistical engine for this procedure is already in the app and covered by reference tests.`,
+        },
       });
       setMobileTab("results");
       announce(`${item.label} is scheduled for the next sprint.`);
@@ -828,8 +721,7 @@ export function App() {
     }
     if (item.proc && ["normal", "t", "chisq", "f", "binomial", "custom"].includes(item.proc)) {
       setFeatureLoadError(null);
-      claimPanel({ kind: "probability", proc: item.proc as ProbProc });
-      setResult({ kind: "notice", title: item.label, message: item.label });
+      dispatch({ type: "show-probability", proc: item.proc as ProbProc, title: item.label });
       setMobileTab("results");
       announce(`${item.label} calculator is open.`);
       focusResults();
@@ -841,16 +733,14 @@ export function App() {
       return;
     }
     if (item.proc === "outlier") {
-      claimPanel({ kind: "outlier" });
-      setResult({ kind: "notice", title: "Outlier Demo", message: "Outlier demo" });
+      dispatch({ type: "show-outlier" });
       setMobileTab("results");
       announce("Outlier demo is open. Move the marked point and watch the mean, median, or fitted line.");
       focusResults();
       return;
     }
     if (item.proc === "hub") {
-      claimPanel({ kind: "hub" });
-      setResult({ kind: "notice", title: "Simulations Hub", message: "Hub" });
+      dispatch({ type: "show-hub" });
       setMobileTab("results");
       announce("Simulations hub is open.");
       focusResults();
@@ -865,15 +755,12 @@ export function App() {
       return;
     }
     if (item.proc && ["one-prop", "two-prop", "one-mean", "two-means", "paired", "gof", "independence", "anova"].includes(item.proc)) {
-      setSurveyOpen(false);
       setInferenceProc(item.proc as InferenceProc);
       setMobileTab("analyze");
       return;
     }
     if (item.proc === "survey") {
-      setSurveyTab("build");
-      claimPanel({ kind: "survey" });
-      setResult({ kind: "notice", title: "Survey Builder & Merger (legacy)", message: "This builder is a legacy option. The recommended path is a Canvas survey." });
+      dispatch({ type: "show-survey", title: "Survey Builder & Merger (legacy)", tab: "build", hosted: null });
       setMobileTab("results");
       announce("Legacy survey builder, response form, and merger are open.");
       focusResults();
@@ -889,8 +776,7 @@ export function App() {
       return;
     }
     if (item.proc === "sampling-dist") {
-      claimPanel({ kind: "analysis" });
-      setResult({ kind: "sampling-dist", title: "Sampling Distribution", simP: "0.5", simN: "30", simRuns: "1000", simSeed: "1" });
+      dispatch({ type: "show-analysis", inference: null, result: { kind: "sampling-dist", title: "Sampling Distribution", simP: "0.5", simN: "30", simRuns: "1000", simSeed: "1" } });
       setMobileTab("results");
       announce("Sampling Distribution is open.");
       focusResults();
@@ -1033,9 +919,12 @@ export function App() {
     setRows(nextRows);
     setLastSim(request);
     setRecipes((current) => [...current, { id: request.kind, options: simulatorRecipeOptions(request, seed) }]);
-    claimPanel({ kind: "analysis" });
     const summary = simulationSummary(request, simColumns.current, nextColumns, nextRows, seed, table.rows.length, sims.diceSumProbability);
-    setResult({ kind: "notice", title: request.kind === "coins" ? "Coin Flips" : request.kind === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text });
+    dispatch({
+      type: "show-analysis",
+      inference: null,
+      result: { kind: "notice", title: request.kind === "coins" ? "Coin Flips" : request.kind === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text },
+    });
     setMobileTab("results");
     if (append) announce(summary.spoken);
     focusResults();
@@ -1050,11 +939,9 @@ export function App() {
       setDatasetName(parsed.datasetName || file.name);
       setDatasetSlug(parsed.datasetSlug);
       setLoadError(null);
-      claimPanel({ kind: "empty" });
+      dispatch({ type: "show-empty" });
       if (parsed.schemaVersion !== 2 || parsed.recipes.length === 0) {
         setRecipes([]);
-        setResult(null);
-        setInferenceCard(null);
         announce(`Opened project ${file.name}: ${parsed.rows.length} rows.`);
         return;
       }
@@ -1118,9 +1005,11 @@ export function App() {
         }
       }
       setRecipes(restored);
-      claimPanel({ kind: "analysis" });
-      setInferenceCard(lastCard);
-      setResult(lastCard ? { kind: "notice", title: lastCard.title, message: lastCard.title } : lastResult);
+      dispatch({
+        type: "show-analysis",
+        inference: lastCard,
+        result: lastCard ? { kind: "notice", title: lastCard.title, message: lastCard.title } : (lastResult ?? { kind: "notice", title: "Analysis", message: "Analysis" }),
+      });
       setMobileTab("results");
       const skipText = skipped.length ? ` ${skipped.join(" ")}` : "";
       announce(`Project opened: ${restored.length} ${restored.length === 1 ? "analysis" : "analyses"} restored.${skipText}`);
@@ -1157,7 +1046,6 @@ export function App() {
       const canvas = await loadFeature("canvas-analysis", () => import("./survey/canvas-analysis"));
       const imported = canvas.parseCanvasSurveyCsv(text);
       setLoadError(null);
-      setSurveyOpen(false);
       setCanvasReview(imported);
       const flags = canvas.canvasPrivacyFlags(imported.columns, imported.rows);
       const identity = imported.identityWarnings.length === 0 ? "" : ` Identity check: ${imported.identityWarnings.join(" ")}`;
@@ -1544,9 +1432,7 @@ export function App() {
                     const perf = (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf ?? {};
                     perf.summaryHistMs = ms;
                     (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
-                    claimPanel({ kind: "analysis" });
-                    setInferenceCard(null);
-                    setResult({ kind: "summary", title: "Summary Measures", column: col });
+                    dispatch({ type: "show-analysis", inference: null, result: { kind: "summary", title: "Summary Measures", column: col } });
                     setMobileTab("results");
                     announce(`Summary and histogram for ${col} computed in ${formatPlaces(ms, 1)} ms.`);
                     focusResults();
@@ -1566,95 +1452,38 @@ export function App() {
           {rows.every((row) => row.every((cell) => cell === "")) && <p className="drop-hint">{tx("Drop a CSV or Canvas survey file on the grid.")}</p>}
         </section>
 
-        <section className={`card pane-results${mobileTab !== "data" ? " show" : ""}`} aria-labelledby="results-h">
-          <div className="card-head">
-            <h2 id="results-h" tabIndex={-1}>{tx(result?.title ?? "Analysis")}</h2>
-          </div>
-          <ResultsErrorBoundary resetKey={`${activeView.kind}:${activeView.kind === "probability" ? activeView.proc : ""}:${inferenceCard?.title ?? result?.title ?? ""}:${displayDigits}`}>
-          {activeView.kind === "empty" && !result && (
-            <div className="quick-start-card">
-              <h3>{tx("Ready to analyze")}</h3>
-              <p>{tx("Load a course dataset or paste data into the grid, then pick a procedure from the top menu.")}</p>
-              <div className="quick-start">
-                <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Open a course dataset")}</button>
-                <button type="button" className="secondary" onClick={() => {
-                  claimPanel({ kind: "probability", proc: "normal" });
-                  setResult({ kind: "notice", title: "Normal Distribution", message: "Normal Distribution" });
-                  setMobileTab("results");
-                  announce("Normal Distribution calculator is open.");
-                }}>{tx("Try Normal calculator")}</button>
-                <button type="button" className="secondary" onClick={() => {
-                  claimPanel({ kind: "outlier" });
-                  setResult({ kind: "notice", title: "Outlier Demo", message: "Outlier demo" });
-                  setMobileTab("results");
-                  announce("Outlier demo is open. Move the marked point and watch the mean, median, or fitted line.");
-                }}>{tx("Explore Outlier demo")}</button>
-              </div>
-            </div>
-          )}
-          {activeView.kind === "probability" && probabilityUi && <probabilityUi.ProbabilityPanel key={activeView.proc} proc={activeView.proc} digits={displayDigits} onDigits={setDisplayDigits} />}
-          {activeView.kind === "hub" && hubUi && <hubUi.SimulateHub />}
-          {activeView.kind === "outlier" && outlierUi && <outlierUi.OutlierSim />}
-          {activeView.kind === "analysis" && inferenceCard && inferenceUi && (
-            <>
-              {inferenceCard.recipe?.where && decodeWhere(inferenceCard.recipe.where) && <p className="meta-line">{tx("Where")}: {describeWhere(decodeWhere(inferenceCard.recipe.where)!)}. {rowsMatching(columns, rows, decodeWhere(inferenceCard.recipe.where)).length} {tx("rows used")}. {tx("The table itself stays the same.")}</p>}
-              <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} onEdit={() => { setInferenceEdit(inferenceCard.recipe ?? null); setEditingInference(true); setInferenceProc(inferenceCard.recipe?.proc ?? null); }} />
-            </>
-          )}
-          {activeView.kind === "survey" && surveyUi && (
-            <surveyUi.SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
-          )}
-          {activeView.kind === "analysis" && !inferenceCard && result?.kind === "notice" && (
-            <div className="note">
-              <p>{result.message}</p>
-              {result.replacedBy && (
-                <p>
-                  <a href={`?dataset=${encodeURIComponent(result.replacedBy)}`}>{tx(`Open ${result.replacedBy}`)}</a>
-                </p>
-              )}
-              {lastSim && (
-                <button type="button" onClick={() => { void runSimulation(lastSim, true); }}>{tx("Run Again")}</button>
-              )}
-            </div>
-          )}
-          {activeView.kind === "analysis" && !inferenceCard && result && result.kind !== "notice" && (
-            <>
-            {result.where && <p className="meta-line">{tx("Where")}: {describeWhere(result.where)}. {rowsMatching(columns, rows, result.where).length} {tx("rows used")}. {tx("The table itself stays the same.")}</p>}
-            <ChartActionsContext.Provider value={(
-              <>
-                <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
-                <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
-              </>
-            )}>
-            <ResultView
-              result={result}
-              columns={columns}
-              rows={rowsMatching(columns, rows, result.where)}
-              numericColumns={numericColumns}
-              digits={displayDigits}
-              protectSmallCells={canvasSurveyActive}
-              onDigits={setDisplayDigits}
-              onChange={(next) => {
-                setResult(next);
-                setRecipes((current) => {
-                  if (current.length === 0) return current;
-                  const last = current[current.length - 1];
-                  if (last.id !== next.kind) return current;
-                  return [...current.slice(0, -1), { id: next.kind, options: recipeOptions(next) }];
-                });
-              }}
-            />
-            </ChartActionsContext.Provider>
-            </>
-          )}
-          {activeView.kind === "analysis" && (inferenceCard || (result && result.kind !== "notice" && !["histogram", "boxplot", "dotplot", "bar", "pie", "scatter", "regression", "qq", "timeseries"].includes(result.kind))) && (
-            <div className="btnrow">
-              <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
-              <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
-            </div>
-          )}
-          </ResultsErrorBoundary>
-        </section>
+        <ResultsPane
+          mobileTab={mobileTab}
+          tx={tx}
+          columns={columns}
+          rows={rows}
+          numericColumns={numericColumns}
+          digits={displayDigits}
+          onDigits={setDisplayDigits}
+          canvasSurveyActive={canvasSurveyActive}
+          lastSim={lastSim}
+          onRunAgain={() => { if (lastSim) void runSimulation(lastSim, true); }}
+          onCopyLink={copyAnalysisLink}
+          onCopySteps={copyAnalysisSteps}
+          onOpenPicker={(opener) => { dialogReturnFocus.current = opener; setPickerOpen(true); }}
+          onShowResults={() => setMobileTab("results")}
+          announce={announce}
+          probabilityUi={probabilityUi}
+          hubUi={hubUi}
+          outlierUi={outlierUi}
+          surveyUi={surveyUi}
+          inferenceUi={inferenceUi}
+          onEditInference={(recipe, proc) => { setInferenceEdit(recipe); setEditingInference(true); setInferenceProc(proc); }}
+          onAnalysisChange={(next) => {
+            dispatch({ type: "patch-analysis", result: next });
+            setRecipes((current) => {
+              if (current.length === 0) return current;
+              const last = current[current.length - 1];
+              if (last.id !== next.kind) return current;
+              return [...current.slice(0, -1), { id: next.kind, options: recipeOptions(next) }];
+            });
+          }}
+        />
       </main>
 
       {updateReady && (
@@ -1693,8 +1522,7 @@ export function App() {
             setCanvasShareOk(false);
             setCanvasSharePrompt(false);
             setCanvasReview(null);
-            claimPanel({ kind: "empty" });
-            setResult(null);
+            dispatch({ type: "show-empty" });
             const openedColumns = nextColumns.map((name, index) => ({
               name,
               type: nextRows.some((row) => {
@@ -1807,15 +1635,13 @@ export function App() {
             focusResultsHeading();
             setInferenceProc(null);
             setInferenceEdit(null);
-            claimPanel({ kind: "analysis" });
-            setInferenceCard(card);
+            dispatch({ type: "show-analysis", inference: card, result: { kind: "notice", title: card.title, message: card.title } });
             if (card.recipe) {
               setRecipes((current) => editingInference && current.length > 0
                 ? current.map((recipe, index) => index === current.length - 1 ? { id: card.recipe!.proc, options: { ...card.recipe } } : recipe)
                 : [...current, { id: card.recipe!.proc, options: { ...card.recipe } }]);
             }
             setEditingInference(false);
-            setResult({ kind: "notice", title: card.title, message: card.title });
             setMobileTab("results");
             announceAfterDialog(card.intervalOnly || card.recipe?.goal === "interval"
               ? `${card.title} confidence interval computed.`
@@ -1854,9 +1680,7 @@ export function App() {
           onCompute={(next) => {
             focusResultsHeading();
             setDialog(null);
-            claimPanel({ kind: "analysis" });
-            setInferenceCard(null);
-            setResult(next);
+            dispatch({ type: "show-analysis", inference: null, result: next });
             setRecipes((current) => [...current, { id: next.kind, options: recipeOptions(next) }]);
             setMobileTab("results");
             announceAfterDialog(`${next.title} computed.`);
@@ -2015,943 +1839,4 @@ function procTitle(proc: string): string {
     contingency: "Contingency Table",
   };
   return map[proc] ?? proc;
-}
-
-function ProcedureDialog(props: {
-  item: MenuItem;
-  columns: string[];
-  numericColumns: string[];
-  returnFocus?: HTMLElement | null;
-  onClose: () => void;
-  onCompute: (result: ResultState) => void;
-}) {
-  const proc = props.item.proc ?? "";
-  const choices = proc === "frequency" || proc === "bar" || proc === "pie" || proc === "contingency" ? props.columns : props.numericColumns;
-  const [column, setColumn] = useState(choices[0] ?? props.columns[0] ?? "");
-  const [x, setX] = useState(choices[0] ?? "");
-  const [y, setY] = useState(choices[1] ?? choices[0] ?? "");
-  const [group, setGroup] = useState("");
-  const [stacked, setStacked] = useState(false);
-  const [whereDraft, setWhereDraft] = useState<WhereDraft>(emptyWhere);
-  const [summaryTable, setSummaryTable] = useState(false);
-  const [countColumns, setCountColumns] = useState(props.numericColumns.slice(0, 2));
-  const [summaryColumns, setSummaryColumns] = useState<string[]>([]);
-  const [binNumeric, setBinNumeric] = useState(false);
-  const [binStart, setBinStart] = useState("0");
-  const [binWidth, setBinWidth] = useState("1");
-  const [chartSummary, setChartSummary] = useState(false);
-  const needsTwo = proc === "scatter" || proc === "regression" || proc === "contingency" || proc === "bar" || (proc === "pie" && chartSummary);
-  const [pareto, setPareto] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    setCountColumns((current) => current.length >= 2 ? current : props.numericColumns.slice(0, 2));
-  }, [props.numericColumns]);
-
-  return (
-    <ModalDialog labelledBy="proc-h" returnFocus={props.returnFocus} onClose={props.onClose}>
-      <h2 id="proc-h">{t(props.item.label)}</h2>
-      {(proc === "bar" || proc === "pie") && (
-        <fieldset className="survey-q">
-          <legend>{t("Input")}</legend>
-          <label className="check"><input type="radio" name="chart-mode" checked={!chartSummary} onChange={() => setChartSummary(false)} /> {t("With data")}</label>
-          <label className="check"><input type="radio" name="chart-mode" checked={chartSummary} onChange={() => setChartSummary(true)} /> {t("With summary")}</label>
-        </fieldset>
-      )}
-      {proc === "contingency" && (
-        <fieldset className="survey-q">
-          <legend>{t("Input")}</legend>
-          <label className="check"><input type="radio" name="cont-mode" checked={!summaryTable} onChange={() => setSummaryTable(false)} /> {t("With data")}</label>
-          <label className="check"><input type="radio" name="cont-mode" checked={summaryTable} onChange={() => setSummaryTable(true)} /> {t("With summary")}</label>
-        </fieldset>
-      )}
-      {proc === "contingency" && summaryTable ? (
-        <>
-          <div className="field">
-            <label htmlFor="x-col">{t("Row label column")}</label>
-            <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
-              {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
-            </select>
-          </div>
-          <fieldset className="sample-cols">
-            <legend>{t("Count columns")}</legend>
-            {props.numericColumns.map((c) => (
-              <label key={c} className="check">
-                <input
-                  type="checkbox"
-                  checked={countColumns.includes(c)}
-                  onChange={(e) => setCountColumns((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
-                />
-                <span lang="en">{c}</span>
-              </label>
-            ))}
-          </fieldset>
-        </>
-      ) : needsTwo ? (
-        <>
-          <div className="field">
-            <label htmlFor="x-col">{t(proc === "contingency" || proc === "bar" ? "Row variable" : "X variable")}</label>
-            <select id="x-col" value={x} onChange={(e) => setX(e.target.value)}>
-              {choices.map((c) => <option key={c} lang="en">{c}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="y-col">{t(proc === "contingency" || proc === "bar" ? "Column variable" : "Y variable")}</label>
-            <select id="y-col" value={y} onChange={(e) => setY(e.target.value)}>
-              {choices.map((c) => <option key={c} lang="en">{c}</option>)}
-            </select>
-          </div>
-        </>
-      ) : (
-
-        <div className="field">
-          <label htmlFor="one-col">{t("Column")}</label>
-          <select id="one-col" value={column} onChange={(e) => setColumn(e.target.value)}>
-            {choices.map((c) => <option key={c} lang="en">{c}</option>)}
-          </select>
-        </div>
-      )}
-      {proc === "summary" && props.numericColumns.length > 1 && (
-        <fieldset className="sample-cols">
-          <legend>{t("Additional columns")}</legend>
-          {props.numericColumns.filter((c) => c !== column).map((c) => (
-            <label key={c} className="check">
-              <input
-                type="checkbox"
-                checked={summaryColumns.includes(c)}
-                onChange={(e) => setSummaryColumns((current) => e.target.checked ? [...current, c] : current.filter((name) => name !== c))}
-              />
-              <span lang="en">{c}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      {(proc === "summary" || proc === "boxplot" || proc === "scatter") && (
-        <div className="field">
-          <label htmlFor="group-col">{t("Group by (optional)")}</label>
-          <select id="group-col" value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">{t("No grouping")}</option>
-            {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
-          </select>
-        </div>
-      )}
-      {proc === "frequency" && (
-        <>
-          <label className="check"><input type="checkbox" checked={binNumeric} onChange={(e) => setBinNumeric(e.target.checked)} /> {t("Grouped frequency table (class intervals)")}</label>
-          <p className="note">{t("For numeric data, check Grouped frequency table to set a start and class width. Leave it unchecked for one row per distinct value.")}</p>
-          {binNumeric && (
-            <>
-              <div className="field">
-                <label htmlFor="freq-start">{t("Start at")}</label>
-                <input id="freq-start" value={binStart} onChange={(e) => setBinStart(e.target.value)} />
-              </div>
-              <div className="field">
-                <label htmlFor="freq-width">{t("Width")}</label>
-                <input id="freq-width" value={binWidth} onChange={(e) => setBinWidth(e.target.value)} />
-              </div>
-            </>
-          )}
-        </>
-      )}
-      {(proc === "bar" || proc === "pie") && (
-        <label className="check"><input type="checkbox" checked={pareto} onChange={(e) => setPareto(e.target.checked)} /> {t("Order by count descending")}</label>
-      )}
-      {proc === "bar" && !chartSummary && (
-        <label className="check"><input type="checkbox" checked={stacked} onChange={(e) => setStacked(e.target.checked)} /> {t("Stacked bars")}</label>
-      )}
-      {proc === "timeseries" && (
-        <div className="field">
-          <label htmlFor="time-col">{t("Time or index column (optional)")}</label>
-          <select id="time-col" value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">{t("Row index")}</option>
-            {props.columns.map((c) => <option key={c} lang="en">{c}</option>)}
-          </select>
-        </div>
-      )}
-      <WhereFields columns={props.columns} draft={whereDraft} onChange={setWhereDraft} />
-      {error && <p className="alert" role="alert">{error}</p>}
-      <div className="btnrow dialog-actions">
-        <button type="button" className="secondary" onClick={props.onClose}>{t("Cancel")}</button>
-        <button
-          type="button"
-          onClick={() => {
-            if (proc === "contingency" && summaryTable) {
-              const selectedCounts = countColumns.length >= 2 ? countColumns : props.numericColumns.slice(0, 2);
-              if (!x || selectedCounts.length < 2) {
-                setError(t("Choose a row-label column and at least two count columns."));
-                return;
-              }
-              props.onCompute({
-                kind: "contingency",
-                title: props.item.label,
-                x,
-                countColumns: selectedCounts,
-                where: whereFromDraft(whereDraft) ?? undefined,
-              });
-              return;
-            }
-            if (needsTwo && (!x || !y)) {
-              setError(t("Choose both variables."));
-              return;
-            }
-            if (proc === "summary") {
-              if (!column) {
-                setError(t("Choose a column."));
-                return;
-              }
-              const chosen = [column, ...summaryColumns.filter((name) => name !== column)];
-              props.onCompute({
-                kind: "summary",
-                title: props.item.label,
-                column,
-                columns: group ? undefined : chosen,
-                group: group || undefined,
-                where: whereFromDraft(whereDraft) ?? undefined,
-              });
-              return;
-            }
-            if ((proc === "bar" || proc === "pie") && chartSummary) {
-              if (!x || !y) {
-                setError(t("Choose a category column and a count column."));
-                return;
-              }
-              props.onCompute({
-                kind: proc as ResultKind,
-                title: props.item.label,
-                column: x,
-                countColumn: y,
-                pareto,
-                where: whereFromDraft(whereDraft) ?? undefined,
-              });
-              return;
-            }
-            if (!needsTwo && !column) {
-              setError(t("Choose a column."));
-              return;
-            }
-            props.onCompute({
-              kind: proc as ResultKind,
-              title: props.item.label,
-              column: proc === "bar" ? x : column,
-              x,
-              y: proc === "bar" ? y : y,
-              group: group || undefined,
-              stacked,
-              binStart: proc === "frequency" && binNumeric ? Number(binStart) : undefined,
-              binWidth: proc === "frequency" && binNumeric ? Number(binWidth) : undefined,
-              pareto: (proc === "bar" || proc === "pie") ? pareto : undefined,
-              where: whereFromDraft(whereDraft) ?? undefined,
-            });
-          }}
-        >
-          {t("Compute")}
-        </button>
-      </div>
-    </ModalDialog>
-  );
-}
-
-const GRAPH_LABELS_KEY = "bw-graph-labels-open";
-
-function GraphLabelFields(props: { result: ResultState; onChange: (result: ResultState) => void }) {
-  const [open, setOpen] = useState(() => {
-    try { return localStorage.getItem(GRAPH_LABELS_KEY) === "1"; } catch { return false; }
-  });
-  return (
-    <details
-      className="fold"
-      open={open}
-      onToggle={(event) => {
-        const next = event.currentTarget.open;
-        setOpen(next);
-        try { localStorage.setItem(GRAPH_LABELS_KEY, next ? "1" : "0"); } catch { /* private mode */ }
-      }}
-    >
-      <summary>{t("Graph labels")}</summary>
-      <div className="graph-label-row">
-        <div className="field">
-          <label htmlFor="graph-title">{t("Graph title")}</label>
-          <input id="graph-title" value={props.result.graphTitle ?? ""} onChange={(e) => props.onChange({ ...props.result, graphTitle: e.target.value })} />
-        </div>
-        <div className="field">
-          <label htmlFor="graph-x">{t("Horizontal axis label")}</label>
-          <input id="graph-x" value={props.result.graphX ?? ""} onChange={(e) => props.onChange({ ...props.result, graphX: e.target.value })} />
-        </div>
-        <div className="field">
-          <label htmlFor="graph-y">{t("Vertical axis label")}</label>
-          <input id="graph-y" value={props.result.graphY ?? ""} onChange={(e) => props.onChange({ ...props.result, graphY: e.target.value })} />
-        </div>
-      </div>
-    </details>
-  );
-}
-
-function ResultView(props: {
-  result: ResultState;
-  columns: string[];
-  rows: string[][];
-  numericColumns: string[];
-  digits: number;
-  protectSmallCells?: boolean;
-  onDigits: (digits: number) => void;
-  onChange: (r: ResultState) => void;
-}) {
-  const { result, columns, rows, digits } = props;
-  const show = (value: number) => formatDisplay(value, digits);
-  const [regressionAlpha, setRegressionAlpha] = useState("0.05");
-  const graphLabels = { title: result.graphTitle, x: result.graphX, y: result.graphY };
-  const labelEditor = <GraphLabelFields result={result} onChange={props.onChange} />;
-  const cells = (name?: string) => {
-    const i = columns.indexOf(name ?? "");
-    return i < 0 ? [] : rows.map((r) => r[i] ?? "");
-  };
-
-  if (result.kind === "summary" && result.column && result.group) {
-    const grouped = groupedSummary(cells(result.column), cells(result.group));
-    return (
-      <OutputTable
-        caption={`Summary measures for ${result.column} by ${result.group}`}
-        columns={["Group", "n", "Mean", "SD", "Median", "Q1", "Q3"]}
-        rows={grouped.groups.map((g) => [g.group, formatInteger(g.summary.n), show(g.summary.mean), show(g.summary.sd), show(g.summary.median), show(g.summary.q1), show(g.summary.q3)])}
-        note={`Missing or incomplete rows = ${grouped.missing}. Method: sample SD uses n − 1. Quartiles use the textbook locator method.`}
-      />
-    );
-  }
-
-  if (result.kind === "summary" && result.columns && result.columns.length > 1) {
-    const headers = ["Column", "n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
-    const body = result.columns.map((name) => {
-      const s = summaryMeasures(collectNumeric(cells(name)));
-      return [name, formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv];
-    });
-    return (
-      <>
-        <DisplayDigits digits={digits} onDigits={props.onDigits} />
-        <p className="meta-line"><Phrase text="Method: sample SD uses n − 1. Quartiles use the textbook locator method, L = (k/100)n. CV is the SD divided by the absolute mean, times 100." /></p>
-        <OutputTable caption="Summary measures for selected columns" columns={headers} rows={body.map((row) => row.map((v) => typeof v === "number" ? show(v) : v))} />
-      </>
-    );
-  }
-
-  if (result.kind === "summary" && result.column) {
-    const sample = collectNumeric(cells(result.column));
-    const s = summaryMeasures(sample);
-    return (
-      <>
-        <DisplayDigits digits={digits} onDigits={props.onDigits} />
-        <p className="meta-line">n = {s.n} · missing = {s.missing} · Method: sample SD uses n − 1. Quartiles use the textbook locator method, L = (k/100)n.</p>
-        {ignoredTextNote(sample) && <p className="note" role="status">{ignoredTextNote(sample)}</p>}
-        {s.n === 0 && <p className="alert" role="alert"><Phrase text={`No numeric values were found in ${result.column}. Blank cells, NA, and non-numeric text are skipped. Enter numbers, then compute again.`} /></p>}
-        {s.n === 1 && <p className="note"><Phrase text="Only 1 numeric value is present. The mean, median, and quartiles equal that value. SD, SE, and variance need at least 2 values, so those cells show an em dash." /></p>}
-        {s.n >= 2 && s.sd === 0 && <p className="note"><Phrase text="Every numeric value is the same, so the SD and variance are 0." /></p>}
-        <div className="tablewrap" tabIndex={0} role="region" aria-label={t("Summary measures")}>
-          <table>
-            <caption>{t(`Summary measures for ${result.column}`)}</caption>
-            <thead>
-              <tr>
-                {["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"].map((h) => <th key={h} scope="col">{t(h)}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                {[formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v, i) => (
-                  <td key={i}>{typeof v === "number" ? show(v) : t(String(v))}</td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div className="btnrow">
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
-              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)));
-              void navigator.clipboard.writeText([headers.join(","), cells.join(",")].join("\n"));
-            }}
-          >
-            {t("Copy table as CSV")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
-              void navigator.clipboard.writeText(cells.join("\t"));
-            }}
-          >
-            {t("Copy plain numbers")}
-          </button>
-        </div>
-        {sample.n > 0 && <PercentileBox column={result.column} values={sample.values} />}
-        {sample.n > 0 && (
-          <HistogramPanel
-            column={result.column}
-            values={sample.values}
-            start={result.binStart}
-            width={result.binWidth}
-            scale={result.histScale}
-            onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
-            onScale={(histScale) => props.onChange({ ...result, histScale })}
-            markMean={result.markMean}
-            markMedian={result.markMedian}
-            onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
-          />
-        )}
-        <Gaise text="Describe the shape, center, and spread. Note outliers and whether the sample is a random sample from the population of interest." />
-      </>
-    );
-  }
-
-  if (result.kind === "sampling-dist") {
-    return <SamplingDistPanel result={result} digits={digits} onChange={props.onChange} />;
-  }
-  if (result.kind === "frequency" && result.column) {
-    const base = result.binWidth && result.binWidth > 0
-      ? groupedFrequencyTable(cells(result.column), result.binStart ?? 0, result.binWidth)
-      : frequencyTable(cells(result.column));
-    const rule = result.otherRule ?? "none";
-    const amount = result.otherValue ?? (rule === "top" ? 5 : 2);
-    const f = groupFrequencyOther(base, rule === "below" ? { kind: "below", threshold: amount } : rule === "top" ? { kind: "top", count: amount } : { kind: "none" });
-    return (
-      <>
-        <div className="field">
-          <label htmlFor="other-rule">{t("Other bucket")}</label>
-          <select
-            id="other-rule"
-            value={rule}
-            onChange={(e) => props.onChange({ ...result, otherRule: e.target.value as ResultState["otherRule"] })}
-          >
-            <option value="none"><Phrase text="No Other bucket" /></option>
-            <option value="below"><Phrase text="Group categories below a frequency" /></option>
-            <option value="top"><Phrase text="Keep the top categories" /></option>
-          </select>
-        </div>
-        {rule !== "none" && (
-          <div className="field">
-            <label htmlFor="other-value">{t(rule === "top" ? "Number of categories to keep" : "Frequency threshold")}</label>
-            <input
-              id="other-value"
-              type="number"
-              min="1"
-              step="1"
-              value={amount}
-              onChange={(e) => props.onChange({ ...result, otherValue: Number(e.target.value) })}
-            />
-          </div>
-        )}
-        <OutputTable
-          caption={`Frequency table for ${result.column}`}
-          columns={["Value", "Frequency", "Relative frequency", "Percent", "Cumulative frequency", "Cumulative relative frequency"]}
-          rows={f.rows.map((r) => [r.value, formatInteger(r.frequency), formatDisplay(r.relative, 4), formatPercent(r.relative, 1), formatInteger(r.cumulative), formatDisplay(r.cumulativeRelative, 4)])}
-          note={`n = ${f.n}, missing = ${f.missing}.${f.grouped ? ` Other combines ${f.grouped} categories.` : ""}`}
-        />
-      </>
-    );
-  }
-
-  if (result.kind === "histogram" && result.column) {
-    const sample = collectNumeric(cells(result.column));
-    return (
-      <>
-        <HistogramPanel
-          column={result.column}
-          values={sample.values}
-          start={result.binStart}
-          width={result.binWidth}
-          scale={result.histScale}
-          labels={graphLabels}
-          onChange={(binStart, binWidth) => props.onChange({ ...result, binStart, binWidth })}
-          onScale={(histScale) => props.onChange({ ...result, histScale })}
-          markMean={result.markMean}
-          markMedian={result.markMedian}
-          onMarks={(markMean, markMedian) => props.onChange({ ...result, markMean, markMedian })}
-        />
-        {labelEditor}
-      </>
-    );
-  }
-  if (result.kind === "boxplot" && result.column && result.group) {
-    return <><GroupedBoxplotChart column={result.column} groups={groupedValues(cells(result.column), cells(result.group))} labels={graphLabels} />{labelEditor}</>;
-  }
-  if (result.kind === "boxplot" && result.column) {
-    return <><BoxplotChart column={result.column} stats={boxplotStats(collectNumeric(cells(result.column)))} labels={graphLabels} />{labelEditor}</>;
-  }
-  if (result.kind === "stem" && result.column) {
-    const stem = stemAndLeaf(collectNumeric(cells(result.column)).values);
-    return (
-      <>
-        <p className="meta-line">{stem.note}</p>
-        <p className="note"><Phrase text={`Stem-and-leaf of ${collectNumeric(cells(result.column)).n} values of ${result.column}. ${stem.rows.length} stems. ${stem.note}`} /></p>
-        <OutputTable caption={`Stem-and-leaf for ${result.column}`} columns={["Stem", "Leaves", "Count"]} rows={stem.rows.map((r) => [r.stem, r.leaves, r.count])} />
-      </>
-    );
-  }
-  if (result.kind === "qq" && result.column) {
-    return <><QQChart column={result.column} points={normalQQ(collectNumeric(cells(result.column)).values)} labels={graphLabels} />{labelEditor}</>;
-  }
-  if (result.kind === "timeseries" && result.column) {
-    const sample = collectNumeric(cells(result.column));
-    const xs = result.group
-      ? collectNumeric(cells(result.group)).values
-      : sample.values.map((_, i) => i + 1);
-    const n = Math.min(sample.values.length, xs.length);
-    return <><TimeSeriesChart column={result.column} values={sample.values.slice(0, n)} xs={xs.slice(0, n)} xLabel={result.group ?? "Index"} labels={graphLabels} />{labelEditor}</>;
-  }
-  if (result.kind === "dotplot" && result.column) {
-    const sample = collectNumeric(cells(result.column));
-    const stats = summaryMeasures(sample);
-    return (
-      <>
-        <MarkerChecks result={result} onChange={props.onChange} />
-        <DotplotChart column={result.column} values={sample.values} stats={{ mean: stats.mean, median: stats.median, sd: stats.sd }} markMean={result.markMean} markMedian={result.markMedian} labels={graphLabels} />
-        {labelEditor}
-      </>
-    );
-  }
-  if (result.kind === "bar" && result.x && result.y) {
-    const table = twoWayCounts(cells(result.x), cells(result.y));
-    return <><GroupedBarChart rowName={result.x} colName={result.y} rowLabels={table.rowLabels} colLabels={table.colLabels} counts={table.counts} stacked={!!result.stacked} labels={graphLabels} />{labelEditor}</>;
-  }
-  if ((result.kind === "bar" || result.kind === "pie") && result.column) {
-    const summary = result.countColumn
-      ? countsFromSummary(cells(result.column), cells(result.countColumn), !!result.pareto)
-      : null;
-    const f = summary ? null : frequencyTable(cells(result.column));
-    let labels = summary ? summary.labels : f!.rows.map((r) => r.value);
-    let counts = summary ? summary.counts : f!.rows.map((r) => r.frequency);
-    if (!summary && result.pareto) {
-      const order = labels.map((label, i) => ({ label, count: counts[i] ?? 0 })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-      labels = order.map((item) => item.label);
-      counts = order.map((item) => item.count);
-    }
-    return result.kind === "bar"
-      ? <><BarChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} />{labelEditor}</>
-      : <><PieChart column={result.column} labels={labels} counts={counts} graphLabels={graphLabels} />{labelEditor}</>;
-  }
-  if (result.kind === "scatter" && result.x && result.y && result.group) {
-    const groupCells = cells(result.group);
-    const xs = cells(result.x);
-    const ys = cells(result.y);
-    const points: Array<{ x: number; y: number; group: string }> = [];
-    for (let i = 0; i < Math.min(xs.length, ys.length, groupCells.length); i++) {
-      const x = Number(xs[i]);
-      const y = Number(ys[i]);
-      const group = groupCells[i]?.trim() ?? "";
-      if (!group || !Number.isFinite(x) || !Number.isFinite(y)) continue;
-      points.push({ x, y, group });
-    }
-    return (
-      <>
-        <ScatterChart
-          xName={result.x}
-          yName={result.y}
-          x={points.map((point) => point.x)}
-          y={points.map((point) => point.y)}
-          groups={points.map((point) => point.group)}
-          groupName={result.group}
-          labels={graphLabels}
-        />
-        {labelEditor}
-      </>
-    );
-  }
-  if ((result.kind === "scatter" || result.kind === "regression") && result.x && result.y) {
-    const labels = [""];
-    return (
-      <>
-        {labels.map((label) => {
-          const pairs = collectPairs(cells(result.x!), cells(result.y!));
-          const fit = result.kind === "regression" ? linearFit(pairs) : null;
-          const suffix = "";
-          return (
-            <section key={label || "all"}>
-              <ScatterChart xName={result.x!} yName={result.y!} x={pairs.x} y={pairs.y} fit={fit} labels={graphLabels} />
-              {fit && Number.isFinite(fit.slope) && (
-                <ScatterChart
-                  xName={result.x!}
-                  yName="Residual"
-                  x={pairs.x}
-                  y={residuals(pairs, fit)}
-                  baseline={0}
-                  titleOverride={`Residual plot of ${result.y} versus ${result.x}${suffix}`}
-                />
-              )}
-              {fit && !Number.isFinite(fit.slope) && (
-                <p className="alert" role="alert">
-                  {fit.n < 3
-                    ? "A linear fit with inference needs at least 3 complete pairs. Add more rows, then compute again."
-                    : "The X values are all the same, so a slope cannot be estimated. Choose an X variable that varies."}
-                </p>
-              )}
-              {fit && Number.isFinite(fit.slope) && fit.n >= 3 && (
-                <>
-                  <DisplayDigits digits={digits} onDigits={props.onDigits} />
-                  <OutputTable
-                    caption={`Correlation and linear fit${suffix}`}
-                    columns={["Parameter", "Estimate", "SE", "t", "P-value"]}
-                    rows={[
-                      ["r", show(fit.r), "—", "—", "—"],
-                      ["R-squared", show(fit.rSquared), "—", "—", "—"],
-                      ["Slope", show(fit.slope), show(fit.slopeSe), fit.se === 0 ? "—" : show(fit.slopeT), fit.se === 0 ? "—" : formatPValue(fit.slopeP, digits)],
-                      ["Intercept", show(fit.intercept), show(fit.interceptSe), fit.se === 0 ? "—" : show(fit.interceptT), fit.se === 0 ? "—" : formatPValue(fit.interceptP, digits)],
-                    ]}
-                    note={`Method: least-squares linear fit. ŷ = ${show(fit.intercept)} + ${show(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
-                  />
-                  {fit.se === 0 && <p className="note" role="status">{t("Perfect linear fit: residual SE = 0, so t is infinite or undefined.")}</p>}
-                  {result.kind === "regression" && Number.isFinite(fit.se) && (
-                    <PredictionBox fit={fit} value={result.predictX ?? ""} digits={digits} onChange={(predictX) => props.onChange({ ...result, predictX })} />
-                  )}
-                  {Number.isFinite(fit.se) && (
-                    <OutputTable
-                      caption={`Regression intervals at the mean of X${suffix}`}
-                      columns={["Interval", "Estimate", "Lower", "Upper"]}
-                      rows={[
-                        ["95% CI for slope", show(fit.slope), show(slopeInterval(fit).lower), show(slopeInterval(fit).upper)],
-                        ["95% CI for mean response", show(meanResponseInterval(fit, fit.xMean).fit), show(meanResponseInterval(fit, fit.xMean).lower), show(meanResponseInterval(fit, fit.xMean).upper)],
-                        ["95% prediction interval", show(predictionInterval(fit, fit.xMean).fit), show(predictionInterval(fit, fit.xMean).lower), show(predictionInterval(fit, fit.xMean).upper)],
-                      ]}
-                    />
-                  )}
-                  <div className="field">
-                    <label htmlFor="reg-alpha">{t("Significance level α")}</label>
-                    <input id="reg-alpha" value={regressionAlpha} onChange={(e) => setRegressionAlpha(e.target.value)} />
-                  </div>
-                  <div className="note">
-                    <h3>{t("Interpretation")}</h3>
-                    {interpret({
-                      kind: "slope",
-                      variable: result.x!,
-                      variable2: result.y!,
-                      level: 0.95,
-                      alpha: Number(regressionAlpha) > 0 && Number(regressionAlpha) < 1 ? Number(regressionAlpha) : 0.05,
-                      pValue: fit.slopeP,
-                      lower: slopeInterval(fit).lower,
-                      upper: slopeInterval(fit).upper,
-                      alternative: "two",
-                      digits: 4,
-                      language: document.documentElement.lang === "es" ? "es" : "en",
-                    }).map((line) => <p key={line}>{line}</p>)}
-                    {interpret({
-                      kind: "correlation",
-                      variable: result.x!,
-                      variable2: result.y!,
-                      level: 0.95,
-                      alpha: 0.05,
-                      r: fit.r,
-                      digits: 4,
-                      language: document.documentElement.lang === "es" ? "es" : "en",
-                    }).map((line) => <p key={line}>{line}</p>)}
-                  </div>
-                  <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
-                </>
-              )}
-            </section>
-          );
-        })}
-        {labelEditor}
-      </>
-    );
-  }
-  if (result.kind === "contingency" && result.x && (result.y || (result.countColumns && result.countColumns.length >= 2))) {
-    const table = result.countColumns && result.countColumns.length >= 2
-      ? contingencyFromSummary(cells(result.x), result.countColumns, result.countColumns.map((name) => cells(name)))
-      : contingencyTable(cells(result.x), cells(result.y));
-    if (props.protectSmallCells && table.counts.some((row) => row.some((count) => count > 0 && count < 5))) {
-      return (
-        <p className="alert" role="alert">
-          <Phrase text="This class dataset has a crosstab cell with fewer than 5 responses. Merge or suppress small categories before showing the table." />
-        </p>
-      );
-    }
-    const mode = result.percent ?? "count";
-    const cell = (i: number, j: number) => {
-      const count = table.counts[i][j];
-      if (mode === "row") return table.rowTotals[i] ? formatPercent(count / table.rowTotals[i], 1) : "—";
-      if (mode === "col") return table.colTotals[j] ? formatPercent(count / table.colTotals[j], 1) : "—";
-      if (mode === "total") return table.total ? formatPercent(count / table.total, 1) : "—";
-      return count;
-    };
-    return (
-      <>
-        <div className="field">
-          <label htmlFor="pct-mode">{t("Show")}</label>
-          <select id="pct-mode" value={mode} onChange={(e) => props.onChange({ ...result, percent: e.target.value as ResultState["percent"] })}>
-            <option value="count"><Phrase text="Counts" /></option>
-            <option value="row"><Phrase text="Row percents" /></option>
-            <option value="col"><Phrase text="Column percents" /></option>
-            <option value="total"><Phrase text="Total percents" /></option>
-          </select>
-        </div>
-        <OutputTable
-          caption={result.countColumns ? `Contingency table: ${result.x} by counts` : `Contingency table: ${result.x} by ${result.y}`}
-          columns={[result.x, ...table.colLabels, "Total"]}
-          rows={[
-            ...table.rowLabels.map((lab, i) => [lab, ...table.colLabels.map((_, j) => cell(i, j)), mode === "count" ? table.rowTotals[i] : ""]),
-            ["Total", ...table.colTotals, table.total],
-          ]}
-          note={`n = ${table.total}, missing pairs = ${table.missing}. Expected counts and chi-square contributions are available from Inference > Chi-Square Independence.`}
-        />
-      </>
-    );
-  }
-  return <p><Phrase text="Choose a column to continue." /></p>;
-}
-
-function PercentileBox(props: { column: string; values: number[] }) {
-  const [draft, setDraft] = useState("80");
-  const [message, setMessage] = useState<string | null>(null);
-  return (
-    <form
-      className="bin-controls percentile-box"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const p = Number(draft);
-        if (!Number.isFinite(p) || p < 0 || p > 100) {
-          setMessage("Enter a percentile from 0 to 100.");
-          return;
-        }
-        const value = locatorPercentile(sortedCopy(props.values), p / 100);
-        setMessage(`The ${formatNumber(p, 4)} percentile of ${props.column} is ${formatNumber(value, 6)}.`);
-      }}
-    >
-      <div className="field">
-        <label htmlFor="percentile-p">{t("Percentile from 0 to 100")}</label>
-        <input id="percentile-p" type="number" min="0" max="100" step="any" value={draft} onChange={(e) => setDraft(e.target.value)} />
-      </div>
-      <button type="submit"><Phrase text="Show percentile" /></button>
-      {message && <p className="note" role="status">{message}</p>}
-    </form>
-  );
-}
-
-function PredictionBox(props: { fit: LinearFit; value: string; digits: number; onChange: (value: string) => void }) {
-  const x = Number(props.value);
-  const ready = props.value.trim() !== "" && Number.isFinite(x);
-  const show = (value: number) => formatDisplay(value, props.digits);
-  const mean = ready ? meanResponseInterval(props.fit, x) : null;
-  const pred = ready ? predictionInterval(props.fit, x) : null;
-  return (
-    <div className="field">
-      <label htmlFor="predict-x">{t("Predict Y at X")}</label>
-      <input id="predict-x" className="compact-input" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
-      {ready && mean && pred && (
-        <OutputTable
-          caption={`Prediction at X = ${props.value}`}
-          columns={["Quantity", "Estimate", "Lower", "Upper"]}
-          rows={[
-            ["Predicted Y", show(predict(props.fit, x)), "—", "—"],
-            ["95% CI for mean response", show(mean.fit), show(mean.lower), show(mean.upper)],
-            ["95% prediction interval", show(pred.fit), show(pred.lower), show(pred.upper)],
-          ]}
-        />
-      )}
-      {props.value.trim() !== "" && !Number.isFinite(x) && <p className="alert" role="alert">{t("Enter a numeric X value.")}</p>}
-    </div>
-  );
-}
-
-function SamplingDistPanel(props: { result: ResultState; digits: number; onChange: (result: ResultState) => void }) {
-  const [p, setP] = useState(props.result.simP ?? "0.5");
-  const [n, setN] = useState(props.result.simN ?? "30");
-  const [runs, setRuns] = useState(props.result.simRuns ?? "1000");
-  const [seed, setSeed] = useState(props.result.simSeed ?? "1");
-  const [error, setError] = useState<string | null>(null);
-  const [sim, setSim] = useState<ReturnType<typeof simulateSampleProportions> | null>(null);
-  const show = (value: number) => formatDisplay(value, props.digits);
-  return (
-    <>
-      <div className="field">
-        <label htmlFor="sd-p">{t("Success probability")}</label>
-        <input id="sd-p" value={p} onChange={(e) => setP(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor="sd-n">{t("Sample size")}</label>
-        <input id="sd-n" value={n} onChange={(e) => setN(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor="sd-runs">{t("Number of samples")}</label>
-        <input id="sd-runs" value={runs} onChange={(e) => setRuns(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor="sd-seed">{t("Seed")}</label>
-        <input id="sd-seed" value={seed} onChange={(e) => setSeed(e.target.value)} />
-      </div>
-      <button type="button" onClick={() => {
-        try {
-          const next = simulateSampleProportions(Number(p), Number(n), Number(runs), Number(seed));
-          setSim(next);
-          setError(null);
-          props.onChange({ ...props.result, simP: p, simN: n, simRuns: runs, simSeed: seed });
-        } catch (err) {
-          setError(err instanceof Error ? err.message : "The sampling distribution could not be simulated.");
-        }
-      }}>{t("Compute")}</button>
-      {error && <p className="alert" role="alert">{error}</p>}
-      {sim && (
-        <>
-          <OutputTable
-            caption="Sample proportions"
-            columns={["Quantity", "Value"]}
-            rows={[
-              ["Samples", sim.runs],
-              ["Sample size", sim.n],
-              ["Mean of sample proportions", show(sim.mean)],
-              ["SD of sample proportions", show(sim.sd)],
-              ["Population proportion", show(sim.theoreticalMean)],
-              ["Theoretical SD", show(sim.theoreticalSd)],
-            ]}
-            note={`Binary population with p = ${sim.p}. Seed ${sim.seed}.`}
-          />
-          <HistogramChart column="Sample proportion" bins={histogramBins(sim.proportions)} n={sim.proportions.length} />
-        </>
-      )}
-    </>
-  );
-}
-
-function HistogramPanel(props: {
-  column: string;
-  values: number[];
-  start?: number;
-  width?: number;
-  scale?: "frequency" | "relative" | "density";
-  onChange: (start: number, width: number) => void;
-  onScale: (scale: "frequency" | "relative" | "density") => void;
-  markMean?: boolean;
-  markMedian?: boolean;
-  onMarks: (markMean: boolean, markMedian: boolean) => void;
-  labels?: { title?: string; x?: string; y?: string };
-}) {
-  const defaults = niceHistogramDefaults(props.values);
-  const start = props.start ?? defaults.start;
-  const width = props.width ?? defaults.width;
-  const scale = props.scale ?? "frequency";
-  const [startDraft, setStartDraft] = useState(String(start));
-  const [widthDraft, setWidthDraft] = useState(String(width));
-  useEffect(() => {
-    setStartDraft(String(start));
-    setWidthDraft(String(width));
-  }, [props.column, start, width]);
-  const bins = histogramBins(props.values, start, width);
-  return (
-    <>
-      <form
-        className="bin-controls hist-strip"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const nextStart = Number(startDraft);
-          const nextWidth = Number(widthDraft);
-          if (Number.isFinite(nextStart) && nextWidth > 0) props.onChange(nextStart, nextWidth);
-        }}
-      >
-        <div className="field">
-          <label htmlFor="hist-scale">{t("Histogram scale")}</label>
-          <select id="hist-scale" value={scale} onChange={(e) => props.onScale(e.target.value as "frequency" | "relative" | "density")}>
-            <option value="frequency">{t("Frequency")}</option>
-            <option value="relative">{t("Relative frequency")}</option>
-            <option value="density">{t("Density")}</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="bin-start">{t("Bin start")}</label>
-          <input id="bin-start" className="compact-input" type="number" step="any" value={startDraft} onChange={(e) => setStartDraft(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="bin-width">{t("Bin width")}</label>
-          <input id="bin-width" className="compact-input" type="number" step="any" min="0" value={widthDraft} onChange={(e) => setWidthDraft(e.target.value)} />
-        </div>
-        <button type="submit"><Phrase text="Update bins" /></button>
-        <MarkerChecks
-          result={{ kind: "histogram", title: "Histogram", markMean: props.markMean, markMedian: props.markMedian }}
-          onChange={(next) => props.onMarks(!!next.markMean, !!next.markMedian)}
-        />
-      </form>
-      <HistogramChart
-        key={`${props.column}-${props.values.length}-${start}-${width}`}
-        column={props.column}
-        bins={bins}
-        n={props.values.length}
-        values={props.values}
-        scale={scale}
-        stats={(() => {
-          const summary = summaryMeasures(collectNumeric(props.values.map(String)));
-          return { mean: summary.mean, median: summary.median, sd: summary.sd };
-        })()}
-        markMean={props.markMean}
-        markMedian={props.markMedian}
-        labels={props.labels}
-      />
-    </>
-  );
-}
-
-function MarkerChecks(props: { result: ResultState; onChange: (result: ResultState) => void }) {
-  return (
-    <div className="marker-checks">
-      <label className="check">
-        <input type="checkbox" checked={!!props.result.markMean} onChange={(e) => props.onChange({ ...props.result, markMean: e.target.checked })} />
-        {t("Mark mean")}
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={!!props.result.markMedian} onChange={(e) => props.onChange({ ...props.result, markMedian: e.target.checked })} />
-        {t("Mark median")}
-      </label>
-    </div>
-  );
-}
-
-function modeText(mode: number[] | "none" | "multiple"): string {
-  if (mode === "none" || mode === "multiple") return mode;
-  return mode.map(String).join(", ");
-}
-
-function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string }) {
-  return (
-    <>
-      {props.note && <p className="meta-line">{props.note}</p>}
-      <div className="tablewrap" tabIndex={0} role="region" aria-label={props.caption}>
-        <table>
-          <caption>{props.caption}</caption>
-          <thead>
-            <tr>{props.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
-          </thead>
-          <tbody>
-            {props.rows.map((r, i) => (
-              <tr key={i}>{r.map((cell, j) => <td key={j}>{cell}</td>)}</tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <button
-        type="button"
-        className="secondary"
-        onClick={() => {
-          const text = [props.columns.join(","), ...props.rows.map((r) => r.join(","))].join("\n");
-          void navigator.clipboard.writeText(text);
-        }}
-      >
-        Copy table as CSV
-      </button>
-      <button
-        type="button"
-        className="secondary"
-        onClick={() => {
-          const plain = (cell: string | number) => String(cell).replace(/,/g, "");
-          const text = props.rows.map((r) => r.map(plain).join("\t")).join("\n");
-          void navigator.clipboard.writeText(text);
-        }}
-      >
-        Copy plain numbers
-      </button>
-    </>
-  );
-}
-
-function Gaise({ text }: { text: string }) {
-  return (
-    <div className="gaise-box">
-      <strong><Phrase text="Conditions & Scope (GAISE):" /></strong> <Phrase text={text} />
-    </div>
-  );
 }
