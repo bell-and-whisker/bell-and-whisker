@@ -34,7 +34,7 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
       table={{
         caption: `Grouped boxplot values for ${props.column}`,
         columns: ["Group", "n", "Min", "Q1", "Median", "Q3", "Max"],
-        rows: stats.map((s) => [s.group, s.stats.n, s.stats.min, s.stats.q1, s.stats.median, s.stats.q3, s.stats.max]),
+        rows: stats.map((s) => [s.group, s.stats.n, formatTick(s.stats.min), formatTick(s.stats.q1), formatTick(s.stats.median), formatTick(s.stats.q3), formatTick(s.stats.max)]),
       }}
     >
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill={chart.bg} />
@@ -52,10 +52,10 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
         return (
           <g key={s.group}>
             <line x1={cx} x2={cx} y1={yMap(s.stats.whiskerLow)} y2={yMap(s.stats.whiskerHigh)} stroke={chart.series1} strokeWidth={2.25} />
-            <rect data-plot-mark="box" data-tip={`${s.group}: minimum ${s.stats.min}, Q1 ${s.stats.q1}, median ${s.stats.median}, Q3 ${s.stats.q3}, maximum ${s.stats.max}. Outliers: ${s.stats.outliers.length ? s.stats.outliers.join(", ") : "none"}.`} x={cx - w / 2} y={yMap(s.stats.q3)} width={w} height={Math.max(1, yMap(s.stats.q1) - yMap(s.stats.q3))} fill={SERIES[i % SERIES.length]} stroke={chart.axis} strokeWidth={2.25} />
+            <rect data-plot-mark="box" data-tip={`${s.group}: minimum ${formatTick(s.stats.min)}, Q1 ${formatTick(s.stats.q1)}, median ${formatTick(s.stats.median)}, Q3 ${formatTick(s.stats.q3)}, maximum ${formatTick(s.stats.max)}. Outliers: ${s.stats.outliers.length ? s.stats.outliers.map((o) => formatTick(o)).join(", ") : "none"}.`} x={cx - w / 2} y={yMap(s.stats.q3)} width={w} height={Math.max(1, yMap(s.stats.q1) - yMap(s.stats.q3))} fill={SERIES[i % SERIES.length]} stroke={chart.axis} strokeWidth={2.25} />
             <line x1={cx - w / 2} x2={cx + w / 2} y1={yMap(s.stats.median)} y2={yMap(s.stats.median)} stroke={chart.bg} strokeWidth={2.25} />
             {s.stats.outliers.map((o, k) => (
-              <circle key={k} data-plot-mark="point" data-tip={`${s.group} outlier ${o}.`} cx={cx} cy={yMap(o)} r={3.5} fill={chart.bg} stroke={chart.series3} strokeWidth={2.25} />
+              <circle key={k} data-plot-mark="point" data-tip={`${s.group} outlier ${formatTick(o)}.`} cx={cx} cy={yMap(o)} r={3.5} fill={chart.bg} stroke={chart.series3} strokeWidth={2.25} />
             ))}
             <text x={cx} y={PLOT.bottom + 18} textAnchor="middle" fontSize={13} fill={chart.axis}>{s.group}</text>
           </g>
@@ -196,7 +196,7 @@ export function TimeSeriesChart(props: { column: string; values: number[]; xLabe
       table={{
         caption: `Time plot values for ${props.column}`,
         columns: [props.xLabel, props.column],
-        rows: props.values.map((v, i) => [props.xs[i], v]),
+        rows: props.values.map((v, i) => [formatTick(props.xs[i] ?? i), formatTick(v)]),
       }}
     >
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill={chart.bg} />
