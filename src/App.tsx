@@ -1652,7 +1652,6 @@ export function App() {
       {featureLoadError && <p className="alert" role="alert">{tx(featureLoadError)}</p>}
 
       <footer className="site">
-        <p><Phrase text="Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson." /></p>
         <p>Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>
         <p><Phrase text="Privacy: this app collects no accounts, analytics, or cookies. Survey responses are identifiable to the instructor in Canvas. Before a class dataset is shared, names and Canvas IDs are removed and rare answer combinations are grouped or suppressed." /></p>
       </footer>

@@ -155,4 +155,4 @@ For this web app, Chapter 5 rows point to the matching WCAG rows. The accessibil
 
 ## Legal disclaimer
 
-[TBD: disclaimer wording approved by Topher Frederick.] Bell and Whisker is an independent open-source educational tool, not affiliated with or endorsed by Pearson.
+[TBD: disclaimer wording approved by Topher Frederick.]
