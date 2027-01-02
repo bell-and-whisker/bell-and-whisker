@@ -3,9 +3,11 @@ import {
   formatDisplay,
   formatInteger,
   formatPValue,
+  formatWholeOrDisplay,
   regressionEquation,
   roundHalfUp,
 } from "./number";
+import { twoMeanFromSummary } from "../stats/summary-inference";
 
 describe("formatter", () => {
   it("rounds 1.235, 1.005, and 2.675 half up", () => {
@@ -20,7 +22,7 @@ describe("formatter", () => {
   it("rounds a computed mean stored just below 1.235 up at 2 decimals", () => {
     const mean = (1.2345 + 1.2345 + 1.2355 + 1.2355) / 4;
     expect(mean).toBeLessThan(1.235);
-    expect(roundHalfUp(mean, 2)).toBe("1.23");
+    expect(roundHalfUp(mean, 2)).toBe("1.24");
     expect(formatDisplay(mean, 2)).toBe("1.24");
   });
 
@@ -41,6 +43,34 @@ describe("formatter", () => {
     expect(formatInteger(14)).toBe("14");
     expect(formatInteger(0)).toBe("0");
     expect(formatDisplay(9, 4)).toBe("9.0000");
+  });
+
+  it("keeps significant digits past 12 places", () => {
+    expect(roundHalfUp(1001463.4561305, 6)).toBe("1001463.456131");
+    expect(formatDisplay(1e12 + 0.14, 2)).toBe("1000000000000.14");
+    expect(formatDisplay(123456789012.3454, 3)).toBe("123456789012.345");
+    expect(roundHalfUp(123456789012345, 2)).toBe("123456789012345.00");
+    expect(formatInteger(1234567890123)).toBe("1234567890123");
+    expect(formatInteger(1e21)).toBe("1000000000000000000000");
+  });
+
+  it("formats fractional integers, signed zero, non-finite values, and tiny magnitudes", () => {
+    expect(formatInteger(27.11816762103071)).toBe("27.11816762103071");
+    expect(formatInteger(-0)).toBe("0");
+    expect(formatDisplay(-0, 3)).toBe("0.000");
+    expect(roundHalfUp(Number.NaN, 2)).toBe("—");
+    expect(formatDisplay(Number.POSITIVE_INFINITY, 2)).toBe("—");
+    expect(formatInteger(Number.NEGATIVE_INFINITY)).toBe("—");
+    expect(formatDisplay(Number.MIN_VALUE, 6)).toBe("0.000000");
+    expect(formatDisplay(1e-7, 8)).toBe("0.00000010");
+  });
+
+  it("shows Welch degrees of freedom with the chosen display digits", () => {
+    const df = twoMeanFromSummary(15, 7.9, 1.8, 15, 8.4, 1.5).df!;
+    expect(formatWholeOrDisplay(df, 2)).toBe("27.12");
+    expect(formatWholeOrDisplay(df, 6)).toBe("27.118168");
+    expect(formatWholeOrDisplay(df, -1)).toBe("27.11816762103071");
+    expect(formatWholeOrDisplay(df, 4)).toBe("27.1182");
   });
 
   it("keeps the course regression equation rounding", () => {
