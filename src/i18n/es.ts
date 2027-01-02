@@ -421,6 +421,7 @@ const MORE: Record<string, string> = {
   "Rejected response files": "Archivos de respuesta rechazados",
   "Anonymized survey preview": "Vista previa anonimizada de la encuesta",
   "Canvas survey columns": "Columnas de la encuesta de Canvas",
+  "Removed columns:": "Columnas quitadas:",
   "Merge small categories into Other": "Combinar categorías pequeñas en Otro",
   "Suppress small categories": "Suprimir categorías pequeñas",
   "Save cleaned CSV": "Guardar CSV limpio",
