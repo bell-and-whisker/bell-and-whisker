@@ -40,7 +40,9 @@ export function interpretationFromCard(card: InterpretationSource): ProcedureRes
   const kind = (recipe?.proc as InterpretKind | undefined) ?? TITLE_KIND[card.title] ?? "one-mean";
   let variable = recipe?.mode === "summary" ? (card.variable || "the population") : (recipe?.column || card.variable);
   if (kind === "paired" && recipe?.column && recipe.column2) variable = `${recipe.column} − ${recipe.column2}`;
-  const variable2 = recipe?.column2 || recipe?.group || undefined;
+  const variable2 = kind === "independence"
+    ? (recipe?.group || recipe?.column2 || undefined)
+    : (recipe?.column2 || recipe?.group || undefined);
   const base = {
     variable,
     variable2,
