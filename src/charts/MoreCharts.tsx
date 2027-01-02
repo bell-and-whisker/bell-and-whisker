@@ -1,6 +1,7 @@
 import { boxplotStats, locatorPercentile, sortedCopy } from "../stats/descriptive";
 import type { QQPoint } from "../stats/describe-extra";
 import { ChartFrame, ticksInside, type GraphLabels } from "./Charts";
+import { formatDisplay } from "../stats/format";
 
 function chosen(value: string | undefined, fallback: string): string {
   const trimmed = value?.trim();
@@ -246,7 +247,7 @@ export function DistributionChart(props: {
         rows: props.xs.filter((_, i) => i % 4 === 0).map((x) => {
           const i = props.xs.indexOf(x);
           const digits = props.digits ?? 4;
-          return [Number(x.toFixed(digits)), Number(props.ys[i].toFixed(digits)), props.shade(x) ? "yes" : "no"];
+          return [formatDisplay(x, digits), formatDisplay(props.ys[i] ?? NaN, digits), props.shade(x) ? "yes" : "no"];
         }),
       }}
     >

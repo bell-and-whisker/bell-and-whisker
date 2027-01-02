@@ -37,6 +37,12 @@ describe("plain-language interpretations", () => {
     }
   });
 
+  it("keeps unrounded interval and P-value text", () => {
+    const lines = interpret({ kind: "one-mean", variable: "Sleep", level: 0.95, alpha: 0.05, lower: 6.123456, upper: 8.234567, pValue: 0.04550026, nullValue: 8, alternative: "two", digits: -1 });
+    expect(lines.join(" ")).toContain("6.123456");
+    expect(lines.join(" ")).toContain("0.04550026");
+  });
+
   it("writes the one-mean sentences in Spanish", () => {
     const lines = interpret({ kind: "one-mean", variable: "Sleep", level: 0.95, alpha: 0.05, lower: 6.1, upper: 8.2, pValue: 0.2, nullValue: 8, alternative: "two", digits: 1, language: "es" });
     expect(lines[0]).toContain("media de Sleep");

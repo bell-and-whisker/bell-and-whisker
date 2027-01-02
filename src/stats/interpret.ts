@@ -1,5 +1,5 @@
 import type { Alternative } from "./inference";
-import { roundHalfUp } from "./format";
+import { formatDisplay, formatPValue, roundHalfUp } from "./format";
 
 export type InterpretKind =
   | "one-prop"
@@ -55,6 +55,7 @@ function named(name: string): string {
 
 function num(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
+  if (digits < 0) return formatDisplay(value, digits);
   return roundHalfUp(value, digits);
 }
 
@@ -68,6 +69,7 @@ function decision(pValue: number, alpha: number): "reject" | "fail" {
 }
 
 function pText(pValue: number, digits: number): string {
+  if (digits < 0) return formatPValue(pValue, digits);
   const floor = 10 ** -digits;
   if (pValue < floor) return `less than ${roundHalfUp(floor, digits)}`;
   return roundHalfUp(pValue, digits);

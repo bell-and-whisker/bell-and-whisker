@@ -221,6 +221,7 @@ const MORE: Record<string, string> = {
   Settings: "Ajustes",
   Survey: "Encuesta",
   Help: "Ayuda",
+  "The results could not be shown. Choose the procedure again, or reload the page.": "No se pudieron mostrar los resultados. Elija el procedimiento de nuevo o vuelva a cargar la página.",
   "Perfect linear fit: residual SE = 0, so t is infinite or undefined.": "Ajuste lineal perfecto: el EE residual es 0, así que t es infinito o no está definido.",
   "Successes and n must be whole numbers with 0 ≤ x ≤ n and n at least 1.": "Los éxitos y n deben ser números enteros con 0 ≤ x ≤ n y n al menos 1.",
   "Successes and sample sizes must be whole numbers with 0 ≤ x ≤ n and n at least 1.": "Los éxitos y los tamaños de muestra deben ser números enteros con 0 ≤ x ≤ n y n al menos 1.",
