@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const cache = new Map<string, Promise<unknown>>();
 
@@ -14,14 +14,26 @@ export function loadFeature<T>(key: string, loader: () => Promise<T>): Promise<T
   return pending;
 }
 
-export function useFeature<T>(active: boolean, key: string, loader: () => Promise<T>): T | null {
+export function useFeature<T>(
+  active: boolean,
+  key: string,
+  loader: () => Promise<T>,
+  onError?: (error: unknown) => void,
+): T | null {
   const [mod, setMod] = useState<T | null>(null);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    void loadFeature(key, loader).then((value) => {
-      if (!cancelled) setMod(value);
-    });
+    void loadFeature(key, loader).then(
+      (value) => {
+        if (!cancelled) setMod(value);
+      },
+      (error: unknown) => {
+        if (!cancelled) onErrorRef.current?.(error);
+      },
+    );
     return () => {
       cancelled = true;
     };
