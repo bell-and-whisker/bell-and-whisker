@@ -19,7 +19,7 @@ import {
   tArea,
   type AreaKind,
 } from "../stats/probability-calc";
-import { formatDisplay, formatFixed } from "../stats/format";
+import { formatDisplay, formatFixed, formatTick } from "../format/number";
 import { DisplayDigits } from "./DisplayDigits";
 import { t } from "../i18n/runtime";
 import { spokenProbability } from "./a11y-text";
@@ -341,11 +341,11 @@ function Field(props: { id: string; label: string; value: string; onChange: (v: 
 function boundaryMarks(kind: AreaKind, a: number, b: number): Array<{ x: number; label: string }> {
   if (kind === "between" || kind === "outside") {
     return [
-      { x: Math.min(a, b), label: `x = ${Math.min(a, b)}` },
-      { x: Math.max(a, b), label: `x = ${Math.max(a, b)}` },
+      { x: Math.min(a, b), label: `x = ${formatTick(Math.min(a, b))}` },
+      { x: Math.max(a, b), label: `x = ${formatTick(Math.max(a, b))}` },
     ];
   }
-  return [{ x: a, label: `x = ${a}` }];
+  return [{ x: a, label: `x = ${formatTick(a)}` }];
 }
 
 function areaSentence(proc: ProbProc, mean: string, sd: string, kind: AreaKind, a: string, b: string, probability: number, digits: number): string {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DotplotChart, ScatterChart } from "../charts/Charts";
-import { regressionEquation } from "../charts/format";
+import { formatDisplay, regressionEquation } from "../format/number";
 import { dotplotPreset, dotplotStats, OUTLIER_PRESETS, scatterFit, scatterPreset } from "../stats/outlier-sim";
 import { t } from "../i18n/runtime";
 
@@ -27,8 +27,8 @@ export function OutlierSim() {
   const ys = [...scatter.y, py];
   const fit = scatterFit(xs, ys);
   const readout = kind === "dotplot"
-    ? `Outlier ${point.toFixed(1)}. Mean ${stats.mean.toFixed(2)}. Median ${stats.median.toFixed(2)}.`
-    : `Point (${px.toFixed(1)}, ${py.toFixed(1)}). ${regressionEquation(fit.intercept, fit.slope, fit.r)}. R-squared ${fit.rSquared.toFixed(3)}.`;
+    ? `Outlier ${formatDisplay(point, 1)}. Mean ${formatDisplay(stats.mean, 2)}. Median ${formatDisplay(stats.median, 2)}.`
+    : `Point (${formatDisplay(px, 1)}, ${formatDisplay(py, 1)}). ${regressionEquation(fit.intercept, fit.slope, fit.r)}. R-squared ${formatDisplay(fit.rSquared, 3)}.`;
 
   useEffect(() => {
     const handle = window.setTimeout(() => setSpoken(readout), 400);
@@ -59,7 +59,7 @@ export function OutlierSim() {
             }} />
           </div>
           <DotplotChart column="Value" values={values} stats={stats} markMean markMedian />
-          <p>{t(`Mean ${stats.mean.toFixed(2)}. Median ${stats.median.toFixed(2)}. The mean follows the outlier. The median barely moves.`)}</p>
+          <p>{t(`Mean ${formatDisplay(stats.mean, 2)}. Median ${formatDisplay(stats.median, 2)}. The mean follows the outlier. The median barely moves.`)}</p>
         </>
       ) : (
         <>
@@ -81,9 +81,9 @@ export function OutlierSim() {
               }} />
             </div>
           </div>
-          <p className="stat-math">{`(x, y) = (${px.toFixed(1)}, ${py.toFixed(1)})`}</p>
+          <p className="stat-math">{`(x, y) = (${formatDisplay(px, 1)}, ${formatDisplay(py, 1)})`}</p>
           <ScatterChart xName="x" yName="y" x={xs} y={ys} fit={fit} />
-          <p>{regressionEquation(fit.intercept, fit.slope, fit.r)}. R² = {fit.rSquared.toFixed(3)}.</p>
+          <p>{regressionEquation(fit.intercept, fit.slope, fit.r)}. R² = {formatDisplay(fit.rSquared, 3)}.</p>
         </>
       )}
       <p className="live" role="status" aria-live="polite">{t(spoken)}</p>

@@ -4,7 +4,7 @@ import { PLOT, PLOT_H, PLOT_W } from "./clip";
 import { formatTick } from "./format";
 import { chart } from "./paint";
 import { curveDescription, curveXPixel, inShadedTail, sampleCurve, sampleShade, shadeRegions, type PValueCurveSpec } from "../stats/pvalue-curve";
-import { formatPValue } from "../stats/format";
+import { formatCoord, formatPValue, formatPlaces } from "../format/number";
 
 
 function scale(value: number, min: number, max: number, start: number, end: number): number {
@@ -21,14 +21,14 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
   const xMap = (x: number) => scale(x, xmin, xmax, PLOT.left, PLOT.right);
   const yMap = (y: number) => scale(y, 0, ymax * 1.08, PLOT.bottom, PLOT.top);
   const desc = curveDescription(spec, digits);
-  const line = xs.map((x, i) => `${i === 0 ? "M" : "L"}${xMap(x).toFixed(2)},${yMap(ys[i] ?? 0).toFixed(2)}`).join(" ");
+  const line = xs.map((x, i) => `${i === 0 ? "M" : "L"}${formatCoord(xMap(x))},${formatCoord(yMap(ys[i] ?? 0))}`).join(" ");
   const shades = shadeRegions(spec).map((region) => {
     const sampled = sampleShade(spec, region.from, region.to);
-    const top = sampled.xs.map((x, i) => `${xMap(x).toFixed(2)},${yMap(sampled.ys[i] ?? 0).toFixed(2)}`).join(" L");
+    const top = sampled.xs.map((x, i) => `${formatCoord(xMap(x))},${formatCoord(yMap(sampled.ys[i] ?? 0))}`).join(" L");
     const startX = xMap(sampled.xs[0] ?? region.from);
     const endX = xMap(sampled.xs[sampled.xs.length - 1] ?? region.to);
     return {
-      d: `M${startX.toFixed(2)},${PLOT.bottom} L${top} L${endX.toFixed(2)},${PLOT.bottom} Z`,
+      d: `M${formatCoord(startX)},${PLOT.bottom} L${top} L${formatCoord(endX)},${PLOT.bottom} Z`,
       boundary: region.boundary,
     };
   });
@@ -48,7 +48,7 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
         columns: ["x", "density", "shaded"],
         rows: xs.filter((_, i) => i % 6 === 0).map((x, index) => {
           const i = index * 6;
-          return [Number(x.toFixed(3)), Number((ys[i] ?? 0).toFixed(4)), inShadedTail(spec, x) ? "yes" : "no"];
+          return [Number(formatPlaces(x, 3)), Number(formatPlaces(ys[i] ?? 0, 4)), inShadedTail(spec, x) ? "yes" : "no"];
         }),
       }}
     >
@@ -62,7 +62,7 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
         <path
           key={shade.d}
           data-plot-mark="shade"
-          data-shade-boundary={curveXPixel(spec, shade.boundary, PLOT.left, PLOT.right).toFixed(2)}
+          data-shade-boundary={formatCoord(curveXPixel(spec, shade.boundary, PLOT.left, PLOT.right))}
           d={shade.d}
           fill={chart.shadeFill}
           stroke={chart.shadeStroke}
@@ -71,7 +71,7 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
         />
       ))}
       <path d={line} fill="none" stroke={chart.series1} strokeWidth={2.5} clipPath={`url(#${clipId})`} />
-      <line data-plot-mark="statistic" data-statistic-x={statPixel.toFixed(2)} x1={statPixel} x2={statPixel} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.series3} strokeWidth={2.25} />
+      <line data-plot-mark="statistic" data-statistic-x={formatCoord(statPixel)} x1={statPixel} x2={statPixel} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.series3} strokeWidth={2.25} />
       {spec.family !== "chisq" && spec.family !== "f" && spec.alternative === "two" && spec.statistic !== 0 && (
         <line data-plot-mark="statistic-mirror" x1={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} x2={curveXPixel(spec, -Math.abs(spec.statistic), PLOT.left, PLOT.right)} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.series3} strokeWidth={2.25} />
       )}

@@ -144,7 +144,6 @@ test.describe("Known Round-2 bugs (marked test.fail while open; clear when fix P
   });
 
   test("[C-02] Mean of [1.2345, 1.2345, 1.2355, 1.2355] displays as 1.24 at 2 dp", async ({ page }) => {
-    test.fail(true, "C-02: 1.235 computed as 1.2349999999999999 displays as 1.23 at 2 dp");
     await page.goto(url("/"));
     await page.getByRole("button", { name: "Workspace", exact: true }).click();
     const chooser = page.waitForEvent("filechooser");

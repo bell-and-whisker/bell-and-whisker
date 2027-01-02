@@ -19,8 +19,11 @@ import {
   contingencyFromSummary,
   contingencyTable,
   formatDisplay,
+  formatInteger,
   formatNumber,
   formatPValue,
+  formatPercent,
+  formatPlaces,
   frequencyTable,
   groupFrequencyOther,
   groupedFrequencyTable,
@@ -1545,7 +1548,7 @@ export function App() {
                     setInferenceCard(null);
                     setResult({ kind: "summary", title: "Summary Measures", column: col });
                     setMobileTab("results");
-                    announce(`Summary and histogram for ${col} computed in ${ms.toFixed(1)} ms.`);
+                    announce(`Summary and histogram for ${col} computed in ${formatPlaces(ms, 1)} ms.`);
                     focusResults();
                   }}
                 >
@@ -2308,7 +2311,7 @@ function ResultView(props: {
       <OutputTable
         caption={`Summary measures for ${result.column} by ${result.group}`}
         columns={["Group", "n", "Mean", "SD", "Median", "Q1", "Q3"]}
-        rows={grouped.groups.map((g) => [g.group, g.summary.n, show(g.summary.mean), show(g.summary.sd), show(g.summary.median), show(g.summary.q1), show(g.summary.q3)])}
+        rows={grouped.groups.map((g) => [g.group, formatInteger(g.summary.n), show(g.summary.mean), show(g.summary.sd), show(g.summary.median), show(g.summary.q1), show(g.summary.q3)])}
         note={`Missing or incomplete rows = ${grouped.missing}. Method: sample SD uses n − 1. Quartiles use the textbook locator method.`}
       />
     );
@@ -2318,7 +2321,7 @@ function ResultView(props: {
     const headers = ["Column", "n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
     const body = result.columns.map((name) => {
       const s = summaryMeasures(collectNumeric(cells(name)));
-      return [name, s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv];
+      return [name, formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv];
     });
     return (
       <>
@@ -2350,7 +2353,7 @@ function ResultView(props: {
             </thead>
             <tbody>
               <tr>
-                {[s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v, i) => (
+                {[formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v, i) => (
                   <td key={i}>{typeof v === "number" ? show(v) : t(String(v))}</td>
                 ))}
               </tr>
@@ -2363,7 +2366,7 @@ function ResultView(props: {
             className="secondary"
             onClick={() => {
               const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
-              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)));
+              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)));
               void navigator.clipboard.writeText([headers.join(","), cells.join(",")].join("\n"));
             }}
           >
@@ -2373,7 +2376,7 @@ function ResultView(props: {
             type="button"
             className="secondary"
             onClick={() => {
-              const cells = [s.n, s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
+              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
               void navigator.clipboard.writeText(cells.join("\t"));
             }}
           >
@@ -2440,7 +2443,7 @@ function ResultView(props: {
         <OutputTable
           caption={`Frequency table for ${result.column}`}
           columns={["Value", "Frequency", "Relative frequency", "Percent", "Cumulative frequency", "Cumulative relative frequency"]}
-          rows={f.rows.map((r) => [r.value, r.frequency, r.relative.toFixed(4), `${(r.relative * 100).toFixed(1)}%`, r.cumulative, r.cumulativeRelative.toFixed(4)])}
+          rows={f.rows.map((r) => [r.value, formatInteger(r.frequency), formatDisplay(r.relative, 4), formatPercent(r.relative, 1), formatInteger(r.cumulative), formatDisplay(r.cumulativeRelative, 4)])}
           note={`n = ${f.n}, missing = ${f.missing}.${f.grouped ? ` Other combines ${f.grouped} categories.` : ""}`}
         />
       </>
@@ -2664,9 +2667,9 @@ function ResultView(props: {
     const mode = result.percent ?? "count";
     const cell = (i: number, j: number) => {
       const count = table.counts[i][j];
-      if (mode === "row") return table.rowTotals[i] ? `${((count / table.rowTotals[i]) * 100).toFixed(1)}%` : "—";
-      if (mode === "col") return table.colTotals[j] ? `${((count / table.colTotals[j]) * 100).toFixed(1)}%` : "—";
-      if (mode === "total") return table.total ? `${((count / table.total) * 100).toFixed(1)}%` : "—";
+      if (mode === "row") return table.rowTotals[i] ? formatPercent(count / table.rowTotals[i], 1) : "—";
+      if (mode === "col") return table.colTotals[j] ? formatPercent(count / table.colTotals[j], 1) : "—";
+      if (mode === "total") return table.total ? formatPercent(count / table.total, 1) : "—";
       return count;
     };
     return (
