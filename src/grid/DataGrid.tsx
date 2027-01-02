@@ -257,6 +257,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
   };
 
   const onHeaderKeyDown = (e: React.KeyboardEvent, c: number) => {
+    e.stopPropagation();
     if (renameCol === c) return;
     if (e.key === "Enter" || e.key === "F2") {
       e.preventDefault();
@@ -453,12 +454,29 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
         data-density={density}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       >
-        <div className="grid-row header-row">
-          <div className="grid-cell rowhead">{t("#")}</div>
+        <div
+          ref={gridRef}
+          role="grid"
+          aria-label={caption}
+          aria-rowcount={rowCount}
+          aria-colcount={colCount + 1}
+          aria-multiselectable="true"
+          tabIndex={leaving ? 0 : -1}
+          className="aria-grid"
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          onCopy={onCopy}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setLeaving(false);
+          }}
+        >
+        <div className="grid-row header-row" role="row">
+          <div className="grid-cell rowhead" role="columnheader">{t("#")}</div>
           {columns.map((col, c) => (
             <div
               key={col + c}
               className="grid-cell colhead"
+              role="columnheader"
               lang={dataLang(col)}
               tabIndex={!leaving && headerFocus === c ? 0 : -1}
               data-hc={c}
@@ -509,22 +527,6 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
             </div>
           ))}
         </div>
-        <div
-          ref={gridRef}
-          role="grid"
-          aria-label={caption}
-          aria-rowcount={rowCount}
-          aria-colcount={colCount + 1}
-          aria-multiselectable="true"
-          tabIndex={leaving ? 0 : -1}
-          className="aria-grid"
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-          onCopy={onCopy}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setLeaving(false);
-          }}
-        >
           <div className="grid-spacer" style={{ height: rowCount * rowH }}>
             {visibleRows.map((r) => (
               <div

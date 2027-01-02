@@ -186,6 +186,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       return fArea(Number(df), Number(df2), kind, x, y);
     }
     if (proc === "binomial") {
+      if (n.trim() === "" || p.trim() === "") throw new Error("Enter the number of trials and the success probability.");
       requireBinomial(Number(n), Number(p));
       return binomialArea(Number(n), Number(p), kind, x, y);
     }
