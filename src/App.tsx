@@ -1333,16 +1333,23 @@ export function App() {
                     }
                   }}
                 >
-                  {menu.items.map((item) => (
-                    <li key={item.id} role="none">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => onMenuItem(item)}
-                      >
-                        {tx(item.id === "language" && language === "es" ? "English mode" : item.id === "row-density" && rowDensity === "comfortable" ? "Compact rows" : item.label)}
-                        {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
-                      </button>
+                  {(menu.groups ?? [{ label: "", items: menu.items }]).map((group) => (
+                    <li key={group.label || menu.id} role={group.label ? "group" : "none"} aria-label={group.label ? tx(group.label) : undefined} className={group.label ? "menu-group" : undefined}>
+                      {group.label && <div className="menu-group-label">{tx(group.label)}</div>}
+                      <ul role="none">
+                        {group.items.map((item) => (
+                          <li key={item.id} role="none">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => onMenuItem(item)}
+                            >
+                              {tx(item.id === "language" && language === "es" ? "English mode" : item.id === "row-density" && rowDensity === "comfortable" ? "Compact rows" : item.label)}
+                              {item.sprint2 ? <span className="soon"> · next sprint</span> : null}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     </li>
                   ))}
                 </ul>
@@ -1546,7 +1553,6 @@ export function App() {
         <section className={`card pane-results${mobileTab !== "data" ? " show" : ""}`} aria-labelledby="results-h">
           <div className="card-head">
             <h2 id="results-h" tabIndex={-1}>{tx(result?.title ?? "Analysis")}</h2>
-            {result && <span className="pill">{tx(result.title)}</span>}
           </div>
           {!result && !probProc && !hubOpen && !outlierOpen && !surveyOpen && (
             <div className="quick-start-card">
@@ -2571,11 +2577,12 @@ function ResultView(props: {
                     rows={[
                       ["r", show(fit.r), "—", "—", "—"],
                       ["R-squared", show(fit.rSquared), "—", "—", "—"],
-                      ["Slope", show(fit.slope), show(fit.slopeSe), show(fit.slopeT), formatPValue(fit.slopeP, digits)],
-                      ["Intercept", show(fit.intercept), show(fit.interceptSe), show(fit.interceptT), formatPValue(fit.interceptP, digits)],
+                      ["Slope", show(fit.slope), show(fit.slopeSe), fit.se === 0 ? "—" : show(fit.slopeT), fit.se === 0 ? "—" : formatPValue(fit.slopeP, digits)],
+                      ["Intercept", show(fit.intercept), show(fit.interceptSe), fit.se === 0 ? "—" : show(fit.interceptT), fit.se === 0 ? "—" : formatPValue(fit.interceptP, digits)],
                     ]}
                     note={`Method: least-squares linear fit. ŷ = ${show(fit.intercept)} + ${show(fit.slope)} x · n = ${fit.n} complete pairs · missing = ${fit.missing}`}
                   />
+                  {fit.se === 0 && <p className="note" role="status">{t("Perfect linear fit: residual SE = 0, so t is infinite or undefined.")}</p>}
                   {result.kind === "regression" && Number.isFinite(fit.se) && (
                     <PredictionBox fit={fit} value={result.predictX ?? ""} digits={digits} onChange={(predictX) => props.onChange({ ...result, predictX })} />
                   )}

@@ -34,7 +34,8 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
   });
   const statX = Math.min(xmax, Math.max(xmin, spec.statistic));
   const statPixel = curveXPixel(spec, statX, PLOT.left, PLOT.right);
-  const pLabel = `P = ${formatPValue(spec.pValue, digits)}`;
+  const formattedP = formatPValue(spec.pValue, digits);
+  const pLabel = formattedP.startsWith("<") || formattedP.startsWith(">") ? `P ${formattedP}` : `P = ${formattedP}`;
 
   return (
     <ChartFrame
@@ -77,7 +78,8 @@ export function PValueCurve({ spec, digits }: { spec: PValueCurveSpec; digits: n
       {ticksInside(xmin, xmax).map((tick, i, all) => (
         <text key={tick} data-tick="x" x={xMap(tick)} y={PLOT.bottom + 20} textAnchor={i === 0 ? "start" : i === all.length - 1 ? "end" : "middle"} fontSize={16} fill={chart.axis}>{formatTick(tick)}</text>
       ))}
-      <text x={PLOT.right} y={PLOT.top + 16} textAnchor="end" fontSize={16} fontWeight={700} fill={chart.text}>{pLabel}</text>
+      <rect data-plot-mark="p-label" x={PLOT.right - 118} y={PLOT.top + 2} width={116} height={20} rx={4} fill={chart.bg} stroke={chart.axis} strokeWidth={1} />
+      <text x={PLOT.right - 8} y={PLOT.top + 16} textAnchor="end" fontSize={16} fontWeight={700} fill={chart.text}>{pLabel}</text>
       <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>
         {spec.family === "z" ? "z" : spec.family === "t" ? "t" : spec.family === "chisq" ? "Chi-square" : "F"}
       </text>

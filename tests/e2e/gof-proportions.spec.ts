@@ -24,8 +24,8 @@ test("goodness-of-fit uses claimed proportions", async ({ page }) => {
   await page.getByLabel("Expected").selectOption("proportions");
   await page.getByLabel("Claimed proportions, separated by commas").fill("0.2, 0.3, 0.5");
   await page.getByRole("button", { name: "Compute" }).click();
-  await expect(page.getByRole("cell", { name: "12", exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("cell", { name: "18", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "12.0000", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "18.0000", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "P-value" })).toBeVisible();
   await expectNoAxeViolations(page, "goodness-of-fit result");
 });

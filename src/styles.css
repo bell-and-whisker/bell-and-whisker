@@ -543,17 +543,19 @@ sub { font-size: 0.75em; }
   [data-theme="club"] { --control-h: 36px; }
 }
 .theme-toggle .theme-icon { display: none; }
+.menu-group { list-style: none; }
+.menu-group-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); padding: 0.35rem 0.6rem 0.1rem; }
+.menu-group ul { list-style: none; margin: 0; padding: 0; }
 @media (max-width: 480px) {
   .eyebrow { display: none; }
   .app-header { flex-wrap: wrap; gap: 0.25rem 0.35rem; padding: 0.3rem 0.45rem; }
   .brand { flex: 1 1 auto; min-width: 0; }
   .header-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
-  .menu-bar { flex: 1 0 100%; }
-  .theme-toggle { min-width: 36px; padding: 0.2rem 0.4rem; }
-  .theme-toggle .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .theme-toggle .theme-icon { display: inline; }
-  .menu-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-  .menu-bar button { min-height: 32px; font-size: 0.68rem; padding: 0.15rem 0.15rem; overflow-wrap: normal; word-break: normal; }
+  .theme-toggle { min-width: 44px; min-height: 44px; padding: 0.2rem 0.4rem; }
+  .theme-toggle .theme-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 0.75rem; }
+  .theme-toggle .theme-icon { display: none; }
+  .menu-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; width: 100%; }
+  .menu-bar button, .mobile-tabs button, button, .menu-list button { min-height: 44px; min-width: 44px; }
 }
 details.fold { margin: 0.35rem 0; }
 details.fold > summary { cursor: pointer; font-weight: 700; }

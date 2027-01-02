@@ -60,9 +60,8 @@ export function MathMark({ mark }: { mark: keyof typeof MATH_MARKS | string }) {
   return (
     <span className="stat-math">
       <span aria-hidden="true">
-        <i>{spec.base}</i>
+        <i style={spec.bar ? { textDecoration: "overline" } : undefined}>{spec.base}</i>
         {spec.hat ? <span className="math-hat">^</span> : null}
-        {spec.bar ? <span className="math-bar">¯</span> : null}
         {spec.sub ? <sub>{spec.sub}</sub> : null}
       </span>
       <span className="vh">{spec.spoken}</span>

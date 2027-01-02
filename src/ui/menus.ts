@@ -5,10 +5,16 @@ export interface MenuItem {
   sprint2?: boolean;
 }
 
+export interface MenuGroup {
+  label: string;
+  items: MenuItem[];
+}
+
 export interface MenuDef {
   id: string;
   label: string;
   items: MenuItem[];
+  groups?: MenuGroup[];
 }
 
 export const MENUS: MenuDef[] = [
@@ -37,6 +43,54 @@ export const MENUS: MenuDef[] = [
       { id: "help-load", label: "Help: Loading a Data File", proc: "help-load" },
       { id: "help-save", label: "Help: Saving a File", proc: "help-save" },
       { id: "help-install", label: "Help: Installing the App", proc: "help-install" },
+    ],
+    groups: [
+      {
+        label: "Files",
+        items: [
+          { id: "open-dataset", label: "Open Course Dataset", proc: "open-dataset" },
+          { id: "new-table", label: "New Table", proc: "new-table" },
+          { id: "import-csv", label: "Import CSV", proc: "import-csv" },
+          { id: "import-canvas-survey", label: "Import Canvas survey results", proc: "import-canvas-survey" },
+          { id: "export-csv", label: "Export CSV", proc: "export-csv" },
+          { id: "save-project", label: "Save Project", proc: "save-project" },
+          { id: "open-project", label: "Open Project", proc: "open-project" },
+          { id: "share-link", label: "Copy Shareable Link", proc: "share-link" },
+        ],
+      },
+      {
+        label: "Table",
+        items: [
+          { id: "add-column", label: "Add Column", proc: "add-column" },
+          { id: "rename-column", label: "Rename Column", proc: "rename-column" },
+          { id: "copy-data", label: "Copy Data", proc: "copy-data" },
+          { id: "paste-data", label: "Paste Data", proc: "paste-data" },
+          { id: "transform", label: "Transform & Generate", proc: "transform" },
+          { id: "sort", label: "Sort", proc: "transform" },
+          { id: "filter", label: "Filter", proc: "transform" },
+        ],
+      },
+      {
+        label: "Settings",
+        items: [
+          { id: "row-density", label: "Comfortable rows", proc: "row-density" },
+          { id: "language", label: "Spanish mode", proc: "language" },
+        ],
+      },
+      {
+        label: "Survey",
+        items: [
+          { id: "survey", label: "Survey Builder & Merger (legacy)", proc: "survey" },
+        ],
+      },
+      {
+        label: "Help",
+        items: [
+          { id: "help-load", label: "Help: Loading a Data File", proc: "help-load" },
+          { id: "help-save", label: "Help: Saving a File", proc: "help-save" },
+          { id: "help-install", label: "Help: Installing the App", proc: "help-install" },
+        ],
+      },
     ],
   },
   {
