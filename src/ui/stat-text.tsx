@@ -31,13 +31,53 @@ export function spokenMath(text: string): string {
   return spoken.replace(/\s+/g, " ").replace(/\s+([.,:;])/g, "$1").trim();
 }
 
+const SUBSCRIPT_MARKS: Array<[RegExp, string, string]> = [
+  [/μ_d|μd/g, "μ", "d"],
+  [/s_d/g, "s", "d"],
+  [/p0|p₀/g, "p", "0"],
+  [/μ0|μ₀/g, "μ", "0"],
+];
+
+export function MathText({ text }: { text: string }) {
+  const nodes: Array<string | { base: string; sub: string; key: string }> = [];
+  let remaining = text;
+  let index = 0;
+  while (remaining.length > 0) {
+    let earliest: { at: number; length: number; base: string; sub: string } | null = null;
+    for (const [pattern, base, sub] of SUBSCRIPT_MARKS) {
+      pattern.lastIndex = 0;
+      const match = pattern.exec(remaining);
+      if (match && (earliest === null || match.index < earliest.at)) {
+        earliest = { at: match.index, length: match[0].length, base, sub };
+      }
+    }
+    if (!earliest) {
+      nodes.push(remaining);
+      break;
+    }
+    if (earliest.at > 0) nodes.push(remaining.slice(0, earliest.at));
+    nodes.push({ base: earliest.base, sub: earliest.sub, key: `${earliest.base}-${index}` });
+    remaining = remaining.slice(earliest.at + earliest.length);
+    index += 1;
+  }
+  return (
+    <>
+      {nodes.map((node, i) => typeof node === "string" ? node : (
+        <span key={`${node.key}-${i}`}>
+          <i>{node.base}</i>
+          <sub>{node.sub}</sub>
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function StatPhrase({ text }: { text: string }) {
   const spoken = spokenMath(text);
-  if (spoken === text) return <p className="stat-math">{text}</p>;
   return (
     <p className="stat-math">
-      <span aria-hidden="true">{text}</span>
-      <span className="vh">{spoken}</span>
+      <span aria-hidden="true"><MathText text={text} /></span>
+      <span className="vh">{spoken === text ? text : spoken}</span>
     </p>
   );
 }
@@ -52,6 +92,9 @@ const MATH_MARKS: Record<string, { base: string; sub?: string; hat?: boolean; ba
   "p̂": { base: "p", hat: true, spoken: "p-hat" },
   "x-bar": { base: "x", bar: true, spoken: "x-bar" },
   "x̄": { base: "x", bar: true, spoken: "x-bar" },
+  "μ_d": { base: "μ", sub: "d", spoken: "mu d" },
+  "μd": { base: "μ", sub: "d", spoken: "mu d" },
+  "s_d": { base: "s", sub: "d", spoken: "s d" },
 };
 
 export function MathMark({ mark }: { mark: keyof typeof MATH_MARKS | string }) {

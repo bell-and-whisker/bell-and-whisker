@@ -598,9 +598,9 @@ export function InferenceDialog(props: {
       </div>
       {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
         <div className="hypothesis-live">
-          <p>H₀: {hypothesisSymbol(props.proc)} = {hypothesisNull(props.proc, nullValue)}</p>
+          <p>H₀: <MathMark mark={hypothesisSymbol(props.proc)} /> = {hypothesisNull(props.proc, nullValue)}</p>
           <p>
-            Hₐ: {hypothesisSymbol(props.proc)}{" "}
+            Hₐ: <MathMark mark={hypothesisSymbol(props.proc)} />{" "}
             <select className="compact-input" aria-label={t("Alternative sign")} value={alt} onChange={(e) => setAlt(e.target.value as Alternative)}>
               <option value="two">≠</option>
               <option value="less">&lt;</option>
@@ -969,7 +969,7 @@ function ResultTable(props: { caption: string; columns: string[]; rows: Array<Ar
     <div className="tablewrap" tabIndex={0} role="region" aria-label={props.caption}>
       <table className="stat-math">
         <caption>{props.caption}</caption>
-        <thead><tr>{props.columns.map((c) => <th key={c} scope="col" aria-label={headerLabel(c)} className="stat-math">{c === "p̂" || c === "x̄" || c.includes("p0") ? <MathHeader text={c} /> : c}</th>)}</tr></thead>
+        <thead><tr>{props.columns.map((c) => <th key={c} scope="col" aria-label={headerLabel(c)} className="stat-math">{c === "p̂" || c === "x̄" || c === "s_d" || c === "μ_d" || c === "μd" || c.includes("p0") ? <MathHeader text={c} /> : c}</th>)}</tr></thead>
         <tbody>
           {props.rows.map((r, i) => <tr key={i}>{r.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}
         </tbody>
@@ -979,7 +979,7 @@ function ResultTable(props: { caption: string; columns: string[]; rows: Array<Ar
 }
 
 function MathHeader({ text }: { text: string }) {
-  if (text === "p̂" || text === "x̄") return <MathMark mark={text} />;
+  if (text === "p̂" || text === "x̄" || text === "s_d" || text === "μ_d" || text === "μd") return <MathMark mark={text} />;
   const parts = text.split(/(p0)/);
   return <>{parts.map((part, i) => part === "p0" ? <MathMark key={i} mark="p0" /> : part)}</>;
 }
@@ -1048,7 +1048,7 @@ function hypothesisSymbol(proc: InferenceProc): string {
   if (proc === "one-prop") return "p";
   if (proc === "two-prop") return "p₁ − p₂";
   if (proc === "two-means") return "μ₁ − μ₂";
-  if (proc === "paired") return "μd";
+  if (proc === "paired") return "μ_d";
   return "μ";
 }
 

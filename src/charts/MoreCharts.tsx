@@ -243,7 +243,6 @@ export function DistributionChart(props: {
       }}
     >
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill={chart.bg} />
-      <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
       <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
       {ticksInside(xmin, xmax).map((t, i, arr) => (
         <text key={t} data-tick="x" x={xMap(t)} y={PLOT.bottom + 20} textAnchor={i === 0 ? "start" : i === arr.length - 1 ? "end" : "middle"} fontSize={16} fill={chart.axis}>{formatTick(t)}</text>

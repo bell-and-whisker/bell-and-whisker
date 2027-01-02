@@ -227,6 +227,9 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <Field id="p-p" label="Success probability" value={p} onChange={setP} />
         </>
       )}
+      {proc === "binomial" && Number.isFinite(Number(n)) && Number.isFinite(Number(p)) && (
+        <p className="meta-line">{t("Mean")} (np) = {formatDisplay(Number(n) * Number(p), digits)}. {t("Standard deviation")} (√npq) = {formatDisplay(Math.sqrt(Math.max(0, Number(n) * Number(p) * (1 - Number(p)))), digits)}.</p>
+      )}
       </div>
       {proc === "custom" && (
         <div className="field">
