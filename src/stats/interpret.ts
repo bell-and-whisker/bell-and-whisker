@@ -1,5 +1,5 @@
 import type { Alternative } from "./inference";
-import { formatDisplay, formatPValue, roundHalfUp } from "./format";
+import { formatDisplay, formatPValue, roundHalfUp } from "../format/number";
 
 export type InterpretKind =
   | "one-prop"
@@ -61,7 +61,7 @@ function num(value: number, digits: number): string {
 
 function pct(level: number): string {
   const value = level <= 1 ? level * 100 : level;
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return Number.isInteger(value) ? String(value) : formatDisplay(value, 1);
 }
 
 function decision(pValue: number, alpha: number): "reject" | "fail" {

@@ -1,3 +1,4 @@
+import { formatDisplay } from "../format/number";
 import { boxplotStats, collectNumeric, meanAndVariance, type NumericSample } from "./descriptive";
 import { hypothesizedMatchesSample, nullMatchWarning } from "./null-match";
 
@@ -132,8 +133,8 @@ export function assessConditions(ctx: ConditionContext, method = ""): ConditionI
         id: "np",
         tone: n * p0 >= 10 && n * (1 - p0) >= 10 ? "ok" : "warn",
         text: n * p0 >= 10 && n * (1 - p0) >= 10
-          ? `np₀ = ${(n * p0).toFixed(2)} and n(1 − p₀) = ${(n * (1 - p0)).toFixed(2)}, both at least 10.`
-          : `np₀ = ${(n * p0).toFixed(2)} and n(1 − p₀) = ${(n * (1 - p0)).toFixed(2)}. The usual check wants both at least 10. The smaller value is ${need.toFixed(2)}. The result is still shown.`,
+          ? `np₀ = ${formatDisplay(n * p0, 2)} and n(1 − p₀) = ${formatDisplay(n * (1 - p0), 2)}, both at least 10.`
+          : `np₀ = ${formatDisplay(n * p0, 2)} and n(1 − p₀) = ${formatDisplay(n * (1 - p0), 2)}. The usual check wants both at least 10. The smaller value is ${formatDisplay(need, 2)}. The result is still shown.`,
       });
       items.push(countNote("Sample", x, n - x));
       const phat = x / n;
@@ -221,8 +222,8 @@ export function assessConditions(ctx: ConditionContext, method = ""): ConditionI
         id: "anova-sd",
         tone: ok ? "ok" : "warn",
         text: ok
-          ? `Equal-SD rule of thumb: the largest group SD is ${ratio.toFixed(2)} times the smallest, which is at most 2.`
-          : `Equal-SD rule of thumb: the largest group SD is ${ratio.toFixed(2)} times the smallest, which is more than 2. The result is still shown.`,
+          ? `Equal-SD rule of thumb: the largest group SD is ${formatDisplay(ratio, 2)} times the smallest, which is at most 2.`
+          : `Equal-SD rule of thumb: the largest group SD is ${formatDisplay(ratio, 2)} times the smallest, which is more than 2. The result is still shown.`,
       });
     } else {
       items.push({

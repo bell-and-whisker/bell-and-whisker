@@ -1,5 +1,5 @@
 import { dchisq, dfF, dnorm, dt, qchisq, qf, qt } from "./distributions";
-import { formatDisplay, formatPValue } from "./format";
+import { formatDisplay, formatPValue } from "../format/number";
 import type { Alternative } from "./inference";
 
 export type CurveFamily = "z" | "t" | "chisq" | "f";
