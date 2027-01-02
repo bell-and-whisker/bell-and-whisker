@@ -92,6 +92,7 @@ export interface InferenceCard {
   conditions?: ConditionItem[];
   nullWarning?: string;
   recipe?: InferenceRecipe;
+  intervalOnly?: boolean;
 }
 
 function cells(columns: string[], rows: string[][], name: string): string[] {
@@ -132,6 +133,7 @@ layout?: "columns" | "stacked";
 group1?: string;
 group2?: string;
 where?: string;
+  goal?: "test" | "interval";
 }
 
 export function computeInference(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
@@ -159,7 +161,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       if (!Number.isInteger(x) || !Number.isInteger(n) || n < 1 || x < 0 || x > n) throw new Error("Successes and n must be whole numbers with 0 ≤ x ≤ n and n at least 1.");
       const test = oneProportionTest(x, n, Number.isFinite(p0s) ? p0s : 0.5, alt);
       const ci = oneProportionInterval(x, n, conf);
-      return propCard(title, test, ci, `Successes in the summary`, x, n, Number.isFinite(p0s) ? p0s : 0.5, alt, alphaValue);
+      return propCard(title, test, ci, `the population`, x, n, Number.isFinite(p0s) ? p0s : 0.5, alt, alphaValue);
     }
     const counted = successCount(cells(columns, rows, column), success || successChoices[0] || "");
     x = counted.x; n = counted.n;
@@ -470,7 +472,7 @@ export function InferenceDialog(props: {
   const [sigma2, setSigma2] = useState(start?.sigma2 ?? "1");
   const [tukey, setTukey] = useState(start?.tukey ?? false);
   const [alpha, setAlpha] = useState(start?.alpha ?? "0.05");
-  const [goal, setGoal] = useState<"test" | "interval">("test");
+  const [goal, setGoal] = useState<"test" | "interval">(start?.goal === "interval" ? "interval" : "test");
   const parsed = (start?.summary ?? "").split(/[;,]/).map((part) => part.trim());
   const [successes, setSuccesses] = useState(props.proc === "one-prop" ? parsed[0] || "15" : parsed[0] || "40");
   const [observations, setObservations] = useState(props.proc === "one-prop" ? parsed[1] || "40" : parsed[1] || "100");
@@ -546,8 +548,9 @@ export function InferenceDialog(props: {
       layout: stackedProc && mode === "data" ? layout : "columns",
       group1: group1 || groupChoices[0] || "",
       group2: group2 || groupChoices.find((label) => label !== (group1 || groupChoices[0])) || "",
+      goal,
     };
-    const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe };
+    const card = { ...computeInference(recipe, props.columns, props.rows, props.numericColumns), recipe, intervalOnly: goal === "interval" };
     const context = {
       proc: props.proc,
       mode,
@@ -602,7 +605,7 @@ export function InferenceDialog(props: {
         </fieldset>
       )}
       </div>
-      {props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
+      {goal !== "interval" && props.proc !== "gof" && props.proc !== "independence" && props.proc !== "anova" && (
         <div className="hypothesis-live">
           <p>H₀: {hypothesisSymbol(props.proc)} = {hypothesisNull(props.proc, nullValue)}</p>
           <p>
@@ -904,6 +907,7 @@ export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">,
 
 export function InferenceResult({ card, digits, onDigits, onEdit }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void; onEdit?: () => void }) {
   const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
+  const intervalOnly = card.intervalOnly === true || card.recipe?.goal === "interval";
   const decision = inferenceDecision(card, digits);
   const [showCurve, setShowCurve] = useState(true);
   const [Curve, setCurve] = useState<typeof import("../charts/PValueCurve").PValueCurve | null>(null);
@@ -931,21 +935,27 @@ export function InferenceResult({ card, digits, onDigits, onEdit }: { card: Infe
   return (
     <div>
       <p className="stat-math"><strong><Phrase text="Variable:" /></strong> <Data>{card.variable}</Data></p>
-      <StatPhrase text={card.hypotheses} />
+      {!intervalOnly && <StatPhrase text={card.hypotheses} />}
       <DisplayDigits digits={digits} onDigits={onDigits} />
-      {card.curve && (
+      <ResultTable caption={t(card.sampleCaption)} columns={card.sampleColumns.map((c) => t(c))} rows={card.sampleRows.map((r) => r.map(show))} />
+      {card.intervalCaption && card.intervalColumns && card.intervalRows && (
+        <ResultTable caption={t(card.intervalCaption)} columns={card.intervalColumns.map((c) => t(c))} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
+      )}
+      {!intervalOnly && (
+        <ResultTable caption={t(card.testCaption)} columns={card.testColumns.map((c) => t(c))} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
+      )}
+      {!intervalOnly && <StatPhrase text={decision} />}
+      {!intervalOnly && card.curve && (
         <label className="check">
           <input type="checkbox" checked={showCurve} onChange={(e) => setShowCurve(e.target.checked)} />
           {t("Show P-value curve")}
         </label>
       )}
-      {card.curve && showCurve && Curve && <Curve spec={card.curve} digits={digits} />}
-      <ResultTable caption={t(card.sampleCaption)} columns={card.sampleColumns.map((c) => t(c))} rows={card.sampleRows.map((r) => r.map(show))} />
-      <ResultTable caption={t(card.testCaption)} columns={card.testColumns.map((c) => t(c))} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
-      {card.intervalCaption && card.intervalColumns && card.intervalRows && (
-        <ResultTable caption={t(card.intervalCaption)} columns={card.intervalColumns.map((c) => t(c))} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
+      {!intervalOnly && card.curve && showCurve && Curve && (
+        <div className="compact-curve">
+          <Curve spec={card.curve} digits={digits} />
+        </div>
       )}
-      <StatPhrase text={decision} />
       <div className="note">
         <h3>{t("Interpretation")}</h3>
         {explainCard(card, digits, document.documentElement.lang === "es" ? "es" : "en").map((line) => <p key={line}>{line}</p>)}

@@ -51,7 +51,7 @@ export function ChartFrame(props: {
   const titleId = `${uid}-title`;
   const descId = `${uid}-desc`;
   const svgRef = useRef<SVGSVGElement>(null);
-  const [showTable, setShowTable] = useState(props.tableOpen ?? true);
+  const [showTable, setShowTable] = useState(props.tableOpen ?? false);
   const localizedAlt = t(props.alt);
   const [alt, setAlt] = useState(localizedAlt);
   useEffect(() => { setAlt(localizedAlt); }, [localizedAlt]);
@@ -220,7 +220,7 @@ export function ChartFrame(props: {
           {t("Copy alt text")}
         </button>
         <button type="button" className="secondary" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)}>
-          {showTable ? t("Hide data table") : t("View data table")}
+          {showTable ? t("Hide data table") : t("Show data table")}
         </button>
         <button type="button" className="secondary" onClick={exportSvg}>{t("Export SVG")}</button>
         <button type="button" className="secondary" aria-label={t("Export PNG 2x")} onClick={() => exportPng(2)}>{t("PNG 2x")}</button>
@@ -368,7 +368,13 @@ function chosen(value: string | undefined, fallback: string): string {
   return trimmed ? trimmed : fallback;
 }
 
-export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number; scale?: HistogramScale; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean; labels?: GraphLabels }) {
+export function HistogramChart(props: { column: string; bins: HistogramBin[]; n: number; values?: number[]; scale?: HistogramScale; stats?: MarkerStats; markMean?: boolean; markMedian?: boolean; labels?: GraphLabels }) {
+  const distinctValues = props.values ? new Set(props.values).size : props.n;
+  if (props.n < 2 || distinctValues < 2) {
+    return (
+      <p className="note" role="status">Histogram requires at least 2 distinct values.</p>
+    );
+  }
   const scale = props.scale ?? "frequency";
   const heights = props.bins.map((b) => histogramBarValue(b, scale));
   const maxCount = Math.max(scale === "frequency" ? 1 : 0, ...heights, scale === "frequency" ? 1 : 0.0001);
@@ -378,7 +384,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const yMax = Math.max(maxCount * 1.15, yTicks[yTicks.length - 1] ?? 0, maxCount + (scale === "frequency" ? 1 : 0.05));
   const xMap = (v: number) => PLOT.left + ((v - xMin) / (xMax - xMin || 1)) * PLOT_W;
   const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
-  const clipId = `clip-hist-${props.column.replace(/\W/g, "")}`;
+  const clipId = `clip-hist-${props.column.replace(/\W/g, "")}-${props.n}-${props.bins[0]?.start ?? 0}`;
   const title = chosen(props.labels?.title, `Histogram of ${axisTitle(props.column)}`);
   const tallest = Math.max(0, ...heights);
   const scaleWord = scale === "relative" ? "relative frequency" : scale === "density" ? "density" : "frequency";
@@ -387,6 +393,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const yLabel = chosen(props.labels?.y, scale === "relative" ? "Relative frequency" : scale === "density" ? "Density" : "Frequency");
   return (
     <ChartFrame
+      key={`${props.column}-${props.n}-${xMin}-${xMax}`}
       title={title}
       desc={desc}
       alt={desc}

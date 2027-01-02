@@ -16,7 +16,10 @@ export interface ExplainableCard {
     alt: Alternative;
     level: string;
     nullValue: string;
+    mode?: string;
+    goal?: string;
   };
+  intervalOnly?: boolean;
 }
 
 const TITLE_KIND: Record<string, InterpretKind> = {
@@ -44,12 +47,12 @@ export function explainCard(card: ExplainableCard, digits: number, language: "en
   const { lower, upper } = intervalEnds(card);
   const input: InterpretInput = {
     kind,
-    variable: recipe?.column || card.variable,
+    variable: recipe?.mode === "summary" ? (card.variable || "the population") : (recipe?.column || card.variable),
     variable2: recipe?.column2 || recipe?.group || undefined,
     success: recipe?.success || undefined,
     level: Number(recipe?.level ?? 0.95),
     alpha: card.alpha,
-    pValue: card.pValue,
+    pValue: card.intervalOnly || recipe?.goal === "interval" ? undefined : card.pValue,
     lower,
     upper,
     nullValue: recipe ? Number(recipe.nullValue) : undefined,

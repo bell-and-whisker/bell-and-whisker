@@ -326,7 +326,7 @@ test("every graph type has alt text and a keyboard-reachable data table", async 
     const tableToggle = page.getByRole("button", { name: /data table/ });
     if (await tableToggle.count()) {
       const label = await tableToggle.first().innerText();
-      if (/View data table/.test(label)) await tableToggle.first().click();
+      if (/Show data table|View data table/.test(label)) await tableToggle.first().click();
     }
     await assertChartA11y(page);
   }

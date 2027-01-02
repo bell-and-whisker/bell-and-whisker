@@ -37,5 +37,10 @@ export async function assertChartA11y(page: Page) {
       await expect(marks.first()).toHaveAttribute("aria-label", /.+/);
     }
   }
+  const tableToggle = page.getByRole("button", { name: /data table|tabla de datos/i });
+  if (await tableToggle.count()) {
+    const label = await tableToggle.first().innerText();
+    if (/Show data table|View data table|Mostrar tabla|Ver tabla/.test(label)) await tableToggle.first().click();
+  }
   await expect(page.locator("table caption").first()).toBeVisible();
 }

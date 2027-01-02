@@ -50,6 +50,7 @@ export function inferenceRecipeFromOptions(options: AnalysisRecipe["options"]): 
     group1: String(options.group1 ?? ""),
     group2: String(options.group2 ?? ""),
     where: String(options.where ?? ""),
+    goal: options.goal === "interval" ? "interval" : "test",
   };
 }
 
