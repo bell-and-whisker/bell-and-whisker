@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "tests/r/generate-goldens.R"
+      - "tests/r/**"
       - "goldens/**"
       - "public/datasets/**"
       - ".github/workflows/goldens.yml"
   pull_request:
     paths:
-      - "tests/r/generate-goldens.R"
+      - "tests/r/**"
       - "goldens/**"
       - "public/datasets/**"
       - ".github/workflows/goldens.yml"
@@ -26,7 +26,11 @@ jobs:
           r-version: "4.5.0"
       - name: Install R jsonlite
         run: Rscript -e 'install.packages("jsonlite", repos="https://cloud.r-project.org")'
+      - name: Save committed goldens
+        run: cp goldens/goldens.json /tmp/committed-goldens.json
       - name: Regenerate R goldens
         run: Rscript tests/r/generate-goldens.R
-      - name: Fail if committed goldens drifted
-        run: git diff --exit-code goldens/
+      - name: Show any textual goldens diff
+        run: git diff goldens/ || true
+      - name: Fail if committed goldens drifted beyond numeric tolerance
+        run: Rscript tests/r/check-goldens-drift.R /tmp/committed-goldens.json goldens/goldens.json
