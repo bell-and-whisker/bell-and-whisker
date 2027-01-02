@@ -29,11 +29,24 @@ for (const locale of LOCALES) {
       await page.keyboard.press("Enter");
       await expect(grid.locator('[data-r="1"][data-c="0"]')).toHaveText("7.5");
 
-      for (let i = 0; i < 40; i++) {
-        const inGrid = await page.evaluate(() => !!document.activeElement?.closest('[role="grid"]'));
-        if (!inGrid) break;
-        await page.keyboard.press("Tab");
-      }
+      await expect(grid.locator('[data-r="2"][data-c="0"]')).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(grid.locator('[data-r="3"][data-c="0"]')).toBeFocused();
+      await page.keyboard.press("F2");
+      const again = page.getByRole("textbox", { name: /Edit Sleep, row 4|Editar Sleep, fila 4/ });
+      await expect(again).toBeVisible();
+      await again.fill("6");
+      await page.keyboard.press("Escape");
+      await expect(grid.locator('[data-r="3"][data-c="0"]')).toBeFocused();
+      await expect(grid.locator('[data-r="3"][data-c="0"]')).not.toHaveText("6");
+      await expect(page.locator(".meta-line")).toContainText(
+        locale === "es"
+          ? "Las flechas y Tab mueven entre celdas. Intro o F2 edita. Escape cancela una edición. Para salir de la cuadrícula, pulse Escape y luego Tab."
+          : "Arrow keys and Tab move between cells. Enter or F2 edits. Escape cancels an edit. To leave the grid, press Escape, then Tab.",
+      );
+      await page.keyboard.press("Escape");
+      await expect(grid).toBeFocused();
+      await page.keyboard.press("Tab");
       const stillInGrid = await page.evaluate(() => !!document.activeElement?.closest('[role="grid"]'));
       expect(stillInGrid).toBe(false);
     });

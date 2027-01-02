@@ -58,7 +58,7 @@ VPAT® is a registered service mark of the Information Technology Industry Counc
 | 1.4.1 Use of Color | Partially Supports | Pie slices and legend swatches use patterns. Other graphs use labels or separate panels. Color-blindness filter checks are pending at Gate 2. |
 | 1.4.2 Audio Control | Not Applicable | The app plays no audio. |
 | 2.1.1 Keyboard | Partially Supports | Automated Chromium tests open every menu, edit grid cells, select a range with Shift+Arrow, add rows and columns, and reach the survey tools, calculators, and simulation hub. A screen-reader keyboard pass is pending at Gate 2. |
-| 2.1.2 No Keyboard Trap | Partially Supports | Tab leaves the grid. Modal dialogs keep Tab inside, close on Escape, and return focus to the menu button. Manual confirmation across browsers is pending at Gate 2. |
+| 2.1.2 No Keyboard Trap | Partially Supports | Escape, then Tab, leaves the grid. Modal dialogs keep Tab inside, close on Escape, and return focus to the menu button. Manual confirmation across browsers is pending at Gate 2. |
 | 2.1.4 Character Key Shortcuts | Supports | No single-character shortcuts. Grid keys act only when the grid has focus. |
 | 2.2.1 Timing Adjustable | Supports | The app sets no time limit. The update notice waits for the student to choose Reload. |
 | 2.2.2 Pause, Stop, Hide | Supports | The app and simulation stylesheets honor reduced motion. Automated checks open each animated simulation with reduced motion on, confirm Pause, and confirm that Pause changes to Resume. |

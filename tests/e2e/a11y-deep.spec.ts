@@ -118,6 +118,10 @@ test("grid editing, range selection, add row and column, and no keyboard trap", 
   await last.focus();
   await expect(last).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(grid).toBeFocused();
+  await page.keyboard.press("Tab");
   expect(await page.evaluate(() => !!document.activeElement?.closest('[role="grid"]'))).toBe(false);
 });
 
