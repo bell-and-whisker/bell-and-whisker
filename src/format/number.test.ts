@@ -35,6 +35,12 @@ describe("formatter", () => {
     expect(formatDisplay(1 / 3, -1)).toBe(String(1 / 3));
   });
 
+  it("shows a bound when a nonzero value rounds to zero", () => {
+    expect(formatDisplay(0.00004, 4)).toBe("< 0.00005");
+    expect(formatDisplay(-0.00004, 4)).toBe("> -0.00005");
+    expect(formatDisplay(0, 4)).toBe("0.0000");
+  });
+
   it("shows integers and whole degrees of freedom without decimals", () => {
     expect(formatInteger(9)).toBe("9");
     expect(formatInteger(14)).toBe("14");
