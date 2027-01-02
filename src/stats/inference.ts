@@ -48,8 +48,8 @@ export function oneProportionTest(
   p0: number,
   alternative: Alternative = "two",
 ): TestResult {
-  if (!(n > 0) || successes < 0 || successes > n) {
-    throw new Error("Enter a sample size of at least 1 and a success count between 0 and n.");
+  if (!Number.isInteger(n) || !Number.isInteger(successes) || n < 1 || successes < 0 || successes > n) {
+    throw new Error("Successes and n must be whole numbers with 0 ≤ x ≤ n and n at least 1.");
   }
   if (!(p0 > 0 && p0 < 1)) {
     throw new Error("The null proportion p0 must be strictly between 0 and 1. A z test cannot use p0 = 0 or p0 = 1.");
@@ -73,8 +73,8 @@ export function oneProportionInterval(
   n: number,
   level = 0.95,
 ): IntervalResult {
-  if (!(n > 0) || successes < 0 || successes > n) {
-    throw new Error("Enter a sample size of at least 1 and a success count between 0 and n.");
+  if (!Number.isInteger(n) || !Number.isInteger(successes) || n < 1 || successes < 0 || successes > n) {
+    throw new Error("Successes and n must be whole numbers with 0 ≤ x ≤ n and n at least 1.");
   }
   const phat = successes / n;
   const se = Math.sqrt((phat * (1 - phat)) / n);
@@ -102,8 +102,8 @@ export function twoProportionTest(
   alternative: Alternative = "two",
   delta0 = 0,
 ): TestResult {
-  if (!(n1 > 0 && n2 > 0) || x1 < 0 || x2 < 0 || x1 > n1 || x2 > n2) {
-    throw new Error("Enter both sample sizes and success counts between 0 and n.");
+  if (![x1, n1, x2, n2].every((value) => Number.isInteger(value)) || n1 < 1 || n2 < 1 || x1 < 0 || x2 < 0 || x1 > n1 || x2 > n2) {
+    throw new Error("Successes and sample sizes must be whole numbers with 0 ≤ x ≤ n and n at least 1.");
   }
   const p1 = x1 / n1;
   const p2 = x2 / n2;

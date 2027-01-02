@@ -3,6 +3,7 @@ import { meanMargin, meanSampleSize, proportionMargin, proportionSampleSize } fr
 import { ModalDialog } from "./ModalDialog";
 import { Phrase } from "../i18n/Phrase";
 import { t } from "../i18n/runtime";
+import { formatFixed } from "../stats/format";
 
 export function SampleSizeDialog(props: {
   returnFocus: HTMLElement | null;
@@ -30,8 +31,8 @@ export function SampleSizeDialog(props: {
           ? proportionMargin(Number(p), Number(n), confidence)
           : proportionSampleSize(Number(p), Number(margin), confidence);
       const text = goal === "margin"
-        ? `Margin of error = ${next.margin}. Critical value = ${next.critical}.`
-        : `Required sample size = ${next.sampleSize}. The result is rounded up. Critical value = ${next.critical}.`;
+        ? `Margin of error = ${formatFixed(next.margin ?? NaN, 4)}. Critical value = ${formatFixed(next.critical ?? NaN, 3)}.`
+        : `Required sample size = ${next.sampleSize}. The result is rounded up. Critical value = ${formatFixed(next.critical ?? NaN, 3)}.`;
       setError(null);
       setResult(text);
       props.onAnnounce(text);

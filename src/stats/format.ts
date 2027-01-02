@@ -111,6 +111,5 @@ export function plainNumber(x: number): string {
 export function formatDisplay(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
   if (digits < 0) return plainNumber(value);
-  if (Number.isInteger(value) && Math.abs(value) < 1e6) return String(value);
   return roundHalfUp(value, digits);
 }
