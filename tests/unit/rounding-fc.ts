@@ -6,6 +6,12 @@
  * real fast-check package when it is installed (e2e-harness workflow:
  * `npm install --no-save fast-check@^4`); otherwise use this local runner so
  * the property tests still execute.
+ *
+ * `assert` always settles inside the calling test: synchronous throws stay
+ * synchronous, and a thenable from fast-check is returned so the test can
+ * `await` it. Failures are rethrown as ordinary Errors that include the
+ * counterexample, so vitest counts them as failed tests rather than unhandled
+ * rejections.
  */
 import { createRequire } from "node:module";
 
@@ -16,6 +22,7 @@ export type DoubleConstraints = {
   noNaN?: boolean;
   noDefaultInfinity?: boolean;
 };
+export type AssertParams = { numRuns?: number; seed?: number };
 
 export type Arbitrary<T> = { generate: (rng: () => number) => T };
 
@@ -32,7 +39,7 @@ export type FastCheckApi = {
       pred: (a: A, b: B, c: C) => void,
     ): unknown;
   };
-  assert: (property: unknown, params?: { numRuns?: number }) => void;
+  assert: (property: unknown, params?: AssertParams) => void | Promise<void>;
 };
 
 function mulberry32(seed: number): () => number {
@@ -73,16 +80,47 @@ function localProperty(...args: unknown[]): unknown {
 
 const typedLocalProperty = localProperty as FastCheckApi["property"];
 
-function localAssert(property: unknown, params?: { numRuns?: number }): void {
+function isPromiseLike(value: unknown): value is Promise<unknown> {
+  return value != null && typeof (value as Promise<unknown>).then === "function";
+}
+
+function countedFailure(err: unknown, details: string[]): Error {
+  const original = err instanceof Error ? err : new Error(String(err));
+  if (/Counterexample:/i.test(original.message) && details.length === 0) {
+    return original;
+  }
+  const lines = [
+    original.message,
+    ...details.filter((line) => !original.message.includes(line)),
+  ];
+  const wrapped = new Error(lines.join("\n"));
+  wrapped.cause = original;
+  wrapped.stack = original.stack;
+  return wrapped;
+}
+
+function localAssert(property: unknown, params?: AssertParams): void {
   const wrapped = property as { args?: unknown[] };
   const args = wrapped.args ?? [];
-  const predicate = args[args.length - 1] as (...values: unknown[]) => void;
+  const predicate = args[args.length - 1] as (...values: unknown[]) => unknown;
   const arbitraries = args.slice(0, -1) as Array<Arbitrary<unknown>>;
   const numRuns = params?.numRuns ?? 100;
-  const rng = mulberry32(0x9e3779b9);
+  const seed = params?.seed ?? 0x9e3779b9;
+  const rng = mulberry32(seed);
   for (let i = 0; i < numRuns; i++) {
     const values = arbitraries.map((arbitrary) => arbitrary.generate(rng));
-    predicate(...values);
+    try {
+      const result = predicate(...values);
+      if (isPromiseLike(result)) {
+        throw new Error("Property predicate returned a Promise; fallback runner is synchronous");
+      }
+    } catch (err) {
+      throw countedFailure(err, [
+        `Property failed after ${i + 1} tests`,
+        `{ seed: ${seed} }`,
+        `Counterexample: ${JSON.stringify(values)}`,
+      ]);
+    }
   }
 }
 
@@ -102,9 +140,24 @@ function loadFastCheck(): FastCheckApi {
   }
 }
 
-const fc = loadFastCheck();
+const loaded = loadFastCheck();
 
-export const integer = fc.integer.bind(fc);
-export const double = fc.double.bind(fc);
-export const property = fc.property;
-export const assert = fc.assert.bind(fc);
+export const integer = loaded.integer.bind(loaded);
+export const double = loaded.double.bind(loaded);
+export const property = loaded.property;
+
+export function assert(property: unknown, params?: AssertParams): void | Promise<void> {
+  try {
+    const result = loaded.assert(property, params);
+    if (isPromiseLike(result)) {
+      return result.then(
+        () => undefined,
+        (err: unknown) => {
+          throw countedFailure(err, []);
+        },
+      );
+    }
+  } catch (err) {
+    throw countedFailure(err, []);
+  }
+}

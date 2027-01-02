@@ -131,8 +131,8 @@ describe("roundHalfUp — known float edges & exact ties", () => {
 });
 
 describe("roundHalfUp — fast-check properties", () => {
-  it("exact decimal half-ties (k + 0.5) * 10^-d always round away from zero", () => {
-    fc.assert(
+  it("exact decimal half-ties (k + 0.5) * 10^-d always round away from zero", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -500_000, max: 500_000 }),
         fc.integer({ min: 0, max: 5 }),
@@ -166,8 +166,8 @@ describe("roundHalfUp — fast-check properties", () => {
     );
   });
 
-  it("matches independent BigInt exact-decimal oracle for arbitrary finite doubles", () => {
-    fc.assert(
+  it("matches independent BigInt exact-decimal oracle for arbitrary finite doubles", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
         fc.integer({ min: 0, max: 6 }),
@@ -181,8 +181,8 @@ describe("roundHalfUp — fast-check properties", () => {
     );
   });
 
-  it("is odd-symmetric (half away from zero) and never outputs -0", () => {
-    fc.assert(
+  it("is odd-symmetric (half away from zero) and never outputs -0", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 1e8, noNaN: true, noDefaultInfinity: true }),
         fc.integer({ min: 0, max: 6 }),
@@ -202,8 +202,8 @@ describe("roundHalfUp — fast-check properties", () => {
     );
   });
 
-  it("is monotonic: a <= b implies Number(roundHalfUp(a, d)) <= Number(roundHalfUp(b, d))", () => {
-    fc.assert(
+  it("is monotonic: a <= b implies Number(roundHalfUp(a, d)) <= Number(roundHalfUp(b, d))", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -1e7, max: 1e7, noNaN: true, noDefaultInfinity: true }),
         fc.double({ min: -1e7, max: 1e7, noNaN: true, noDefaultInfinity: true }),
@@ -218,8 +218,8 @@ describe("roundHalfUp — fast-check properties", () => {
     );
   });
 
-  it("output format has exact decimal places and error <= 0.5 * 10^-d", () => {
-    fc.assert(
+  it("output format has exact decimal places and error <= 0.5 * 10^-d", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -1e7, max: 1e7, noNaN: true, noDefaultInfinity: true }),
         fc.integer({ min: 0, max: 6 }),
@@ -238,8 +238,8 @@ describe("roundHalfUp — fast-check properties", () => {
     );
   });
 
-  it("Unrounded (digits = -1) never throws and preserves numeric value", () => {
-    fc.assert(
+  it("Unrounded (digits = -1) never throws and preserves numeric value", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
         (x) => {
