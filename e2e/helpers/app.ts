@@ -44,6 +44,14 @@ export async function setDisplayDigits(page: Page, setting: DecimalSetting): Pro
   const select = page.getByLabel("Display decimal places");
   await expect(select).toBeVisible();
   const value = setting === "Unrounded" ? "-1" : setting;
+  const options = await select.locator("option").evaluateAll((els) =>
+    els.map((el) => (el as HTMLOptionElement).value),
+  );
+  if (!options.includes(value)) {
+    throw new Error(
+      `Display decimal places is missing option ${value}; available options: ${options.join(", ") || "(none)"}`,
+    );
+  }
   await select.selectOption(value);
   await expect(select).toHaveValue(value);
 }

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import {
   formatGolden,
   formatGoldenPValue,
@@ -18,6 +18,50 @@ import {
 
 const goldens = loadGoldens();
 const SETTINGS: DecimalSetting[] = ["default", "2", "4", "Unrounded"];
+
+async function assertProcedureAtSetting(
+  page: Page,
+  proc: (typeof PROCEDURES)[number],
+  setting: DecimalSetting,
+): Promise<void> {
+  const errors = attachErrorTrap(page);
+  await gotoDataset(page, proc.dataset);
+  await proc.run(page);
+  await setDisplayDigits(page, setting);
+  await assertPageAlive(page, errors, `${proc.label} @ ${setting}`);
+  await expect(
+    page.getByRole("heading", { level: 2, name: proc.expectedHeading }).first(),
+    `${proc.label} @ ${setting}: heading matches procedure`,
+  ).toBeVisible();
+
+  const expectedItems = proc.goldenValues(goldens);
+  if (expectedItems.length === 0) return;
+
+  let text = await page.locator("body").innerText();
+  if (proc.category === "probability") {
+    const probInput = page.getByRole("textbox", { name: "Probability" }).first();
+    if (await probInput.count()) {
+      text += " " + (await probInput.inputValue());
+    }
+  }
+
+  for (const item of expectedItems) {
+    if (setting === "Unrounded") {
+      expect(
+        matchesUnrounded(text, item.value),
+        `${proc.label} @ Unrounded: expected ~${item.value} (${item.label})`,
+      ).toBe(true);
+    } else {
+      const expectedStr = item.isPValue
+        ? formatGoldenPValue(item.value, setting)
+        : formatGolden(item.value, setting);
+      expect(
+        text,
+        `${proc.label} @ ${setting}: expected "${expectedStr}" (${item.label})`,
+      ).toContain(expectedStr);
+    }
+  }
+}
 
 test.describe("Procedure x Decimal Setting matrix", () => {
   for (const proc of PROCEDURES) {
@@ -80,8 +124,16 @@ test.describe("Procedure x Decimal Setting matrix", () => {
     const options = await page.locator("#display-digits option").evaluateAll((els) =>
       els.map((el) => (el as HTMLOptionElement).value),
     );
-    expect(options).toContain("0");
+    expect(options, "decimal-0 UI option missing (dev side adding)").toContain("0");
   });
+
+  for (const proc of PROCEDURES) {
+    test(`${proc.label} at 0 decimal places`, async ({ page }) => {
+      test.fail(true, "decimal-0 UI option missing (dev side adding)");
+      test.setTimeout(90_000);
+      await assertProcedureAtSetting(page, proc, "0");
+    });
+  }
 });
 
 test.describe("View-switch sequences (calculator -> inference -> describe -> simulate -> back)", () => {

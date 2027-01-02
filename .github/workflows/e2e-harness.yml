@@ -23,16 +23,25 @@ jobs:
       - run: npm ci
       - name: Install fast-check
         run: npm install --no-save fast-check@^4
-      - name: Run fast-check rounding property tests
-        run: npx vitest run tests/unit/rounding.property.test.ts
+      - name: Run fast-check rounding and display-path property tests
+        run: npx vitest run tests/unit/rounding.property.test.ts tests/unit/format-display.property.test.ts
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run E2E harness against local preview or BASE_URL
         env:
           CI: "true"
+          BASE_URL: ${{ inputs.base_url }}
         run: |
-          if [ -n "${{ inputs.base_url }}" ]; then
-            BASE_URL="${{ inputs.base_url }}" npx playwright test -c e2e/playwright.config.ts
+          if [ -n "$BASE_URL" ]; then
+            case "$BASE_URL" in
+              https://*|http://127.0.0.1*|http://localhost*) ;;
+              *)
+                echo "BASE_URL must start with https://, http://127.0.0.1, or http://localhost"
+                exit 1
+                ;;
+            esac
+            npx playwright test -c e2e/playwright.config.ts
           else
+            unset BASE_URL
             npx playwright test -c e2e/playwright.config.ts
           fi
