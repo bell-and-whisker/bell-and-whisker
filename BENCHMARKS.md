@@ -1,13 +1,25 @@
 # Benchmarks
 
-Gate 1 targets, measured in Playwright Chromium with 4× CPU throttling as a stand-in for a low-end Chromebook.
+Low-end Chromebook proxy: Playwright Chromium with 6× CPU throttling and Chrome Slow 4G (1.6 Mbps down, 750 Kbps up, 150 ms latency).
 
 | Metric | Result | Target |
 |---|---:|---:|
-| Load 50,000-row NHTS CSV (wall clock, includes navigation) | 674 ms | < 1500 ms |
-| Parse and first grid paint (in-app timer) | 192.8 ms | < 1500 ms |
-| Summary measures + histogram on DurationMin (in-app timer) | 113.2 ms | < 300 ms |
+| Cold first usable, Slow 4G | 1410 ms | < 3000 ms |
+| Warm reload, Slow 4G | 292 ms | < 3000 ms |
+| Load 50,000-row NHTS grid | 900 ms | < 3000 ms |
+| Histogram | 548 ms | < 3000 ms |
+| Boxplot | 400 ms | < 3000 ms |
+| Dotplot | 534 ms | < 3000 ms |
+| Bar chart | 676 ms | < 3000 ms |
+| Pie chart | 525 ms | < 3000 ms |
+| Scatterplot | 590 ms | < 3000 ms |
+| Regression and residual plot | 604 ms | < 3000 ms |
+| Normal probability plot | 546 ms | < 3000 ms |
+| Time-series plot | 364 ms | < 3000 ms |
+| Quick summary interaction | 236 ms | < 300 ms |
 
-Recorded 2027-01-02T14:40:30.515Z. CPU throttle 4×. Rows: 50000.
+Recorded 2027-01-01T07:58:46.057Z. CPU throttle 6×. Network Slow 4G. Browser Chromium.
 
-The in-app timers are the Gate 1 measurements. Wall-clock load includes Playwright navigation and is reported for context.
+Earlier proxy on this project: cold 1360 ms, warm 255 ms, 50,000-row grid 957 ms. The rerun stayed inside the same budgets. Cold and warm times moved by a few tens of milliseconds, which is within run-to-run timing noise on the test machine. The 50,000-row grid was faster than the earlier 957 ms.
+
+The earlier Gate 1 check at 4× CPU without network throttling remains in `tests/e2e/benchmark.spec.ts`. The numbers above are the Chromebook proxy required for this sweep.
