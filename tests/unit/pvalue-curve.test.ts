@@ -49,4 +49,10 @@ describe("P-value curve shading", () => {
     expect(curveDescription(fStat)).toContain("F = 4.1");
     expect(curveDescription(tLeft)).toContain("12 degrees of freedom");
   });
+
+  it("describes an unrounded curve without calling toFixed(-1)", () => {
+    expect(() => curveDescription(zTwo, -1)).not.toThrow();
+    expect(curveDescription(zTwo, -1)).toContain("z = 1.96");
+    expect(curveDescription(zTwo, -1)).toContain("P-value, 0.05");
+  });
 });

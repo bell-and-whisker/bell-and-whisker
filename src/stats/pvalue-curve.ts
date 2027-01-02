@@ -1,4 +1,5 @@
 import { dchisq, dfF, dnorm, dt, qchisq, qf, qt } from "./distributions";
+import { formatDisplay, formatPValue } from "./format";
 import type { Alternative } from "./inference";
 
 export type CurveFamily = "z" | "t" | "chisq" | "f";
@@ -43,11 +44,16 @@ export function inShadedTail(spec: PValueCurveSpec, x: number): boolean {
 }
 
 export function curveDescription(spec: PValueCurveSpec, digits = 4): string {
-  const p = spec.pValue < 0.0001 ? "less than 0.0001" : spec.pValue.toFixed(digits);
-  const stat = Number(spec.statistic.toFixed(digits));
+  const p = digits < 0
+    ? formatPValue(spec.pValue, digits)
+    : spec.pValue < 0.0001
+      ? "less than 0.0001"
+      : formatPValue(spec.pValue, digits);
+  const stat = digits < 0 ? formatDisplay(spec.statistic, digits) : String(Number(formatDisplay(spec.statistic, digits)));
+  const opposite = digits < 0 ? formatDisplay(-Math.abs(spec.statistic), digits) : String(-Math.abs(Number(stat)));
   if (spec.family === "z") {
     const tails = spec.alternative === "two"
-      ? `both tails beyond ${stat} and ${-Math.abs(stat)}`
+      ? `both tails beyond ${stat} and ${opposite}`
       : spec.alternative === "less"
         ? `the left tail at or below ${stat}`
         : `the right tail at or above ${stat}`;
@@ -55,7 +61,7 @@ export function curveDescription(spec: PValueCurveSpec, digits = 4): string {
   }
   if (spec.family === "t") {
     const tails = spec.alternative === "two"
-      ? `both tails beyond ${stat} and ${-Math.abs(stat)}`
+      ? `both tails beyond ${stat} and ${opposite}`
       : spec.alternative === "less"
         ? `the left tail at or below ${stat}`
         : `the right tail at or above ${stat}`;

@@ -26,4 +26,9 @@ describe("half-up display rounding", () => {
     expect(formatPValue(0.00615, 4)).toBe("0.0062");
     expect(formatPValue(0.109599, 4)).toBe("0.1096");
   });
+
+  it("keeps full precision when the display setting is Unrounded", () => {
+    expect(formatDisplay(1.815, -1)).toBe("1.815");
+    expect(formatPValue(0.04550026, -1)).toBe("0.04550026");
+  });
 });

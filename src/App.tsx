@@ -61,6 +61,7 @@ import { emptyWhere, WhereFields, whereFromDraft, type WhereDraft } from "./ui/W
 import { assetUrl } from "./base-url";
 import { spokenMath } from "./ui/stat-text";
 import { DisplayDigits } from "./ui/DisplayDigits";
+import { ResultsErrorBoundary } from "./ui/ResultsErrorBoundary";
 import { applyDocumentLanguage, readLanguage, saveLanguage, TRANSLATION_REVIEWED, type Language } from "./i18n/language";
 import { applyTheme, readTheme, saveTheme, type ThemeName } from "./ui/theme";
 import { setSpanishModule, t } from "./i18n/runtime";
@@ -1566,6 +1567,7 @@ export function App() {
           <div className="card-head">
             <h2 id="results-h" tabIndex={-1}>{tx(result?.title ?? "Analysis")}</h2>
           </div>
+          <ResultsErrorBoundary resetKey={`${activeView.kind}:${activeView.kind === "probability" ? activeView.proc : ""}:${inferenceCard?.title ?? result?.title ?? ""}:${displayDigits}`}>
           {activeView.kind === "empty" && !result && (
             <div className="quick-start-card">
               <h3>{tx("Ready to analyze")}</h3>
@@ -1648,6 +1650,7 @@ export function App() {
               <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
             </div>
           )}
+          </ResultsErrorBoundary>
         </section>
       </main>
 

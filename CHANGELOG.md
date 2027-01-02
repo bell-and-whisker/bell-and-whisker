@@ -4,6 +4,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Unrounded display no longer blanks inference results or probability calculators. A results-panel error shows a message instead of a blank page. Menu labels did not change.
 - The course dataset modal styles the catalog link and shows a scroll cue. Paired-difference symbols use subscripts. The Normal curve drops the unlabeled y-axis line, and the Binomial calculator shows mean and SD. Menu labels did not change.
 - Displayed numbers keep the chosen decimal places, Workspace items are grouped, and inference, regression, chart, and mobile labels are corrected. Menu labels did not change.
 - Discrete calculators add =, <, and >. Confidence-interval mode hides the hypothesis test. Grid paste, undo, Chromebook layout, histogram bins, and missing-value notes are corrected. Frequency Table labels the existing grouped class-interval option. Menu labels did not change.
