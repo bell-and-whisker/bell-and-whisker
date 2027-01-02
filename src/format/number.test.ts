@@ -20,6 +20,7 @@ describe("formatter", () => {
   it("rounds a computed mean stored just below 1.235 up at 2 decimals", () => {
     const mean = (1.2345 + 1.2345 + 1.2355 + 1.2355) / 4;
     expect(mean).toBeLessThan(1.235);
+    expect(roundHalfUp(mean, 2)).toBe("1.23");
     expect(formatDisplay(mean, 2)).toBe("1.24");
   });
 

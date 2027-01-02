@@ -1,0 +1,38 @@
+name: E2E Matrix, Property Tests & Above-the-Fold
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Optional live BASE_URL (defaults to local Vite preview server)"
+        required: false
+        default: ""
+
+jobs:
+  property-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install fast-check
+        run: npm install --no-save fast-check@^4
+      - name: Run fast-check rounding property tests
+        run: npx vitest run tests/unit/rounding.property.test.ts
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Run E2E harness against local preview or BASE_URL
+        env:
+          CI: "true"
+        run: |
+          if [ -n "${{ inputs.base_url }}" ]; then
+            BASE_URL="${{ inputs.base_url }}" npx playwright test -c e2e/playwright.config.ts
+          else
+            npx playwright test -c e2e/playwright.config.ts
+          fi
