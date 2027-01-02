@@ -6,6 +6,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 - Corrected leftover result, calculator, grid, and frequency-table issues from the review. Menu labels did not change.
 - Interpretation sentences now read a typed result for each procedure. Menu labels did not change.
+- Chart colors are read from the theme tokens, and remaining hard-coded colors now live in those tokens. Menu labels did not change.
 - Switching procedures now replaces the previous results panel instead of leaving an earlier analysis on screen. Menu labels did not change.
 - Display rounding now goes through one formatter, including Unrounded, p-values, and whole counts. Menu labels did not change.
 - Unrounded display no longer blanks inference results or probability calculators. A results-panel error shows a message instead of a blank page. Menu labels did not change.
