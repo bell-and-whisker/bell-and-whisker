@@ -31,6 +31,11 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
   const [draft, setDraft] = useState("");
   const [renameCol, setRenameCol] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const skipBlurCommit = useRef(false);
+  const [headerFocus, setHeaderFocus] = useState<number | null>(null);
+  const headerFocusRef = useRef<number | null>(null);
   const [resizeOpen, setResizeOpen] = useState(false);
   const [resizeTarget, setResizeTarget] = useState<"rows" | "columns">("rows");
   const [resizeAction, setResizeAction] = useState<"add" | "remove">("add");
@@ -64,9 +69,27 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
     else if (top + rowH > el.scrollTop + el.clientHeight) el.scrollTop = top + rowH - el.clientHeight;
   }, [rowH]);
 
+  const focusHeader = (c: number) => {
+    const nc = Math.max(0, Math.min(colCount - 1, c));
+    headerFocusRef.current = nc;
+    setHeaderFocus(nc);
+    setEditing(false);
+    focusRef.current = { r: 0, c: nc };
+    setFocus({ r: 0, c: nc });
+    const ticket = ++focusTicket.current;
+    const header = scrollerRef.current?.querySelector<HTMLElement>(`[data-hc="${nc}"]`);
+    if (header) header.focus();
+    else requestAnimationFrame(() => {
+      if (ticket !== focusTicket.current) return;
+      scrollerRef.current?.querySelector<HTMLElement>(`[data-hc="${nc}"]`)?.focus();
+    });
+  };
+
   const move = (r: number, c: number, extend = false) => {
     const nr = Math.max(0, Math.min(rowCount - 1, r));
     const nc = Math.max(0, Math.min(colCount - 1, c));
+    headerFocusRef.current = null;
+    setHeaderFocus(null);
     focusRef.current = { r: nr, c: nc };
     setFocus({ r: nr, c: nc });
     if (!extend) {
@@ -77,10 +100,11 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
     setEditing(false);
     ensureVisible(nr);
     const ticket = ++focusTicket.current;
+    scrollerRef.current?.querySelector<HTMLElement>(`[data-r="${nr}"][data-c="${nc}"]`)?.focus();
     requestAnimationFrame(() => {
       if (ticket !== focusTicket.current) return;
       const cell = scrollerRef.current?.querySelector<HTMLElement>(`[data-r="${nr}"][data-c="${nc}"]`);
-      cell?.focus();
+      if (cell && !cell.contains(document.activeElement)) cell.focus();
       if (extend) {
         const start = anchorRef.current;
         const r0 = Math.min(start.r, nr) + 1;
@@ -108,13 +132,29 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
     if (editing) {
       if (e.key === "Enter") {
         e.preventDefault();
+        skipBlurCommit.current = true;
         commit(draft);
         move(focusRef.current.r + 1, focusRef.current.c);
       } else if (e.key === "Escape") {
         e.preventDefault();
+        skipBlurCommit.current = true;
         setEditing(false);
+        const at = focusRef.current;
+        scrollerRef.current?.querySelector<HTMLElement>(`[data-r="${at.r}"][data-c="${at.c}"]`)?.focus();
       } else if (e.key === "Tab") {
+        e.preventDefault();
+        skipBlurCommit.current = true;
         commit(draft);
+        const at = focusRef.current;
+        if (!e.shiftKey && at.c < colCount - 1) move(at.r, at.c + 1);
+        else if (!e.shiftKey && at.r < rowCount - 1) move(at.r + 1, 0);
+        else if (e.shiftKey && at.c > 0) move(at.r, at.c - 1);
+        else if (e.shiftKey && at.r > 0) move(at.r - 1, colCount - 1);
+        else {
+          requestAnimationFrame(() => {
+            scrollerRef.current?.querySelector<HTMLElement>(`[data-r="${at.r}"][data-c="${at.c}"]`)?.focus();
+          });
+        }
       }
       return;
     }
@@ -123,7 +163,8 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
       move(focusRef.current.r + 1, focusRef.current.c, e.shiftKey);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      move(focusRef.current.r - 1, focusRef.current.c, e.shiftKey);
+      if (focusRef.current.r === 0 && !e.shiftKey) focusHeader(focusRef.current.c);
+      else move(focusRef.current.r - 1, focusRef.current.c, e.shiftKey);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
       move(focusRef.current.r, focusRef.current.c + 1, e.shiftKey);
@@ -148,39 +189,61 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
       e.preventDefault();
       setDraft("");
       setEditing(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setLeaving(true);
+      focusTicket.current += 1;
+      gridRef.current?.focus();
+      onAnnounce("Grid navigation paused. Press Tab to leave the grid.");
     } else if (e.key === "Tab") {
+      if (leaving) {
+        focusTicket.current += 1;
+        return;
+      }
       const at = focusRef.current;
       const lastCol = at.c === colCount - 1;
       const firstCol = at.c === 0;
-      if (!e.shiftKey && !lastCol) {
-        e.preventDefault();
-        move(at.r, at.c + 1);
-      } else if (!e.shiftKey && lastCol && at.r < rowCount - 1) {
-        e.preventDefault();
-        move(at.r + 1, 0);
-      } else if (!e.shiftKey && lastCol && at.r >= rowCount - 1) {
-        const focusable = [...document.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")]
-          .filter((el) => !el.closest('[role="grid"]') && el.tabIndex >= 0 && !el.hasAttribute("disabled"));
-        const grid = e.currentTarget as HTMLElement;
-        const next = focusable.find((el) => grid.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-        if (next) {
-          e.preventDefault();
-          // A pending animation frame from the previous move must not pull focus back into the grid.
-          focusTicket.current += 1;
-          next.focus();
-        } else {
-          focusTicket.current += 1;
-        }
-      } else if (e.shiftKey && !firstCol) {
-        e.preventDefault();
-        move(at.r, at.c - 1);
-      } else if (e.shiftKey && firstCol && at.r > 0) {
-        e.preventDefault();
-        move(at.r - 1, colCount - 1);
-      } else {
-        // Tab is leaving the grid. Cancel a pending cell focus so it cannot pull focus back.
-        focusTicket.current += 1;
-      }
+      e.preventDefault();
+      if (!e.shiftKey && !lastCol) move(at.r, at.c + 1);
+      else if (!e.shiftKey && lastCol && at.r < rowCount - 1) move(at.r + 1, 0);
+      else if (e.shiftKey && !firstCol) move(at.r, at.c - 1);
+      else if (e.shiftKey && firstCol && at.r > 0) move(at.r - 1, colCount - 1);
+      else if (e.shiftKey && firstCol && at.r === 0) focusHeader(colCount - 1);
+    }
+  };
+
+  const onHeaderKeyDown = (e: React.KeyboardEvent, c: number) => {
+    if (renameCol === c) return;
+    if (e.key === "Enter" || e.key === "F2") {
+      e.preventDefault();
+      focusTicket.current += 1;
+      setRenameCol(c);
+      setRenameDraft(columns[c] ?? "");
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      focusHeader(c - 1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      focusHeader(c + 1);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      move(0, c);
+    } else if (e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      if (e.key === "Home") focusHeader(0);
+      else if (e.key === "End") focusHeader(colCount - 1);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setLeaving(true);
+      focusTicket.current += 1;
+      gridRef.current?.focus();
+      onAnnounce("Grid navigation paused. Press Tab to leave the grid.");
+    } else if (e.key === "Tab") {
+      if (leaving) return;
+      e.preventDefault();
+      if (!e.shiftKey && c < colCount - 1) focusHeader(c + 1);
+      else if (!e.shiftKey) move(0, 0);
+      else if (c > 0) focusHeader(c - 1);
     }
   };
 
@@ -346,20 +409,20 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
               key={col + c}
               className="grid-cell colhead"
               lang={dataLang(col)}
-              tabIndex={0}
+              tabIndex={!leaving && headerFocus === c ? 0 : -1}
+              data-hc={c}
               aria-label={t(`Column ${col}`)}
+              onFocus={() => {
+                setLeaving(false);
+                headerFocusRef.current = c;
+                setHeaderFocus(c);
+              }}
               onDoubleClick={() => {
+                focusTicket.current += 1;
                 setRenameCol(c);
                 setRenameDraft(col);
               }}
-              onKeyDown={(e) => {
-                if (renameCol === c) return;
-                if (e.key === "Enter" || e.key === "F2") {
-                  e.preventDefault();
-                  setRenameCol(c);
-                  setRenameDraft(col);
-                }
-              }}
+              onKeyDown={(e) => onHeaderKeyDown(e, c)}
             >
               {renameCol === c ? (
                 <input
@@ -370,9 +433,12 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                   onKeyDown={(e) => {
                     if (e.key === "Escape") {
                       e.preventDefault();
+                      e.stopPropagation();
                       setRenameCol(null);
+                      focusHeader(c);
                     } else if (e.key === "Enter") {
                       e.preventDefault();
+                      e.stopPropagation();
                       const name = renameDraft.trim();
                       if (!name) return;
                       const next = columns.slice();
@@ -380,24 +446,33 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                       onChange(next, rows);
                       onAnnounce(`Renamed column to ${name}`);
                       setRenameCol(null);
+                      focusHeader(c);
                     }
                   }}
-                  onBlur={() => setRenameCol(null)}
+                  onBlur={(e) => {
+                    if (e.currentTarget.parentElement?.contains(e.relatedTarget as Node | null)) return;
+                    setRenameCol(null);
+                  }}
                 />
               ) : col}
             </div>
           ))}
         </div>
         <div
+          ref={gridRef}
           role="grid"
           aria-label={caption}
           aria-rowcount={rowCount}
           aria-colcount={colCount + 1}
           aria-multiselectable="true"
+          tabIndex={leaving ? 0 : -1}
           className="aria-grid"
           onKeyDown={onKeyDown}
           onPaste={onPaste}
           onCopy={onCopy}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setLeaving(false);
+          }}
         >
           <div className="grid-spacer" style={{ height: rowCount * rowH }}>
             {visibleRows.map((r) => (
@@ -424,10 +499,13 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                       lang={dataLang(col)}
                       data-r={r}
                       data-c={c}
-                      tabIndex={selected ? 0 : -1}
+                      tabIndex={!leaving && headerFocus === null && selected ? 0 : -1}
                       className={`grid-cell${selected ? " focused" : ""}${inRange(r, c) ? " selected" : ""}`}
                       onFocus={() => {
-                        focusTicket.current += 1;
+                        setLeaving(false);
+                        headerFocusRef.current = null;
+                        setHeaderFocus(null);
+                        if (focusRef.current.r !== r || focusRef.current.c !== c) focusTicket.current += 1;
                         focusRef.current = { r, c };
                         setFocus({ r, c });
                         if (!extendFocus.current) {
@@ -449,7 +527,13 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                           value={draft}
                           autoFocus
                           onChange={(e) => setDraft(e.target.value)}
-                          onBlur={() => commit(draft)}
+                          onBlur={() => {
+                            if (skipBlurCommit.current) {
+                              skipBlurCommit.current = false;
+                              return;
+                            }
+                            commit(draft);
+                          }}
                         />
                       ) : (
                         value
@@ -463,7 +547,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
         </div>
       </div>
       <p className="meta-line">
-        {t(tableSizeLabel(rows.length, columns.length))}. {t("Arrow keys move. Enter edits. Tab moves across cells and then leaves the grid.")}
+        {t(tableSizeLabel(rows.length, columns.length))}. {t("Arrow keys and Tab move between cells and column headers. Enter or F2 renames a focused header or edits a cell. Escape cancels an edit or a rename. To leave the grid, press Escape, then Tab.")}
       </p>
     </div>
   );

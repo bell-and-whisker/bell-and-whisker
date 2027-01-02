@@ -48,7 +48,7 @@ Status words: **Supports**, **Partially supports**, **Does not support**, **Not 
 | Criterion | Status | Evidence | Gap |
 |---|---|---|---|
 | 2.1.1 Keyboard | Partially supports | Every top menu opens from the keyboard. The walkthrough opens the first item of each menu and closes a dialog with Escape. Grid editing is in `a11y-deep.spec.ts`. | A screen-reader keyboard pass is pending. |
-| 2.1.2 No Keyboard Trap | Partially supports | Tab leaves the grid. Dialogs trap Tab and close on Escape. | Other browsers are pending. |
+| 2.1.2 No Keyboard Trap | Partially supports | Escape, then Tab, leaves the grid. Dialogs trap Tab and close on Escape. | Other browsers are pending. |
 | 2.1.4 Character Key Shortcuts | Supports | No single-character shortcuts. | None. |
 | 2.2.1 Timing Adjustable | Supports | No time limit. | None. |
 | 2.2.2 Pause, Stop, Hide | Supports | Reduced-motion checks pause each animated simulation in the tested set. | The other simulation pages still need the same manual look. Those pages are course simulations and were not changed here. |
