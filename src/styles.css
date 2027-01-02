@@ -79,6 +79,9 @@
   --radius-lg: 9px;
   --shadow-sm: 0 1px 2px rgba(27, 42, 56, 0.06);
   --shadow-pop: 0 8px 24px rgba(27, 42, 56, 0.16);
+  --overlay: rgba(17, 35, 52, 0.45);
+  --header-chip: rgba(255, 255, 255, 0.16);
+  --header-button: rgba(255, 255, 255, 0.1);
 }
 [data-theme="club"] {
   color-scheme: dark;
@@ -141,6 +144,35 @@
   --club-glow-cyan: rgba(0, 229, 255, 0.38);
   --club-glow-magenta: rgba(255, 79, 216, 0.45);
   --club-card-edge: rgba(0, 229, 255, 0.75);
+  --club-wash-cyan: rgba(0, 229, 255, 0.10);
+  --club-wash-magenta: rgba(255, 79, 216, 0.10);
+  --club-header-glow-cyan: rgba(0, 229, 255, 0.35);
+  --club-header-glow-magenta: rgba(255, 79, 216, 0.25);
+  --club-edge-magenta: rgba(255, 79, 216, 0.6);
+  --club-edge-cyan: rgba(0, 229, 255, 0.6);
+  --club-card-ring: rgba(0, 229, 255, 0.25);
+  --club-card-wash: rgba(255, 79, 216, 0.06);
+  --club-modal-cyan: rgba(0, 229, 255, 0.20);
+  --club-shadow: rgba(0, 0, 0, 0.65);
+  --club-backdrop: rgba(4, 6, 12, 0.72);
+  --club-menu-magenta: rgba(255, 79, 216, 0.75);
+  --club-menu-cyan: rgba(0, 229, 255, 0.30);
+  --club-menu-ring: rgba(0, 229, 255, 0.5);
+  --club-menu-glow: rgba(0, 229, 255, 0.40);
+  --club-button-glow: rgba(0, 229, 255, 0.60);
+  --club-focus-soft: rgba(255, 184, 0, 0.35);
+  --club-focus-strong: rgba(255, 184, 0, 0.70);
+  --club-bar-stroke: #C8FBFF;
+  --club-bar-glow: rgba(0, 229, 255, 1);
+  --club-bar-glow-soft: rgba(0, 229, 255, 0.75);
+  --club-mean-glow: rgba(255, 79, 216, 0.95);
+  --club-median-glow: rgba(255, 184, 0, 0.85);
+  --club-tooltip-glow: rgba(0, 229, 255, 0.45);
+  --club-tooltip-shadow: rgba(0, 0, 0, 0.6);
+  --club-title-glow: rgba(0, 229, 255, 0.75);
+  --club-title-glow-soft: rgba(0, 229, 255, 0.35);
+  --club-heading-glow: rgba(0, 229, 255, 0.55);
+  --club-live-glow: rgba(255, 79, 216, 0.25);
 }
 * { box-sizing: border-box; }
 html { font-size: 100%; }
@@ -201,8 +233,8 @@ body {
     repeating-linear-gradient(0deg, var(--club-scanline) 0 1px, transparent 1px 3px),
     linear-gradient(var(--club-grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--club-grid-line) 1px, transparent 1px),
-    radial-gradient(ellipse at 0% 0%, rgba(0, 229, 255, 0.10), transparent 55%),
-    radial-gradient(ellipse at 100% 0%, rgba(255, 79, 216, 0.10), transparent 55%);
+    radial-gradient(ellipse at 0% 0%, var(--club-wash-cyan), transparent 55%),
+    radial-gradient(ellipse at 100% 0%, var(--club-wash-magenta), transparent 55%);
   background-size: auto, 32px 32px, 32px 32px, auto, auto;
   background-attachment: fixed;
 }
@@ -210,7 +242,7 @@ body {
   position: relative;
   background: linear-gradient(90deg, var(--club-header-cyan) 0%, var(--header-bg) 42%, var(--header-bg) 58%, var(--club-header-magenta) 100%);
   border-bottom-color: transparent;
-  box-shadow: 0 2px 18px rgba(0, 229, 255, 0.35), 0 2px 18px rgba(255, 79, 216, 0.25);
+  box-shadow: 0 2px 18px var(--club-header-glow-cyan), 0 2px 18px var(--club-header-glow-magenta);
 }
 [data-theme="club"] .app-header::after {
   content: "";
@@ -220,88 +252,88 @@ body {
   bottom: -1px;
   height: 3px;
   background: linear-gradient(90deg, var(--navy) 0%, var(--teal) 100%);
-  box-shadow: 0 0 12px 1px rgba(255, 79, 216, 0.6), 0 0 12px 1px rgba(0, 229, 255, 0.6);
+  box-shadow: 0 0 12px 1px var(--club-edge-magenta), 0 0 12px 1px var(--club-edge-cyan);
   pointer-events: none;
 }
 [data-theme="club"] .card {
   border-color: var(--club-card-edge);
-  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.25), 0 0 26px var(--club-glow-cyan), 0 0 40px rgba(255, 79, 216, 0.06);
+  box-shadow: 0 0 0 1px var(--club-card-ring), 0 0 26px var(--club-glow-cyan), 0 0 40px var(--club-card-wash);
 }
 [data-theme="club"] .modal {
   border-color: var(--teal);
-  box-shadow: 0 0 0 1px var(--teal), 0 0 28px var(--club-glow-magenta), 0 0 60px rgba(0, 229, 255, 0.20), 0 10px 30px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 0 0 1px var(--teal), 0 0 28px var(--club-glow-magenta), 0 0 60px var(--club-modal-cyan), 0 10px 30px var(--club-shadow);
 }
 [data-theme="club"] .modal-backdrop,
 [data-theme="club"] .modal::backdrop {
-  background: rgba(4, 6, 12, 0.72);
+  background: var(--club-backdrop);
 }
 [data-theme="club"] .menu-bar button[aria-expanded="true"],
 [data-theme="club"] .menu-bar button.current,
 [data-theme="club"] .mobile-tabs button[aria-selected="true"] {
-  box-shadow: 0 0 0 1px var(--teal), 0 0 14px 3px rgba(255, 79, 216, 0.75), 0 0 28px 6px rgba(0, 229, 255, 0.30);
+  box-shadow: 0 0 0 1px var(--teal), 0 0 14px 3px var(--club-menu-magenta), 0 0 28px 6px var(--club-menu-cyan);
 }
 [data-theme="club"] .menu-list {
   border-color: var(--navy);
-  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.5), 0 0 24px rgba(0, 229, 255, 0.40), 0 10px 30px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 0 0 1px var(--club-menu-ring), 0 0 24px var(--club-menu-glow), 0 10px 30px var(--club-shadow);
 }
 [data-theme="club"] button:not(.secondary):not(:disabled):not(.menu-list button):not([aria-expanded="true"]):not(.current) {
-  box-shadow: 0 0 12px 1px rgba(0, 229, 255, 0.60);
+  box-shadow: 0 0 12px 1px var(--club-button-glow);
 }
 [data-theme="club"] .menu-bar button[aria-expanded="true"],
 [data-theme="club"] .menu-bar button.current {
-  box-shadow: 0 0 0 1px var(--teal), 0 0 14px 3px rgba(255, 79, 216, 0.75), 0 0 28px 6px rgba(0, 229, 255, 0.30);
+  box-shadow: 0 0 0 1px var(--teal), 0 0 14px 3px var(--club-menu-magenta), 0 0 28px 6px var(--club-menu-cyan);
 }
 [data-theme="club"] .menu-bar .menu-wrap button:not([aria-expanded="true"]):not(.current) {
   box-shadow: none;
 }
 [data-theme="club"] :focus-visible {
-  box-shadow: 0 0 0 3px var(--focus-halo), 0 0 0 5px rgba(255, 184, 0, 0.35), 0 0 16px 5px rgba(255, 184, 0, 0.70);
+  box-shadow: 0 0 0 3px var(--focus-halo), 0 0 0 5px var(--club-focus-soft), 0 0 16px 5px var(--club-focus-strong);
 }
 [data-theme="club"] .app-header :focus-visible {
-  box-shadow: 0 0 0 3px var(--header-bg), 0 0 0 5px rgba(255, 184, 0, 0.35), 0 0 16px 5px rgba(255, 184, 0, 0.70);
+  box-shadow: 0 0 0 3px var(--header-bg), 0 0 0 5px var(--club-focus-soft), 0 0 16px 5px var(--club-focus-strong);
 }
 [data-theme="club"] svg.chart { overflow: visible; }
 [data-theme="club"] svg.chart rect[data-plot-mark="bar"] {
-  stroke: #C8FBFF;
+  stroke: var(--club-bar-stroke);
   stroke-width: 1.5;
-  filter: drop-shadow(0 0 3px rgba(0, 229, 255, 1)) drop-shadow(0 0 8px rgba(0, 229, 255, 0.75));
+  filter: drop-shadow(0 0 3px var(--club-bar-glow)) drop-shadow(0 0 8px var(--club-bar-glow-soft));
 }
 [data-theme="club"] svg.chart line[data-plot-mark="mean"],
 [data-theme="club"] svg.chart polygon[data-plot-mark="mean-cap"] {
   stroke-width: 3;
-  filter: drop-shadow(0 0 4px rgba(255, 79, 216, 0.95));
+  filter: drop-shadow(0 0 4px var(--club-mean-glow));
 }
 [data-theme="club"] svg.chart line[data-plot-mark="median"],
 [data-theme="club"] svg.chart circle[data-plot-mark="median-cap"] {
-  filter: drop-shadow(0 0 3px rgba(255, 184, 0, 0.85));
+  filter: drop-shadow(0 0 3px var(--club-median-glow));
 }
 [data-theme="club"] svg.chart circle[data-plot-mark],
 [data-theme="club"] svg.chart path[data-plot-mark="curve"],
 [data-theme="club"] svg.chart rect[data-plot-mark="box"] {
-  filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.6));
+  filter: drop-shadow(0 0 3px var(--club-edge-cyan));
 }
 [data-theme="club"] svg.chart circle[data-plot-mark="median-cap"] {
-  filter: drop-shadow(0 0 3px rgba(255, 184, 0, 0.85));
+  filter: drop-shadow(0 0 3px var(--club-median-glow));
 }
 [data-theme="club"] .chart-tooltip {
   border-color: var(--navy);
-  box-shadow: 0 0 14px rgba(0, 229, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 14px var(--club-tooltip-glow), 0 6px 18px var(--club-tooltip-shadow);
 }
 [data-theme="club"] .brand h1 {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  text-shadow: 0 0 10px rgba(0, 229, 255, 0.75), 0 0 22px rgba(0, 229, 255, 0.35);
+  text-shadow: 0 0 10px var(--club-title-glow), 0 0 22px var(--club-title-glow-soft);
 }
 [data-theme="club"] .card h2,
 [data-theme="club"] .modal h2 {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  text-shadow: 0 0 8px rgba(0, 229, 255, 0.55);
+  text-shadow: 0 0 8px var(--club-heading-glow);
 }
 [data-theme="club"] .live {
-  box-shadow: 0 0 16px rgba(255, 79, 216, 0.25);
+  box-shadow: 0 0 16px var(--club-live-glow);
 }
 .brand { display: flex; align-items: center; gap: 0.6rem; min-width: 0; flex: 1 1 14rem; }
 .brand-mark {
@@ -314,7 +346,7 @@ body {
 .eyebrow { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--header-muted); }
 .badge {
   font-size: 0.72rem;
-  background: rgba(255,255,255,0.16);
+  background: var(--header-chip);
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
 }
@@ -326,7 +358,7 @@ body {
   border-radius: 5px;
   border: 1px solid transparent;
   font-size: 0.85rem;
-  background: rgba(255,255,255,0.1);
+  background: var(--header-button);
   color: var(--header-ink);
   font-weight: 700;
   cursor: pointer;
@@ -465,6 +497,10 @@ h2 { color: var(--navy); margin: 0 0 0.25rem; font-size: 0.95rem; }
 }
 .live::before { content: "Status: "; font-weight: 700; }
 .tablewrap { overflow-x: auto; max-width: 100%; margin: 0.4rem 0; }
+.tablewrap.summary-fit { overflow-x: hidden; }
+.tablewrap.summary-fit table { width: 100%; table-layout: fixed; }
+.tablewrap.summary-fit th,
+.tablewrap.summary-fit td { overflow-wrap: anywhere; padding: 0.18rem 0.22rem; }
 .catalog-card { max-width: 1440px; margin: 0.6rem auto; }
 .catalog-card td, .catalog-card th { overflow-wrap: anywhere; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.86rem; }
@@ -577,7 +613,7 @@ details.fold > summary { cursor: pointer; font-weight: 700; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(17, 35, 52, 0.45);
+  background: var(--overlay);
   z-index: 20;
 }
 .dialog-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
@@ -605,7 +641,7 @@ details.fold > summary { cursor: pointer; font-weight: 700; }
   width: 100%;
   z-index: 21;
 }
-.modal::backdrop { background: rgba(17, 35, 52, 0.45); }
+.modal::backdrop { background: var(--overlay); }
 .survey-q { border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.55rem; margin: 0.3rem 0; }
 .sample-cols { border: 1px solid var(--border-subtle); border-radius: 6px; margin: 0.35rem 0; padding: 0.3rem 0.5rem; max-height: 8rem; overflow: auto; }
 .sample-cols legend { font-weight: 700; padding: 0 0.2rem; }
