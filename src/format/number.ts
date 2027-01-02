@@ -3,15 +3,15 @@
 /**
  * Half-up rounding (5 always rounds away from zero) from a decimal string.
  * JavaScript's toFixed uses binary floating point, so 1.815.toFixed(2) is "1.81".
- * Values are snapped to 12 significant digits first so a computed mean stored as
- * 1.2349999999999999 still rounds as 1.235.
+ * Display formatting snaps to 12 significant digits first so a computed mean
+ * stored as 1.2349999999999999 still rounds as 1.235. roundHalfUp itself follows
+ * the decimal text of the given number.
  */
 export function roundHalfUp(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
   const places = Math.max(0, Math.floor(digits));
-  const snapped = snapNumber(value);
-  const negative = snapped < 0 || Object.is(snapped, -0);
-  const raw = shortestDecimal(Math.abs(snapped));
+  const negative = value < 0 || Object.is(value, -0);
+  const raw = shortestDecimal(Math.abs(value));
   const rounded = roundDecimalString(raw, places);
   if (isZeroDecimal(rounded)) return formatZero(places);
   return negative ? `-${rounded}` : rounded;
@@ -119,7 +119,7 @@ export function plainNumber(x: number): string {
 export function formatDisplay(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
   if (digits < 0) return plainNumber(value);
-  return roundHalfUp(value, digits);
+  return roundHalfUp(snapNumber(value), digits);
 }
 
 /** Counts, sample sizes, and whole degrees of freedom stay integers. */
