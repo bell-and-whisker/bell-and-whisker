@@ -14,5 +14,9 @@ describe("Spanish translation", () => {
     expect(translate("Histogram of Sleep")).toBe("Histograma de Sleep");
     expect(translate("Suggested alt text")).toBe("Texto alternativo sugerido");
     expect(translate("Theme: Office")).toBe("Tema: Office");
+    expect(translate("Renamed column to Hours")).toBe("Se cambió el nombre de la columna a Hours");
+    expect(translate("Added 2 rows")).toBe("Se agregaron 2 filas");
+    expect(translate("Removed 1 columns")).toBe("Se quitaron 1 columnas");
+    expect(translate("Double-click a column header, or focus it and press Enter or F2, to rename it.")).toContain("F2");
   });
 });

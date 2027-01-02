@@ -81,6 +81,9 @@ describe("missing values and histogram", () => {
     expect(s.n).toBe(3);
     expect(s.missing).toBe(3);
     expect(s.mean).toBeCloseTo(3, 12);
+    const trailing = collectNumeric(["1", "", "3", "", ""]);
+    expect(trailing.n).toBe(2);
+    expect(trailing.missing).toBe(1);
   });
 
   it("uses left-inclusive bins", () => {

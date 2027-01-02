@@ -26,9 +26,7 @@ const ENGLISH_UI = [
   "Copy alt text",
   "View data table",
   "Hide data table",
-  "Add row",
-  "Add column",
-  "Rename column",
+  "Resize",
   "Ready. Open a course dataset or import a CSV.",
 ];
 

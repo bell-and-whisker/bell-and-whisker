@@ -3,6 +3,7 @@ import { tableSizeLabel } from "../ui/a11y-text";
 import { spokenCard } from "../stats/card-speech";
 import { t } from "../i18n/runtime";
 import { dataLang } from "../i18n/Phrase";
+import { ModalDialog } from "../ui/ModalDialog";
 
 const OVERSCAN = 8;
 
@@ -30,6 +31,12 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
   const [draft, setDraft] = useState("");
   const [renameCol, setRenameCol] = useState<number | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [resizeOpen, setResizeOpen] = useState(false);
+  const [resizeTarget, setResizeTarget] = useState<"rows" | "columns">("rows");
+  const [resizeAction, setResizeAction] = useState<"add" | "remove">("add");
+  const [resizeCount, setResizeCount] = useState("1");
+  const [resizeConfirm, setResizeConfirm] = useState(false);
+  const resizeButtonRef = useRef<HTMLButtonElement>(null);
   const rowH = density === "comfortable" ? 44 : 28;
 
   const rowCount = Math.max(rows.length, 1);
@@ -238,64 +245,93 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
         {leading}
         {leading ? <span className="toolbar-split" aria-hidden="true" /> : null}
         <button
+          ref={resizeButtonRef}
           type="button"
           className="secondary"
           onClick={() => {
-            const name = `Column ${columns.length + 1}`;
-            const nextRows = rows.length ? rows.map((r) => [...r, ""]) : [[""]];
-            onChange([...columns, name], nextRows);
-            onAnnounce(`Added column ${name}`);
-            requestAnimationFrame(() => {
-              const cell = scrollerRef.current?.querySelector<HTMLElement>(`[data-r="0"][data-c="${columns.length}"]`);
-              cell?.scrollIntoView({ block: "nearest", inline: "nearest" });
-            });
+            setResizeConfirm(false);
+            setResizeOpen(true);
           }}
         >
-          <span aria-hidden="true">{t("+ Col")}</span>
-          <span className="sr-only">{t("Add column")}</span>
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            onChange(columns, [...rows, columns.map(() => "")]);
-            onAnnounce(`Added row ${rows.length + 1}`);
-          }}
-        >
-          <span aria-hidden="true">{t("+ Row")}</span>
-          <span className="sr-only">{t("Add row")}</span>
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            setRenameCol(focus.c);
-            setRenameDraft(columns[focus.c] ?? "");
-          }}
-        >
-          <span aria-hidden="true">{t("Rename")}</span>
-          <span className="sr-only">{t("Rename column")}</span>
+          {t("Resize")}
         </button>
       </div>
-      {renameCol !== null && (
-        <form
-          className="rename-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const name = renameDraft.trim();
-            if (!name) return;
-            const next = columns.slice();
-            next[renameCol] = name;
-            onChange(next, rows);
-            onAnnounce(`Renamed column to ${name}`);
-            setRenameCol(null);
-          }}
-        >
-          <label htmlFor="rename-col">New name for {columns[renameCol]}</label>
-          <input id="rename-col" value={renameDraft} onChange={(e) => setRenameDraft(e.target.value)} />
-          <button type="submit">Save name</button>
-          <button type="button" className="secondary" onClick={() => setRenameCol(null)}>Cancel</button>
-        </form>
+      {resizeOpen && (
+        <ModalDialog labelledBy="resize-h" returnFocus={resizeButtonRef.current} onClose={() => setResizeOpen(false)}>
+          <h2 id="resize-h">{t("Resize table")}</h2>
+          <div className="field">
+            <label htmlFor="resize-target">{t("Rows or columns")}</label>
+            <select id="resize-target" value={resizeTarget} onChange={(e) => { setResizeTarget(e.target.value as "rows" | "columns"); setResizeConfirm(false); }}>
+              <option value="rows">{t("Rows")}</option>
+              <option value="columns">{t("Columns")}</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="resize-action">{t("Add or remove")}</label>
+            <select id="resize-action" value={resizeAction} onChange={(e) => { setResizeAction(e.target.value as "add" | "remove"); setResizeConfirm(false); }}>
+              <option value="add">{t("Add")}</option>
+              <option value="remove">{t("Remove")}</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="resize-count">{t("How many")}</label>
+            <input id="resize-count" inputMode="numeric" value={resizeCount} onChange={(e) => { setResizeCount(e.target.value); setResizeConfirm(false); }} />
+          </div>
+          {resizeConfirm && <p className="alert" role="alert">{t("Some cells that would be removed are not empty. Choose Remove again to confirm.")}</p>}
+          <div className="btnrow dialog-actions">
+            <button type="button" className="secondary" onClick={() => setResizeOpen(false)}>{t("Cancel")}</button>
+            <button
+              type="button"
+              onClick={() => {
+                const count = Number(resizeCount);
+                if (!Number.isInteger(count) || count < 1) {
+                  onAnnounce(t("Enter a whole number of at least 1."));
+                  return;
+                }
+                if (resizeAction === "add" && resizeTarget === "rows") {
+                  const next = [...rows, ...Array.from({ length: count }, () => columns.map(() => ""))];
+                  onChange(columns, next);
+                  onAnnounce(`Added ${count} rows`);
+                  setResizeOpen(false);
+                  return;
+                }
+                if (resizeAction === "add" && resizeTarget === "columns") {
+                  const names = Array.from({ length: count }, (_, i) => `Column ${columns.length + i + 1}`);
+                  const nextRows = rows.length ? rows.map((row) => [...row, ...names.map(() => "")]) : [names.map(() => "")];
+                  onChange([...columns, ...names], nextRows);
+                  onAnnounce(`Added ${count} columns`);
+                  setResizeOpen(false);
+                  return;
+                }
+                if (resizeTarget === "rows") {
+                  const keep = Math.max(1, rows.length - count);
+                  const removed = rows.slice(keep);
+                  const nonempty = removed.some((row) => row.some((cell) => cell.trim() !== ""));
+                  if (nonempty && !resizeConfirm) {
+                    setResizeConfirm(true);
+                    return;
+                  }
+                  onChange(columns, rows.slice(0, keep));
+                  onAnnounce(`Removed ${rows.length - keep} rows`);
+                  setResizeOpen(false);
+                  return;
+                }
+                const keep = Math.max(1, columns.length - count);
+                const removedCols = columns.length - keep;
+                const nonempty = rows.some((row) => row.slice(keep).some((cell) => cell.trim() !== ""));
+                if (nonempty && !resizeConfirm) {
+                  setResizeConfirm(true);
+                  return;
+                }
+                onChange(columns.slice(0, keep), rows.map((row) => row.slice(0, keep)));
+                onAnnounce(`Removed ${removedCols} columns`);
+                setResizeOpen(false);
+              }}
+            >
+              {resizeConfirm ? t("Remove and keep going") : t("Apply")}
+            </button>
+          </div>
+        </ModalDialog>
       )}
       <div
         ref={scrollerRef}
@@ -303,11 +339,52 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
         data-density={density}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       >
-        <div className="grid-row header-row" aria-hidden="true">
+        <div className="grid-row header-row">
           <div className="grid-cell rowhead">{t("#")}</div>
           {columns.map((col, c) => (
-            <div key={col + c} className="grid-cell colhead" lang={dataLang(col)}>
-              {col}
+            <div
+              key={col + c}
+              className="grid-cell colhead"
+              lang={dataLang(col)}
+              tabIndex={0}
+              aria-label={t(`Column ${col}`)}
+              onDoubleClick={() => {
+                setRenameCol(c);
+                setRenameDraft(col);
+              }}
+              onKeyDown={(e) => {
+                if (renameCol === c) return;
+                if (e.key === "Enter" || e.key === "F2") {
+                  e.preventDefault();
+                  setRenameCol(c);
+                  setRenameDraft(col);
+                }
+              }}
+            >
+              {renameCol === c ? (
+                <input
+                  aria-label={t(`New name for ${col}`)}
+                  value={renameDraft}
+                  autoFocus
+                  onChange={(e) => setRenameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      setRenameCol(null);
+                    } else if (e.key === "Enter") {
+                      e.preventDefault();
+                      const name = renameDraft.trim();
+                      if (!name) return;
+                      const next = columns.slice();
+                      next[c] = name;
+                      onChange(next, rows);
+                      onAnnounce(`Renamed column to ${name}`);
+                      setRenameCol(null);
+                    }
+                  }}
+                  onBlur={() => setRenameCol(null)}
+                />
+              ) : col}
             </div>
           ))}
         </div>
