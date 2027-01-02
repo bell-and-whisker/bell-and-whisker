@@ -119,7 +119,13 @@ export function plainNumber(x: number): string {
 export function formatDisplay(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
   if (digits < 0) return plainNumber(value);
-  return roundHalfUp(value, digits);
+  const rounded = roundHalfUp(value, digits);
+  if (value !== 0 && /^-?0(?:\.0+)?$/.test(rounded)) {
+    const places = Math.max(0, Math.floor(digits));
+    const half = roundHalfUp(0.5 * 10 ** -places, places + 1);
+    return value < 0 ? `> -${half}` : `< ${half}`;
+  }
+  return rounded;
 }
 
 /** Counts, sample sizes, and whole degrees of freedom stay integers. */
