@@ -15,7 +15,6 @@ test.describe("Known Round-2 bugs (marked test.fail while open; clear when fix P
   });
 
   test("[R2-02] After One Mean, Simulate > Dice Rolls replaces the One Mean body", async ({ page }) => {
-    test.fail(true, "R2-02: Simulate > Dice Rolls after One Mean changes heading but keeps One Mean body");
     await gotoDataset(page, "weekday-sleep-hours");
     await openMenuProcedure(page, "Inference", "One Mean");
     await page.getByLabel("Null value").fill("8");

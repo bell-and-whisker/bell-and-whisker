@@ -4,6 +4,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Summary Measures fits a 1366 px wide window without horizontal scrolling. Menu labels did not change.
 - Chart colors are read from the theme tokens, and remaining hard-coded colors now live in those tokens. Menu labels did not change.
 - Switching procedures now replaces the previous results panel instead of leaving an earlier analysis on screen. Menu labels did not change.
 - Display rounding now goes through one formatter, including Unrounded, p-values, and whole counts. Menu labels did not change.
