@@ -5,6 +5,8 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 ## 2027-01-01
 
 - The course dataset modal styles the catalog link and shows a scroll cue. Paired-difference symbols use subscripts. The Normal curve drops the unlabeled y-axis line, and the Binomial calculator shows mean and SD. Menu labels did not change.
+- Discrete calculators add =, <, and >. Confidence-interval mode hides the hypothesis test. Grid paste, undo, Chromebook layout, histogram bins, and missing-value notes are corrected. Frequency Table labels the existing grouped class-interval option. Menu labels did not change.
+- Analysis output owns the results panel after a probability calculator or the legacy survey builder. Displayed numbers use half-up rounding. A generic CSV with an `id` column is not treated as a Canvas survey. Menu labels did not change.
 - Added `Inference > Sample Size and Margin of Error`.
 - Label fingerprint: `dd5f20e463b5c4ed`
 - Chart PNG export buttons show PNG 2x and PNG 3x, with the full export names on the accessible labels. Menu labels did not change.

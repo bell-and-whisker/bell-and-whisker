@@ -94,7 +94,7 @@ function normalNote(label: string, values: number[] | null, n: number): Conditio
     });
   }
   if (values && n > 0 && n < 30) {
-    const sample: NumericSample = { values, n: values.length, missing: 0 };
+    const sample: NumericSample = { values, n: values.length, missing: 0, ignoredText: [] };
     const outliers = boxplotStats(sample).outliers;
     items.push({
       id: `out-${label}`,

@@ -301,8 +301,8 @@ describe("course verified corpus", () => {
   });
 
   it("frequency relative counts sum to 1", () => {
-    const f = frequencyTable(["a", "b", "a", ""]);
-    expect(f.n).toBe(3);
+    const f = frequencyTable(["a", "b", "a", "", "c"]);
+    expect(f.n).toBe(4);
     expect(f.missing).toBe(1);
     expect(f.rows.find((r) => r.value === "a")?.frequency).toBe(2);
   });

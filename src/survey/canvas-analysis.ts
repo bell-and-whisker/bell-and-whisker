@@ -40,6 +40,7 @@ export interface CanvasImportResult {
   source: "classic" | "new-quizzes" | "unknown";
   identityWarnings: string[];
   droppedEarlierAttempts: number;
+  strippedColumns: string[];
 }
 
 function norm(header: string): string {
@@ -135,13 +136,22 @@ export function identityWarnings(columns: CanvasColumn[], rows: string[][], stri
   return warnings;
 }
 
+function canvasExportMarks(headers: string[]): number {
+  const keys = new Set(headers.map((header) => identifierKey(header)));
+  const marks = ["name", "id", "sisid", "section", "submitted", "attempt"];
+  return marks.filter((mark) => keys.has(mark) || (mark === "sisid" && [...keys].some((key) => key.startsWith("sis"))) || (mark === "section" && [...keys].some((key) => key.includes("section")))).length;
+}
+
 function looksLikeCanvas(headers: string[]): boolean {
   const keys = headers.map(norm);
   const classic = headers.some((header) => /^\d+\s*:/.test(header.trim()));
-  const bookkeeping = headers.some((header) => isIdentifyingHeader(header)) || keys.some((key) => ["attempt", "submitted", "score"].includes(key));
   const items = keys.some((key) => key === "itemid" || key === "item id" || key === "student response" || key === "earnedpoints");
   const questions = headers.filter((header) => !isDropHeader(header)).length;
-  return classic || items || (bookkeeping && questions > 0);
+  const marks = canvasExportMarks(headers);
+  // A lone id column is a normal data table, not a Canvas export.
+  if (classic && (marks >= 2 || keys.includes("submitted") || keys.includes("score") || questions > 0)) return true;
+  if (items && (marks >= 2 || questions > 0)) return true;
+  return marks >= 4 && questions > 0;
 }
 
 function canonicalChoice(value: string, sourceHeader: string): string {
@@ -291,6 +301,8 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
     }
   }
   if (keep.length === 0) throw new Error("The Canvas survey file has no question columns.");
+  const keptIndexes = new Set(keep.map((item) => item.index));
+  const strippedColumns = headers.filter((_, index) => !keptIndexes.has(index)).map((header) => header.trim()).filter(Boolean);
 
   const names = uniqueNames(keep.map((item) => shortColumnName(item.header) ?? "question"));
   let droppedBlank = 0;
@@ -345,15 +357,19 @@ export function parseCanvasSurveyCsv(text: string): CanvasImportResult {
     source: classic ? "classic" : newQuizzes ? "new-quizzes" : "unknown",
     identityWarnings: identityWarnings(columns, applied.rows, strippedNames),
     droppedEarlierAttempts: latest.dropped,
+    strippedColumns,
   };
 }
 
-export function canvasImportSummary(result: Pick<CanvasImportResult, "responses" | "columns" | "droppedBlank" | "unparsedNumbers"> & { droppedEarlierAttempts?: number }): string {
+export function canvasImportSummary(result: Pick<CanvasImportResult, "responses" | "columns" | "droppedBlank" | "unparsedNumbers"> & { droppedEarlierAttempts?: number; strippedColumns?: string[] }): string {
   const rowWord = result.droppedBlank === 1 ? "row" : "rows";
   const valueWord = result.unparsedNumbers === 1 ? "value" : "values";
   const names = result.columns.map((column) => column.name).join(", ");
   const attempts = result.droppedEarlierAttempts
     ? ` Kept the latest attempt for each student and dropped ${result.droppedEarlierAttempts} earlier ${result.droppedEarlierAttempts === 1 ? "attempt" : "attempts"}.`
     : "";
-  return `Imported ${result.responses} responses. Columns: ${names}. Dropped ${result.droppedBlank} blank ${rowWord}. Left ${result.unparsedNumbers} unreadable numeric ${valueWord} blank.${attempts}`;
+  const removed = result.strippedColumns && result.strippedColumns.length > 0
+    ? ` Removed columns: ${result.strippedColumns.join(", ")}.`
+    : "";
+  return `Imported ${result.responses} responses. Columns: ${names}. Dropped ${result.droppedBlank} blank ${rowWord}. Left ${result.unparsedNumbers} unreadable numeric ${valueWord} blank.${attempts}${removed}`;
 }

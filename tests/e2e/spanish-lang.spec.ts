@@ -24,7 +24,7 @@ const ENGLISH_UI = [
   "Conditions",
   "Interpretation",
   "Copy alt text",
-  "View data table",
+  "Show data table",
   "Hide data table",
   "Resize",
   "Ready. Open a course dataset or import a CSV.",

@@ -28,7 +28,7 @@ test("frequency table can bin numeric values", async ({ page }) => {
   await page.goto("/?dataset=weekday-sleep-hours");
   await page.getByRole("button", { name: "Describe", exact: true }).click();
   await page.getByRole("menuitem", { name: "Frequency Table" }).click();
-  await page.getByLabel("Bin numerical values").check();
+  await page.getByLabel("Grouped frequency table (class intervals)").check();
   await page.getByLabel("Start at").fill("6");
   await page.getByLabel("Width").fill("1");
   await page.getByRole("button", { name: "Compute" }).click();

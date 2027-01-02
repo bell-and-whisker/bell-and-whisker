@@ -1,4 +1,4 @@
-import { boxplotStats } from "../stats/descriptive";
+import { boxplotStats, locatorPercentile, sortedCopy } from "../stats/descriptive";
 import type { QQPoint } from "../stats/describe-extra";
 import { ChartFrame, ticksInside, type GraphLabels } from "./Charts";
 
@@ -17,7 +17,7 @@ function scale(min: number, max: number, a: number, b: number) {
 }
 
 export function GroupedBoxplotChart(props: { column: string; groups: Array<{ group: string; values: number[] }>; labels?: GraphLabels }) {
-  const stats = props.groups.map((g) => ({ group: g.group, stats: boxplotStats({ values: g.values, n: g.values.length, missing: 0 }) }));
+    const stats = props.groups.map((g) => ({ group: g.group, stats: boxplotStats({ values: g.values, n: g.values.length, missing: 0, ignoredText: [] }) }));
   const lows = stats.map((s) => s.stats.min);
   const highs = stats.map((s) => s.stats.max);
   const min = Math.min(...lows);
@@ -163,6 +163,14 @@ export function QQChart(props: { column: string; points: QQPoint[]; labels?: Gra
       ))}
       <line x1={PLOT.left} x2={PLOT.left} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
       <line x1={PLOT.left} x2={PLOT.right} y1={PLOT.bottom} y2={PLOT.bottom} stroke={chart.axis} strokeWidth={2.25} />
+      {props.points.length >= 2 && (() => {
+        const sorted = sortedCopy(props.points.map((p) => p.sample));
+        const q1 = locatorPercentile(sorted, 0.25);
+        const q3 = locatorPercentile(sorted, 0.75);
+        const z1 = -0.67448975;
+        const z3 = 0.67448975;
+        return <line data-plot-mark="qq-reference" x1={xMap(z1)} y1={yMap(q1)} x2={xMap(z3)} y2={yMap(q3)} stroke={chart.series3} strokeWidth={2.25} />;
+      })()}
       {props.points.map((p) => (
         <circle key={p.order} data-plot-mark="point" data-tip={`Order ${p.order}: sample ${p.sample}, theoretical quantile ${p.theoretical.toFixed(3)}.`} cx={xMap(p.theoretical)} cy={yMap(p.sample)} r={3.5} fill={chart.series2} stroke={chart.series1} />
       ))}

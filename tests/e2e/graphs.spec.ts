@@ -64,12 +64,14 @@ test("histogram uses nice bins, solid bars, and adjustable width", async ({ page
   await expect(page.locator("svg.chart")).toBeVisible();
   await expect(page.getByLabel("Bin start")).toHaveValue("0");
   await expect(page.getByLabel("Bin width")).toHaveValue("20");
+  await page.getByRole("button", { name: "Show data table" }).click();
   await expect(page.locator("table")).toContainText("[0 to 20)");
   await expect(page.locator("svg.chart pattern")).toHaveCount(0);
   await expectTicksDoNotOverlap(page);
   await expectMarksInsidePlot(page);
   await page.getByLabel("Bin width").fill("10");
   await page.getByRole("button", { name: "Update bins" }).click();
+  await page.getByRole("button", { name: "Show data table" }).click();
   await expect(page.locator("table")).toContainText("[0 to 10)");
   await expectNoAxeViolations(page, "polished histogram");
 });

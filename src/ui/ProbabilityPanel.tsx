@@ -84,7 +84,30 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
 
   function computeLive(): { text: string; probability: number } {
     try {
-      if (tab === "between" || driver === "x") {
+      const probBlank = prob.trim() === "";
+      const xFilled = a.trim() !== "" && Number.isFinite(Number(a));
+      const inverseBetween = tab === "between" && (proc === "normal" || proc === "t") && driver === "prob" && !probBlank;
+      if (inverseBetween) {
+        const target = Number(prob);
+        if (!(target > 0 && target < 1)) throw new Error("The probability must be strictly between 0 and 1.");
+        if (proc === "normal") {
+          requirePositive(Number(sd), "Standard deviation");
+          const bounds = inverseNormal(Number(mean), Number(sd), 1 - target, "two");
+          setA(formatFixed(bounds.low ?? bounds.value, digits));
+          setB(formatFixed(bounds.high ?? bounds.value, digits));
+          const next = { text: `${formatFixed(bounds.low ?? bounds.value, digits)} ≤ X ≤ ${formatFixed(bounds.high ?? bounds.value, digits)}`, probability: target };
+          setComputed(next);
+          return next;
+        }
+        requireDf(Number(df), "Degrees of freedom");
+        const bounds = inverseT(Number(df), 1 - target, "two");
+        setA(formatFixed(bounds.low ?? bounds.value, digits));
+        setB(formatFixed(bounds.high ?? bounds.value, digits));
+        const next = { text: `${formatFixed(bounds.low ?? -bounds.value, digits)} ≤ t ≤ ${formatFixed(bounds.high ?? bounds.value, digits)}`, probability: target };
+        setComputed(next);
+        return next;
+      }
+      if (tab === "between" || driver === "x" || (probBlank && xFilled)) {
         const area = computeArea();
         const next = { text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability };
         setProb(formatFixed(area.probability, digits));
@@ -247,9 +270,21 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       {tab === "tail" ? (
         <p className="prob-line">
           <span>P(X</span>
-          <select aria-label={t("Inequality")} value={kind === "right" ? "right" : "left"} onChange={(e) => { setKind(e.target.value as AreaKind); setTail(e.target.value as "left" | "right"); setDriver("x"); }}>
+          <select
+            aria-label={t("Inequality")}
+            value={kind === "right" || kind === "right-strict" || kind === "equal" || kind === "left-strict" ? kind : "left"}
+            onChange={(e) => {
+              const next = e.target.value as AreaKind;
+              setKind(next);
+              setTail(next === "right" || next === "right-strict" ? "right" : "left");
+              setDriver("x");
+            }}
+          >
+            {(proc === "binomial" || proc === "custom") && <option value="equal">=</option>}
             <option value="left">≤</option>
+            {(proc === "binomial" || proc === "custom") && <option value="left-strict">&lt;</option>}
             <option value="right">≥</option>
+            {(proc === "binomial" || proc === "custom") && <option value="right-strict">&gt;</option>}
           </select>
           <input className="compact-input" aria-label="x" value={a} onChange={(e) => { setA(e.target.value); setDriver("x"); }} />
           <span>) =</span>
@@ -262,7 +297,13 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
           <span>≤ X ≤</span>
           <input className="compact-input" aria-label="b" value={b} onChange={(e) => { setB(e.target.value); setDriver("x"); }} />
           <span>) =</span>
-          <input className="compact-input" aria-label={t("Probability")} value={prob} readOnly />
+          <input
+            className="compact-input"
+            aria-label={t("Probability")}
+            value={prob}
+            readOnly={proc !== "normal" && proc !== "t"}
+            onChange={(e) => { setProb(e.target.value); setDriver("prob"); }}
+          />
         </p>
       )}
       <div className="btnrow">

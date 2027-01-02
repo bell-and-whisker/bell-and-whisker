@@ -34,6 +34,7 @@ for (const size of SIZES) {
       await expect(page.getByRole("button", { name: "Presentation mode" })).toHaveCount(0);
       await expectNoAxeViolations(page, `${theme} ${size.width}x${size.height}`);
 
+      await page.getByRole("button", { name: "Show data table" }).click();
       const measured = await measureLegibility(page);
       expect(measured.bodyPx, "body text").toBeGreaterThanOrEqual(16);
       expect(measured.tablePx, "table text").toBeGreaterThanOrEqual(13);
