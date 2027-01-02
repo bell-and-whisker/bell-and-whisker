@@ -4,6 +4,8 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Chart colors are read from the theme tokens, and remaining hard-coded colors now live in those tokens. Menu labels did not change.
+- Switching procedures now replaces the previous results panel instead of leaving an earlier analysis on screen. Menu labels did not change.
 - Display rounding now goes through one formatter, including Unrounded, p-values, and whole counts. Menu labels did not change.
 - Unrounded display no longer blanks inference results or probability calculators. A results-panel error shows a message instead of a blank page. Menu labels did not change.
 - The course dataset modal styles the catalog link and shows a scroll cue. Paired-difference symbols use subscripts. The Normal curve drops the unlabeled y-axis line, and the Binomial calculator shows mean and SD. Menu labels did not change.
