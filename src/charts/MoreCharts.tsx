@@ -1,7 +1,7 @@
 import { boxplotStats, locatorPercentile, sortedCopy } from "../stats/descriptive";
 import type { QQPoint } from "../stats/describe-extra";
 import { ChartFrame, ticksInside, type GraphLabels } from "./Charts";
-import { formatDisplay } from "../stats/format";
+import { formatCoord, formatDisplay, formatPlaces } from "../format/number";
 
 function chosen(value: string | undefined, fallback: string): string {
   const trimmed = value?.trim();
@@ -34,7 +34,7 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
       table={{
         caption: `Grouped boxplot values for ${props.column}`,
         columns: ["Group", "n", "Min", "Q1", "Median", "Q3", "Max"],
-        rows: stats.map((s) => [s.group, s.stats.n, s.stats.min, s.stats.q1, s.stats.median, s.stats.q3, s.stats.max]),
+        rows: stats.map((s) => [s.group, s.stats.n, formatTick(s.stats.min), formatTick(s.stats.q1), formatTick(s.stats.median), formatTick(s.stats.q3), formatTick(s.stats.max)]),
       }}
     >
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill={chart.bg} />
@@ -52,10 +52,10 @@ export function GroupedBoxplotChart(props: { column: string; groups: Array<{ gro
         return (
           <g key={s.group}>
             <line x1={cx} x2={cx} y1={yMap(s.stats.whiskerLow)} y2={yMap(s.stats.whiskerHigh)} stroke={chart.series1} strokeWidth={2.25} />
-            <rect data-plot-mark="box" data-tip={`${s.group}: minimum ${s.stats.min}, Q1 ${s.stats.q1}, median ${s.stats.median}, Q3 ${s.stats.q3}, maximum ${s.stats.max}. Outliers: ${s.stats.outliers.length ? s.stats.outliers.join(", ") : "none"}.`} x={cx - w / 2} y={yMap(s.stats.q3)} width={w} height={Math.max(1, yMap(s.stats.q1) - yMap(s.stats.q3))} fill={SERIES[i % SERIES.length]} stroke={chart.axis} strokeWidth={2.25} />
+            <rect data-plot-mark="box" data-tip={`${s.group}: minimum ${formatTick(s.stats.min)}, Q1 ${formatTick(s.stats.q1)}, median ${formatTick(s.stats.median)}, Q3 ${formatTick(s.stats.q3)}, maximum ${formatTick(s.stats.max)}. Outliers: ${s.stats.outliers.length ? s.stats.outliers.map((o) => formatTick(o)).join(", ") : "none"}.`} x={cx - w / 2} y={yMap(s.stats.q3)} width={w} height={Math.max(1, yMap(s.stats.q1) - yMap(s.stats.q3))} fill={SERIES[i % SERIES.length]} stroke={chart.axis} strokeWidth={2.25} />
             <line x1={cx - w / 2} x2={cx + w / 2} y1={yMap(s.stats.median)} y2={yMap(s.stats.median)} stroke={chart.bg} strokeWidth={2.25} />
             {s.stats.outliers.map((o, k) => (
-              <circle key={k} data-plot-mark="point" data-tip={`${s.group} outlier ${o}.`} cx={cx} cy={yMap(o)} r={3.5} fill={chart.bg} stroke={chart.series3} strokeWidth={2.25} />
+              <circle key={k} data-plot-mark="point" data-tip={`${s.group} outlier ${formatTick(o)}.`} cx={cx} cy={yMap(o)} r={3.5} fill={chart.bg} stroke={chart.series3} strokeWidth={2.25} />
             ))}
             <text x={cx} y={PLOT.bottom + 18} textAnchor="middle" fontSize={13} fill={chart.axis}>{s.group}</text>
           </g>
@@ -152,7 +152,7 @@ export function QQChart(props: { column: string; points: QQPoint[]; labels?: Gra
       table={{
         caption: `Normal probability plot points for ${props.column}`,
         columns: ["Order", "Theoretical quantile", "Sample value"],
-        rows: props.points.map((p) => [p.order, Number(p.theoretical.toFixed(4)), p.sample]),
+        rows: props.points.map((p) => [p.order, Number(formatPlaces(p.theoretical, 4)), p.sample]),
       }}
     >
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill={chart.bg} />
@@ -173,7 +173,7 @@ export function QQChart(props: { column: string; points: QQPoint[]; labels?: Gra
         return <line data-plot-mark="qq-reference" x1={xMap(z1)} y1={yMap(q1)} x2={xMap(z3)} y2={yMap(q3)} stroke={chart.series3} strokeWidth={2.25} />;
       })()}
       {props.points.map((p) => (
-        <circle key={p.order} data-plot-mark="point" data-tip={`Order ${p.order}: sample ${p.sample}, theoretical quantile ${p.theoretical.toFixed(3)}.`} cx={xMap(p.theoretical)} cy={yMap(p.sample)} r={3.5} fill={chart.series2} stroke={chart.series1} />
+        <circle key={p.order} data-plot-mark="point" data-tip={`Order ${p.order}: sample ${p.sample}, theoretical quantile ${formatPlaces(p.theoretical, 3)}.`} cx={xMap(p.theoretical)} cy={yMap(p.sample)} r={3.5} fill={chart.series2} stroke={chart.series1} />
       ))}
       <text x={(PLOT.left + PLOT.right) / 2} y={358} textAnchor="middle" fontSize={14} fontWeight={700} fill={chart.text}>{chosen(props.labels?.x, "Theoretical normal quantile")}</text>
     </ChartFrame>
@@ -187,7 +187,7 @@ export function TimeSeriesChart(props: { column: string; values: number[]; xLabe
   const xmax = Math.max(...props.xs);
   const xMap = scale(xmin, xmax, PLOT.left, PLOT.right);
   const yMap = scale(ymin, ymax, PLOT.bottom, PLOT.top);
-  const path = props.values.map((v, i) => `${i === 0 ? "M" : "L"}${xMap(props.xs[i]).toFixed(2)},${yMap(v).toFixed(2)}`).join(" ");
+  const path = props.values.map((v, i) => `${i === 0 ? "M" : "L"}${formatCoord(xMap(props.xs[i]))},${formatCoord(yMap(v))}`).join(" ");
   return (
     <ChartFrame
       title={chosen(props.labels?.title, `Time plot of ${props.column}`)}
@@ -196,7 +196,7 @@ export function TimeSeriesChart(props: { column: string; values: number[]; xLabe
       table={{
         caption: `Time plot values for ${props.column}`,
         columns: [props.xLabel, props.column],
-        rows: props.values.map((v, i) => [props.xs[i], v]),
+        rows: props.values.map((v, i) => [formatTick(props.xs[i] ?? i), formatTick(v)]),
       }}
     >
       <rect data-plot-area="true" x={PLOT.left} y={PLOT.top} width={PLOT_W} height={PLOT_H} fill={chart.bg} />
@@ -274,7 +274,7 @@ export function DistributionChart(props: {
           <>
             <path data-shade="true" d={shadePath(props.xs, props.ys, props.shade, xMap, yMap)} fill={chart.shadeFill} stroke="none" />
             <path
-              d={props.xs.map((x, i) => `${i === 0 ? "M" : "L"}${xMap(x).toFixed(2)},${yMap(props.ys[i]).toFixed(2)}`).join(" ")}
+              d={props.xs.map((x, i) => `${i === 0 ? "M" : "L"}${formatCoord(xMap(x))},${formatCoord(yMap(props.ys[i]))}`).join(" ")}
               fill="none"
               stroke={chart.series1}
               strokeWidth={2.25}
@@ -306,8 +306,8 @@ function shadePath(
       open = false;
       continue;
     }
-    const x = xMap(xs[i]).toFixed(2);
-    const y = yMap(ys[i]).toFixed(2);
+    const x = formatCoord(xMap(xs[i]));
+    const y = formatCoord(yMap(ys[i]));
     if (!open) {
       parts.push(`M${x},${PLOT.bottom} L${x},${y}`);
       open = true;

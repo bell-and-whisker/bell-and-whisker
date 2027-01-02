@@ -3,7 +3,6 @@ import {
   chiSquareGof,
   chiSquareIndependence,
   collectNumeric,
-  formatPValue,
   meanAndVariance,
   oneMeanInterval,
   oneMeanTest,
@@ -37,7 +36,7 @@ import {
   twoMeanZIntervalFromSummary,
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
-import { formatDisplay } from "../stats/format";
+import { formatCompact, formatDisplay, formatInteger, formatPValue, formatWholeOrDisplay } from "../format/number";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
 import { t } from "../i18n/runtime";
@@ -836,7 +835,7 @@ export function InferenceDialog(props: {
                 const a = Number(next);
                 if (a > 0 && a < 0.5) {
                   const matched = alt === "two" ? 1 - a : 1 - 2 * a;
-                  if (matched > 0 && matched < 1) setLevel(String(Number(matched.toFixed(4))));
+                  if (matched > 0 && matched < 1) setLevel(formatCompact(matched, 4));
                 }
               }}
             />
@@ -906,7 +905,14 @@ export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">,
 }
 
 export function InferenceResult({ card, digits, onDigits, onEdit }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void; onEdit?: () => void }) {
-  const show = (value: string | number) => (typeof value === "number" ? formatDisplay(value, digits) : value);
+  const showCell = (value: string | number, column: string) => {
+    if (typeof value !== "number") return value;
+    if (column === "df") return Number.isInteger(value) ? formatInteger(value) : formatDisplay(value, digits);
+    if (column === "n" || column === "x" || column === "Observed" || column === "Missing or dropped" || column === "Category") {
+      return formatWholeOrDisplay(value, digits);
+    }
+    return formatDisplay(value, digits);
+  };
   const intervalOnly = card.intervalOnly === true || card.recipe?.goal === "interval";
   const decision = inferenceDecision(card, digits);
   const [showCurve, setShowCurve] = useState(true);
@@ -928,21 +934,21 @@ export function InferenceResult({ card, digits, onDigits, onEdit }: { card: Infe
     card.variable,
     card.hypotheses,
     card.sampleColumns.join("\t"),
-    ...card.sampleRows.map((r) => r.map(show).join("\t")),
+    ...card.sampleRows.map((r) => r.map((cell, j) => showCell(cell, card.sampleColumns[j] ?? "")).join("\t")),
     card.testColumns.join("\t"),
-    ...card.testRows.map((r) => r.map(show).join("\t")),
+    ...card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : showCell(cell, card.testColumns[j] ?? ""))).join("\t")),
   ].join("\n");
   return (
     <div>
       <p className="stat-math"><strong><Phrase text="Variable:" /></strong> <Data>{card.variable}</Data></p>
       {!intervalOnly && <StatPhrase text={card.hypotheses} />}
       <DisplayDigits digits={digits} onDigits={onDigits} />
-      <ResultTable caption={t(card.sampleCaption)} columns={card.sampleColumns.map((c) => t(c))} rows={card.sampleRows.map((r) => r.map(show))} />
+      <ResultTable caption={t(card.sampleCaption)} columns={card.sampleColumns.map((c) => t(c))} rows={card.sampleRows.map((r) => r.map((cell, j) => showCell(cell, card.sampleColumns[j] ?? "")))} />
       {card.intervalCaption && card.intervalColumns && card.intervalRows && (
-        <ResultTable caption={t(card.intervalCaption)} columns={card.intervalColumns.map((c) => t(c))} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
+        <ResultTable caption={t(card.intervalCaption)} columns={card.intervalColumns.map((c) => t(c))} rows={card.intervalRows.map((r) => r.map((cell, j) => (card.intervalColumns?.[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : showCell(cell, card.intervalColumns?.[j] ?? ""))))} />
       )}
       {!intervalOnly && (
-        <ResultTable caption={t(card.testCaption)} columns={card.testColumns.map((c) => t(c))} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : show(cell))))} />
+        <ResultTable caption={t(card.testCaption)} columns={card.testColumns.map((c) => t(c))} rows={card.testRows.map((r) => r.map((cell, j) => (card.testColumns[j] === "P-value" && typeof cell === "number" ? formatPValue(cell, digits) : showCell(cell, card.testColumns[j] ?? ""))))} />
       )}
       {!intervalOnly && <StatPhrase text={decision} />}
       {!intervalOnly && card.curve && (
