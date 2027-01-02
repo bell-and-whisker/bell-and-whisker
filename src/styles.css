@@ -613,8 +613,11 @@ details.fold > summary { cursor: pointer; font-weight: 700; }
 .chart-legend li { display: flex; align-items: center; gap: 0.35rem; }
 .check { display: flex; align-items: center; gap: 0.35rem; font-weight: 500; min-height: 28px; }
 .check input { width: 1.5rem; height: 1.5rem; min-width: 24px; min-height: 24px; }
-.dataset-list { list-style: none; padding: 0; max-height: 50vh; overflow: auto; }
+.dataset-list { list-style: none; padding: 0 0 0.75rem; max-height: 50vh; overflow: auto; border: 1px solid var(--border-subtle); border-radius: 6px; }
 .dataset-list button { width: 100%; margin-bottom: 0.3rem; text-align: left; }
+.catalog-link { color: var(--navy); font-weight: 700; text-decoration: underline; }
+.catalog-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.scroll-cue { margin: 0.2rem 0 0.4rem; color: var(--text); font-weight: 700; }
 .mobile-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.5rem 0.75rem 0; max-width: 100%; }
 .mobile-tabs button { flex: 1 1 5.5rem; min-width: 0; overflow-wrap: normal; word-break: normal; }
 .mobile-tabs button[aria-selected="true"] { background: var(--teal); border-color: var(--teal); }
@@ -649,7 +652,7 @@ footer.site {
   .app-header, .layout-a, .card { padding-left: 0.4rem; padding-right: 0.4rem; }
   .menu-bar button { padding: 0.15rem 0.1rem; font-size: 0.64rem; }
 }
-.dataset-list a { color: var(--navy); font-weight: 700; }
+.dataset-list a, .catalog-link { color: var(--navy); font-weight: 700; }
 body.embed .app-header .brand,
 body.embed .app-header .header-actions,
 body.embed footer.site { display: none; }

@@ -25,6 +25,7 @@ export const ES: Record<string, string> = {
   "Choose a category column and a count column.": "Elija una columna de categorías y una columna de conteos.",
   "Open Course Dataset": "Abrir conjunto de datos del curso",
   "Dataset catalog": "Catálogo de conjuntos de datos",
+  "Scroll the list to see every dataset.": "Desplace la lista para ver todos los conjuntos de datos.",
   "Each permanent ID opens with ?data= and keeps the same name and columns.": "Cada identificador permanente se abre con ?data= y conserva el mismo nombre y las mismas columnas.",
   "Course datasets": "Conjuntos de datos del curso",
   "Permanent ID": "Identificador permanente",

@@ -1729,8 +1729,9 @@ export function App() {
       {pickerOpen && (
         <ModalDialog labelledBy="picker-h" returnFocus={dialogReturnFocus.current} onClose={() => { setPickerOpen(false); restoreFocus(); }}>
           <h2 id="picker-h">{tx("Open Course Dataset")}</h2>
-          <p><a href="?catalog=1">{tx("Dataset catalog")}</a></p>
-          <ul className="dataset-list">
+          <p><a className="catalog-link" href="?catalog=1">{tx("Dataset catalog")}</a></p>
+          <p className="scroll-cue" id="dataset-scroll-cue">{tx("Scroll the list to see every dataset.")}</p>
+          <ul className="dataset-list" aria-describedby="dataset-scroll-cue">
             {manifest.filter((d) => !d.benchmark && !d.replacedBy).map((d) => (
               <li key={d.slug}>
                 <button
