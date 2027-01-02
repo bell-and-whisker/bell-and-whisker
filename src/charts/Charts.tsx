@@ -9,6 +9,7 @@ import { axisTitle, formatTick, regressionEquation } from "./format";
 import { markerDescription, type MarkerStats } from "./markers";
 import { chart, inlineSvgPaint, SERIES } from "./paint";
 import { t } from "../i18n/runtime";
+import { formatDisplay } from "../stats/format";
 
 export interface ChartTable {
   caption: string;
@@ -768,7 +769,12 @@ export function ScatterChart(props: {
       table={{
         caption: `Paired values for ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}`,
         columns: props.groups ? [axisTitle(props.xName), axisTitle(props.yName), props.groupName ?? "Group"] : [axisTitle(props.xName), axisTitle(props.yName)],
-        rows: props.x.slice(0, 200).map((xv, i) => props.groups ? [xv, props.y[i], props.groups[i] ?? ""] : [xv, props.y[i]]),
+        rows: props.x.slice(0, 200).map((xv, i) => {
+          const yv = props.y[i];
+          const xText = Number.isFinite(xv) ? formatDisplay(xv, 4) : "—";
+          const yText = Number.isFinite(yv) ? formatDisplay(yv ?? NaN, 4) : "—";
+          return props.groups ? [xText, yText, props.groups[i] ?? ""] : [xText, yText];
+        }),
       }}
     >
       <Axes

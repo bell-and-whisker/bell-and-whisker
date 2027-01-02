@@ -158,7 +158,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
     if (mode === "summary") {
       const [xs, ns, p0s] = summary.split(",").map((s) => Number(s.trim()));
       x = xs; n = ns;
-      if (!(n > 0) || x < 0 || x > n) throw new Error("Enter successes, n, and p0 as three numbers.");
+      if (!Number.isInteger(x) || !Number.isInteger(n) || n < 1 || x < 0 || x > n) throw new Error("Successes and n must be whole numbers with 0 ≤ x ≤ n and n at least 1.");
       const test = oneProportionTest(x, n, Number.isFinite(p0s) ? p0s : 0.5, alt);
       const ci = oneProportionInterval(x, n, conf);
       return propCard(title, test, ci, `the population`, x, n, Number.isFinite(p0s) ? p0s : 0.5, alt, alphaValue);
@@ -181,7 +181,9 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       const b = successCount(stacked ? stacked.sample2 : cells(columns, rows, column2), success || successChoices[0] || "");
       x1 = a.x; n1 = a.n; x2 = b.x; n2 = b.n;
     }
-    if (!(n1 > 0 && n2 > 0)) throw new Error("Enter both sample counts.");
+    if (![x1, n1, x2, n2].every((value) => Number.isInteger(value)) || n1 < 1 || n2 < 1 || x1 < 0 || x2 < 0 || x1 > n1 || x2 > n2) {
+      throw new Error("Successes and sample sizes must be whole numbers with 0 ≤ x ≤ n and n at least 1.");
+    }
     const test = twoProportionTest(x1, n1, x2, n2, alt);
     const ci = twoProportionInterval(x1, n1, x2, n2, conf);
     return {
@@ -565,12 +567,16 @@ export function InferenceDialog(props: {
       rows: rowsMatching(props.columns, props.rows, decodeWhere(recipe.where)),
     };
     const conditions = assessConditions(context, card.method);
-    if (affirmed) {
-      const random = conditions.find((item) => item.id === "random");
-      if (random) {
-        random.tone = "ok";
-        random.text = "Independence: you confirmed that the sample is random or that treatments were randomly assigned.";
-      }
+    const random = conditions.find((item) => item.id === "random");
+    if (affirmed && random) {
+      random.tone = "ok";
+      random.text = "Independence: you confirmed that the sample is random or that treatments were randomly assigned.";
+    } else if (!affirmed) {
+      conditions.push({
+        id: "random-caution",
+        tone: "warn",
+        text: "Caution: you did not confirm that the sample is random or randomly assigned. Treat the inference as a calculation, not as evidence about a population, until that condition is checked.",
+      });
     }
     const check = sampleStatisticForNullCheck(context);
     const nullWarning = check && (hypothesizedMatchesSample(check.entered, check.sample, check.kind === "proportion") || hypothesizedMatchesSample(nullValue, check.sample, check.kind === "proportion"))
