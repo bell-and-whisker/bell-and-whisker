@@ -1,0 +1,21 @@
+{
+  "date": "2027-01-02T00:26:55.092Z",
+  "cpuThrottle": 6,
+  "network": "Slow 4G",
+  "browser": "chromium",
+  "coldMs": 1434,
+  "warmMs": 317,
+  "nhtsMs": 1000,
+  "graphMs": {
+    "histogram": 575,
+    "boxplot": 390,
+    "dotplot": 373,
+    "bar": 389,
+    "pie": 412,
+    "scatter": 505,
+    "regression": 537,
+    "qq": 400,
+    "timeseries": 398
+  },
+  "interactMs": 244
+}

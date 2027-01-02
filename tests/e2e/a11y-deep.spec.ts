@@ -109,9 +109,14 @@ test("grid editing, range selection, add row and column, and no keyboard trap", 
   await expect(grid.locator('[data-r="1"][data-c="0"]')).toHaveAttribute("aria-selected", "true");
   await expect(first).toHaveAttribute("aria-selected", "true");
 
-  await page.getByRole("button", { name: "Add row" }).click();
+  await page.getByRole("button", { name: "Resize" }).click();
+  const resize = page.getByRole("dialog", { name: "Resize table" });
+  await resize.getByLabel("How many").fill("1");
+  await resize.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".meta-line").filter({ hasText: "16 rows" })).toBeVisible();
-  await page.getByRole("button", { name: "Add column" }).click();
+  await page.getByRole("button", { name: "Resize" }).click();
+  await page.getByRole("dialog", { name: "Resize table" }).getByLabel("Rows or columns").selectOption("columns");
+  await page.getByRole("dialog", { name: "Resize table" }).getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".header-row").getByText("Column 2", { exact: true })).toBeVisible();
 
   const last = grid.locator('[data-r="15"][data-c="1"]');

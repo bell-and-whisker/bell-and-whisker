@@ -904,7 +904,7 @@ export function App() {
       return;
     }
     if (item.proc === "rename-column") {
-      announce("Use Rename column above the grid.");
+      announce("Double-click a column header, or focus it and press Enter or F2, to rename it.");
       setMobileTab("data");
       return;
     }
@@ -2647,7 +2647,7 @@ function PercentileBox(props: { column: string; values: number[] }) {
   const [message, setMessage] = useState<string | null>(null);
   return (
     <form
-      className="bin-controls"
+      className="bin-controls percentile-box"
       onSubmit={(e) => {
         e.preventDefault();
         const p = Number(draft);
