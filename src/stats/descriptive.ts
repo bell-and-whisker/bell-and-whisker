@@ -10,6 +10,7 @@ export interface NumericSample {
   values: number[];
   n: number;
   missing: number;
+  ignoredText?: string[];
 }
 
 export interface SummaryMeasures {
@@ -42,21 +43,34 @@ export function parseNumericCell(raw: string | number | null | undefined): numbe
   return Number.isFinite(n) ? n : null;
 }
 
-function isBlankCell(value: string | number | null | undefined): boolean {
-  return value === null || value === undefined || String(value).trim() === "";
+export function trimTrailingBlanks<T>(cells: T[], isBlank: (value: T) => boolean = (value) => value === null || value === undefined || String(value).trim() === ""): T[] {
+  let end = cells.length;
+  while (end > 0 && isBlank(cells[end - 1] as T)) end -= 1;
+  return cells.slice(0, end);
 }
 
 export function collectNumeric(cells: Array<string | number | null | undefined>): NumericSample {
-  let end = cells.length;
-  while (end > 0 && isBlankCell(cells[end - 1])) end -= 1;
+  const used = trimTrailingBlanks(cells);
   const values: number[] = [];
+  const ignoredText: string[] = [];
   let missing = 0;
-  for (let i = 0; i < end; i++) {
-    const n = parseNumericCell(cells[i]);
-    if (n === null) missing += 1;
-    else values.push(n);
+  for (const cell of used) {
+    const n = parseNumericCell(cell);
+    if (n === null) {
+      missing += 1;
+      const raw = cell === null || cell === undefined ? "" : String(cell).trim();
+      if (raw && !MISSING_TOKENS.has(raw.toLowerCase()) && !ignoredText.includes(raw)) ignoredText.push(raw);
+    } else values.push(n);
   }
-  return { values, n: values.length, missing };
+  return { values, n: values.length, missing, ignoredText };
+}
+
+export function ignoredTextNote(sample: NumericSample): string | null {
+  const ignored = sample.ignoredText ?? [];
+  if (ignored.length === 0) return null;
+  const examples = ignored.slice(0, 3).map((value) => `'${value}'`).join(", ");
+  const count = ignored.length;
+  return `Ignored ${count} non-numeric ${count === 1 ? "entry" : "entries"} (e.g., ${examples}).`;
 }
 
 /** Welford / compensated two-pass mean and sample variance. */

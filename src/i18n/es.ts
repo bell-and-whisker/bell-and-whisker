@@ -10,6 +10,11 @@ export const ES: Record<string, string> = {
   "Sampling Distribution": "Distribución muestral",
   "Open table": "Tabla abierta",
   "Bin numerical values": "Agrupar valores numéricos",
+  "Grouped frequency table (class intervals)": "Tabla de frecuencias agrupada (intervalos de clase)",
+  "For numeric data, check Grouped frequency table to set a start and class width. Leave it unchecked for one row per distinct value.": "Para datos numéricos, marque Tabla de frecuencias agrupada para fijar un inicio y un ancho de clase. Déjela sin marcar para una fila por cada valor distinto.",
+  "Histogram requires at least 2 distinct values.": "El histograma necesita al menos 2 valores distintos.",
+  "Undid the last grid edit.": "Se deshizo la última edición de la cuadrícula.",
+  "Redid the last grid edit.": "Se rehizo la última edición de la cuadrícula.",
   "Start at": "Empezar en",
   Width: "Ancho",
   "Order by count descending": "Ordenar por conteo descendente",
@@ -209,6 +214,7 @@ const MORE: Record<string, string> = {
   "Compact rows": "Filas compactas",
   "Hide data table": "Ocultar tabla de datos",
   "View data table": "Ver tabla de datos",
+  "Show data table": "Mostrar tabla de datos",
   "Export SVG": "Exportar SVG",
   "Export PNG 2x": "Exportar PNG 2x",
   "Export PNG 3x": "Exportar PNG 3x",
@@ -540,6 +546,7 @@ export function translate(text: string): string {
   const trimmed = text.replace(/\.+$/, "");
   if (trimmed !== text && ES[trimmed]) return ES[trimmed];
   const rules: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+    [/^Ignored (\d+) non-numeric (entry|entries) \(e\.g\., (.+)\)\.$/, (m) => `Se ignoraron ${m[1]} ${m[1] === "1" ? "entrada no numérica" : "entradas no numéricas"} (p. ej., ${m[3]}).`],
     [/^Added (.+) from a random sample of (\d+) rows\. Seed (\d+)\.$/, (m) => `Se agregó ${m[1]} de una muestra aleatoria de ${m[2]} filas. Semilla ${m[3]}.`],
     [/^Stored (\d+) sample statistics in (.+)\. Seed (\d+)\.$/, (m) => `Se guardaron ${m[1]} estadísticos muestrales en ${m[2]}. Semilla ${m[3]}.`],
     [/^Added (binomial|discrete uniform) column (.+) with seed (.+)\.$/, (m) => `Se agregó la columna ${m[1] === "binomial" ? "binomial" : "uniforme discreta"} ${m[2]} con semilla ${m[3]}.`],

@@ -472,6 +472,7 @@ caption { text-align: left; font-weight: 700; color: var(--navy); margin-bottom:
 th, td { border: 1px solid var(--border-subtle); padding: 0.22rem 0.45rem; text-align: left; }
 thead th { background: var(--soft); color: var(--text); border-bottom: 2px solid var(--border); }
 .chart { width: 100%; height: auto; display: block; background: var(--chart-bg); border: 1px solid var(--grid); border-radius: 8px; }
+.compact-curve svg.chart { max-height: 200px; }
 .chart text { font-variant-numeric: tabular-nums; }
 .chart-card { position: relative; overflow: visible; }
 .chart [data-tip]:focus { outline: 3px solid var(--focus); outline-offset: 2px; }

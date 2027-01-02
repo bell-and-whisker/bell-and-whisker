@@ -25,7 +25,7 @@ export function simulateSampleProportions(p: number, n: number, runs: number, se
     for (let i = 0; i < n; i++) if (rand() < p) successes += 1;
     proportions.push(successes / n);
   }
-  const summary = summaryMeasures({ values: proportions, n: proportions.length, missing: 0 });
+  const summary = summaryMeasures({ values: proportions, n: proportions.length, missing: 0, ignoredText: [] });
   return {
     proportions,
     mean: summary.mean,

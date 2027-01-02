@@ -6,6 +6,12 @@ export interface FrequencyRow {
   cumulativeRelative: number;
 }
 
+function withoutTrailingBlanks(cells: Array<string | number | null | undefined>): Array<string | number | null | undefined> {
+  let end = cells.length;
+  while (end > 0 && (cells[end - 1] === null || cells[end - 1] === undefined || String(cells[end - 1]).trim() === "")) end -= 1;
+  return cells.slice(0, end);
+}
+
 export function frequencyTable(
   cells: Array<string | number | null | undefined>,
   order: "value" | "worksheet" = "value",
@@ -13,7 +19,7 @@ export function frequencyTable(
   const counts = new Map<string, number>();
   const seen: string[] = [];
   let missing = 0;
-  for (const c of cells) {
+  for (const c of withoutTrailingBlanks(cells)) {
     const raw = c === null || c === undefined ? "" : String(c).trim();
     if (raw === "") {
       missing += 1;
@@ -54,7 +60,7 @@ export function groupedFrequencyTable(
   if (!(width > 0) || !Number.isFinite(start)) throw new Error("Bin start and a positive bin width are required.");
   const values: number[] = [];
   let missing = 0;
-  for (const cell of cells) {
+  for (const cell of withoutTrailingBlanks(cells)) {
     const raw = cell === null || cell === undefined ? "" : String(cell).trim();
     if (raw === "") {
       missing += 1;
