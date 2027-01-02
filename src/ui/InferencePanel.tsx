@@ -36,7 +36,7 @@ import {
   twoMeanZIntervalFromSummary,
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
-import { formatDisplay, formatInteger, formatPValue } from "../format/number";
+import { formatCompact, formatDisplay, formatPValue, formatWholeOrDisplay } from "../format/number";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
 import { t } from "../i18n/runtime";
@@ -835,7 +835,7 @@ export function InferenceDialog(props: {
                 const a = Number(next);
                 if (a > 0 && a < 0.5) {
                   const matched = alt === "two" ? 1 - a : 1 - 2 * a;
-                  if (matched > 0 && matched < 1) setLevel(formatDisplay(matched, 4));
+                  if (matched > 0 && matched < 1) setLevel(formatCompact(matched, 4));
                 }
               }}
             />
@@ -907,7 +907,9 @@ export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">,
 export function InferenceResult({ card, digits, onDigits, onEdit }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void; onEdit?: () => void }) {
   const showCell = (value: string | number, column: string) => {
     if (typeof value !== "number") return value;
-    if (column === "n" || column === "df" || column === "x" || column === "Observed" || column === "Missing or dropped" || column === "Category") return formatInteger(value);
+    if (column === "n" || column === "df" || column === "x" || column === "Observed" || column === "Missing or dropped" || column === "Category") {
+      return formatWholeOrDisplay(value, digits);
+    }
     return formatDisplay(value, digits);
   };
   const intervalOnly = card.intervalOnly === true || card.recipe?.goal === "interval";

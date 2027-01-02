@@ -3,23 +3,32 @@
 /**
  * Half-up rounding (5 always rounds away from zero) from a decimal string.
  * JavaScript's toFixed uses binary floating point, so 1.815.toFixed(2) is "1.81".
- * Display formatting snaps to 12 significant digits first so a computed mean
- * stored as 1.2349999999999999 still rounds as 1.235. roundHalfUp itself follows
- * the decimal text of the given number.
+ * A value within a few ULPs of a shorter decimal is snapped to that decimal so a
+ * computed mean stored as 1.2349999999999999 still rounds as 1.235. Values with
+ * more significant digits keep their own decimal text.
  */
 export function roundHalfUp(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
   const places = Math.max(0, Math.floor(digits));
-  const negative = value < 0 || Object.is(value, -0);
-  const raw = shortestDecimal(Math.abs(value));
+  const snapped = snapDust(value);
+  const negative = snapped < 0 || Object.is(snapped, -0);
+  const raw = shortestDecimal(Math.abs(snapped));
   const rounded = roundDecimalString(raw, places);
   if (isZeroDecimal(rounded)) return formatZero(places);
   return negative ? `-${rounded}` : rounded;
 }
 
-function snapNumber(value: number): number {
+/**
+ * Snap only binary dust. A 15-digit candidate is used when it is within one ULP
+ * of the value, which recovers 1.2349999999999999 as 1.235 without rewriting a
+ * genuine extra digit such as 999865233.5799135.
+ */
+export function snapDust(value: number): number {
   if (!Number.isFinite(value) || value === 0) return value;
-  return Number(value.toPrecision(12));
+  const candidate = Number(value.toPrecision(15));
+  if (!Number.isFinite(candidate) || candidate === value) return value;
+  const ulp = Math.abs(value) * Number.EPSILON;
+  return Math.abs(candidate - value) <= ulp ? candidate : value;
 }
 
 function formatZero(places: number): string {
@@ -112,22 +121,37 @@ export function formatFixed(x: number, digits = 4): string {
 /** Plain number for course copy: no commas, units, or thousands separators. */
 export function plainNumber(x: number): string {
   if (!Number.isFinite(x)) return "—";
-  if (Object.is(x, -0)) return "0";
+  if (Object.is(x, -0) || x === 0) return "0";
   return String(x);
+}
+
+function plainDigits(x: number): string {
+  if (!Number.isFinite(x)) return "—";
+  if (Object.is(x, -0) || x === 0) return "0";
+  const text = String(x);
+  return /e/i.test(text) ? expandScientific(text) : text;
 }
 
 export function formatDisplay(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
   if (digits < 0) return plainNumber(value);
-  return roundHalfUp(snapNumber(value), digits);
+  return roundHalfUp(value, digits);
 }
 
 /** Counts, sample sizes, and whole degrees of freedom stay integers. */
 export function formatInteger(value: number): string {
   if (!Number.isFinite(value)) return "—";
-  const snapped = snapNumber(value);
-  if (Math.abs(snapped - Math.round(snapped)) < 1e-9) return String(Math.round(snapped));
-  return plainNumber(snapped);
+  const snapped = snapDust(value);
+  if (snapped === Math.round(snapped)) return plainDigits(Math.round(snapped));
+  return plainNumber(value);
+}
+
+/** Whole counts stay integers. Fractional degrees of freedom keep the display digits. */
+export function formatWholeOrDisplay(value: number, digits: number): string {
+  if (!Number.isFinite(value)) return "—";
+  const snapped = snapDust(value);
+  if (snapped === Math.round(snapped)) return formatInteger(snapped);
+  return formatDisplay(value, digits);
 }
 
 export function formatPlaces(value: number, digits: number): string {
@@ -158,11 +182,15 @@ export function formatPercent(ratio: number, digits = 1): string {
 /** Course display rounding for graph labels, equations, and alt text. */
 export function formatTick(n: number): string {
   if (!Number.isFinite(n)) return "—";
-  const abs = Math.abs(n);
-  if (abs >= 1000) return Math.round(n).toLocaleString("en-US");
-  if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
-  if (abs >= 10) return trimTrailingZero(roundHalfUp(n, 1));
-  return formatNumber(n, 3);
+  const value = snapDust(n);
+  const abs = Math.abs(value);
+  if (abs >= 1000) return Math.round(value).toLocaleString("en-US");
+  if (Math.abs(value - Math.round(value)) < 1e-9) return String(Math.round(value));
+  if (abs >= 10) return trimTrailingZero(roundHalfUp(value, 1));
+  if (value === 0) return "0";
+  const precise = Number(value.toPrecision(3));
+  if (Math.abs(precise) >= 1e-7) return trimTrailingZero(plainDigits(precise));
+  return precise.toExponential();
 }
 
 export function formatCourseNumber(n: number): string {
