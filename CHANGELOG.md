@@ -4,6 +4,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Discrete calculators add =, <, and >. Confidence-interval mode hides the hypothesis test. Grid paste, undo, Chromebook layout, histogram bins, and missing-value notes are corrected. Frequency Table labels the existing grouped class-interval option. Menu labels did not change.
 - Added `Inference > Sample Size and Margin of Error`.
 - Label fingerprint: `dd5f20e463b5c4ed`
 - Chart PNG export buttons show PNG 2x and PNG 3x, with the full export names on the accessible labels. Menu labels did not change.

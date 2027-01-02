@@ -15,7 +15,7 @@ test("normal calculator, stem plot, and hub pass axe", async ({ page }) => {
   await expect(page.locator(".note")).toContainText("0.841345");
   await expect(page.locator("svg.chart desc")).toContainText(/0\.841345/);
   await page.getByLabel("Display decimal places").selectOption("4");
-  await page.getByRole("button", { name: "View data table" }).click();
+  await page.getByRole("button", { name: "Show data table" }).click();
   await assertChartA11y(page);
   await expectNoAxeViolations(page, "normal calculator");
 

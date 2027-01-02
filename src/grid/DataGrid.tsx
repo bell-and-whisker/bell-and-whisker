@@ -42,7 +42,40 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
   const [resizeCount, setResizeCount] = useState("1");
   const [resizeConfirm, setResizeConfirm] = useState(false);
   const resizeButtonRef = useRef<HTMLButtonElement>(null);
+  const undoStack = useRef<Array<{ columns: string[]; rows: string[][] }>>([]);
+  const redoStack = useRef<Array<{ columns: string[]; rows: string[][] }>>([]);
+  const applyingHistory = useRef(false);
   const rowH = density === "comfortable" ? 44 : 28;
+
+  const snapshot = () => ({ columns: columns.slice(), rows: rows.map((row) => row.slice()) });
+  const emitChange = (nextCols: string[], nextRows: string[][]) => {
+    if (!applyingHistory.current) {
+      undoStack.current.push(snapshot());
+      if (undoStack.current.length > 40) undoStack.current.shift();
+      redoStack.current = [];
+    }
+    onChange(nextCols, nextRows);
+  };
+  const undoEdit = () => {
+    const previous = undoStack.current.pop();
+    if (!previous) return;
+    redoStack.current.push(snapshot());
+    applyingHistory.current = true;
+    onChange(previous.columns, previous.rows);
+    applyingHistory.current = false;
+    setEditing(false);
+    onAnnounce("Undid the last grid edit.");
+  };
+  const redoEdit = () => {
+    const next = redoStack.current.pop();
+    if (!next) return;
+    undoStack.current.push(snapshot());
+    applyingHistory.current = true;
+    onChange(next.columns, next.rows);
+    applyingHistory.current = false;
+    setEditing(false);
+    onAnnounce("Redid the last grid edit.");
+  };
 
   const rowCount = Math.max(rows.length, 1);
   const colCount = Math.max(columns.length, 1);
@@ -123,12 +156,23 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
     while (next.length <= at.r) next.push(columns.map(() => ""));
     while (next[at.r].length <= at.c) next[at.r].push("");
     next[at.r][at.c] = value;
-    onChange(columns, next);
+    emitChange(columns, next);
     setEditing(false);
     onAnnounce(`Updated ${columns[at.c]} row ${at.r + 1}`);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (e.shiftKey) redoEdit();
+      else undoEdit();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      redoEdit();
+      return;
+    }
     if (editing) {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -247,12 +291,9 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
     }
   };
 
-  const onPaste = (e: React.ClipboardEvent) => {
-    const text = e.clipboardData.getData("text/plain");
-    if (!text) return;
-    e.preventDefault();
+  const applyPaste = (text: string) => {
     const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter((l, i, arr) => !(i === arr.length - 1 && l === ""));
-    const parsed = lines.map((line) => (line.includes("\t") ? line.split("\t") : line.split(",")));
+    const parsed = lines.map((line) => (line.includes("\t") ? line.split("\t") : line.includes(",") ? line.split(",") : [line]));
     const nextCols = columns.slice();
     const nextRows = rows.map((r) => r.slice());
     parsed.forEach((prow, i) => {
@@ -264,11 +305,21 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
           nextCols.push(`Column ${nextCols.length + 1}`);
           nextRows.forEach((row) => row.push(""));
         }
+        if (!nextRows[rr]) nextRows[rr] = nextCols.map(() => "");
         nextRows[rr][cc] = val;
       });
     });
-    onChange(nextCols, nextRows);
+    setEditing(false);
+    emitChange(nextCols, nextRows);
     onAnnounce(`Pasted ${parsed.length} row${parsed.length === 1 ? "" : "s"} starting at row ${focusRef.current.r + 1}`);
+  };
+
+  const onPaste = (e: React.ClipboardEvent) => {
+    const text = e.clipboardData.getData("text/plain");
+    if (!text) return;
+    e.preventDefault();
+    e.stopPropagation();
+    applyPaste(text);
   };
 
   const onCopy = (e: React.ClipboardEvent) => {
@@ -353,7 +404,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                 }
                 if (resizeAction === "add" && resizeTarget === "rows") {
                   const next = [...rows, ...Array.from({ length: count }, () => columns.map(() => ""))];
-                  onChange(columns, next);
+                  emitChange(columns, next);
                   onAnnounce(`Added ${count} rows`);
                   setResizeOpen(false);
                   return;
@@ -361,7 +412,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                 if (resizeAction === "add" && resizeTarget === "columns") {
                   const names = Array.from({ length: count }, (_, i) => `Column ${columns.length + i + 1}`);
                   const nextRows = rows.length ? rows.map((row) => [...row, ...names.map(() => "")]) : [names.map(() => "")];
-                  onChange([...columns, ...names], nextRows);
+                  emitChange([...columns, ...names], nextRows);
                   onAnnounce(`Added ${count} columns`);
                   setResizeOpen(false);
                   return;
@@ -374,7 +425,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                     setResizeConfirm(true);
                     return;
                   }
-                  onChange(columns, rows.slice(0, keep));
+                  emitChange(columns, rows.slice(0, keep));
                   onAnnounce(`Removed ${rows.length - keep} rows`);
                   setResizeOpen(false);
                   return;
@@ -386,7 +437,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                   setResizeConfirm(true);
                   return;
                 }
-                onChange(columns.slice(0, keep), rows.map((row) => row.slice(0, keep)));
+                emitChange(columns.slice(0, keep), rows.map((row) => row.slice(0, keep)));
                 onAnnounce(`Removed ${removedCols} columns`);
                 setResizeOpen(false);
               }}
@@ -443,7 +494,7 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                       if (!name) return;
                       const next = columns.slice();
                       next[c] = name;
-                      onChange(next, rows);
+                      emitChange(next, rows);
                       onAnnounce(`Renamed column to ${name}`);
                       setRenameCol(null);
                       focusHeader(c);
@@ -527,6 +578,23 @@ export function DataGrid({ columns, rows, caption, density, onChange, onAnnounce
                           value={draft}
                           autoFocus
                           onChange={(e) => setDraft(e.target.value)}
+                          onPaste={(e) => {
+                            const text = e.clipboardData.getData("text/plain");
+                            if (!text.includes("\t") && !text.includes("\n")) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            skipBlurCommit.current = true;
+                            applyPaste(text);
+                          }}
+                          onKeyDown={(e) => {
+                            if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
+                              e.preventDefault();
+                              skipBlurCommit.current = true;
+                              setEditing(false);
+                              if (e.key.toLowerCase() === "y" || e.shiftKey) redoEdit();
+                              else undoEdit();
+                            }
+                          }}
                           onBlur={() => {
                             if (skipBlurCommit.current) {
                               skipBlurCommit.current = false;

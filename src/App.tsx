@@ -27,6 +27,7 @@ import {
   countsFromSummary,
   simulateSampleProportions,
   histogramBins,
+  ignoredTextNote,
   locatorPercentile,
   sortedCopy,
   niceHistogramDefaults,
@@ -1577,7 +1578,7 @@ export function App() {
               </div>
             </div>
           )}
-          {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel key={probProc} proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
           {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
           {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
           {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
@@ -1799,7 +1800,9 @@ export function App() {
             setEditingInference(false);
             setResult({ kind: "notice", title: card.title, message: card.title });
             setMobileTab("results");
-            announceAfterDialog(`${card.title} computed. ${spokenMath(inferenceUi.inferenceDecision(card, displayDigits))}`);
+            announceAfterDialog(card.intervalOnly || card.recipe?.goal === "interval"
+              ? `${card.title} confidence interval computed.`
+              : `${card.title} computed. ${spokenMath(inferenceUi.inferenceDecision(card, displayDigits))}`);
             focusResults();
           }}
         />
@@ -2116,7 +2119,8 @@ function ProcedureDialog(props: {
       )}
       {proc === "frequency" && (
         <>
-          <label className="check"><input type="checkbox" checked={binNumeric} onChange={(e) => setBinNumeric(e.target.checked)} /> {t("Bin numerical values")}</label>
+          <label className="check"><input type="checkbox" checked={binNumeric} onChange={(e) => setBinNumeric(e.target.checked)} /> {t("Grouped frequency table (class intervals)")}</label>
+          <p className="note">{t("For numeric data, check Grouped frequency table to set a start and class width. Leave it unchecked for one row per distinct value.")}</p>
           {binNumeric && (
             <>
               <div className="field">
@@ -2318,6 +2322,7 @@ function ResultView(props: {
       <>
         <DisplayDigits digits={digits} onDigits={props.onDigits} />
         <p className="meta-line">n = {s.n} · missing = {s.missing} · Method: sample SD uses n − 1. Quartiles use the textbook locator method, L = (k/100)n.</p>
+        {ignoredTextNote(sample) && <p className="note" role="status">{ignoredTextNote(sample)}</p>}
         {s.n === 0 && <p className="alert" role="alert"><Phrase text={`No numeric values were found in ${result.column}. Blank cells, NA, and non-numeric text are skipped. Enter numbers, then compute again.`} /></p>}
         {s.n === 1 && <p className="note"><Phrase text="Only 1 numeric value is present. The mean, median, and quartiles equal that value. SD, SE, and variance need at least 2 values, so those cells show an em dash." /></p>}
         {s.n >= 2 && s.sd === 0 && <p className="note"><Phrase text="Every numeric value is the same, so the SD and variance are 0." /></p>}
@@ -2806,6 +2811,10 @@ function HistogramPanel(props: {
   const scale = props.scale ?? "frequency";
   const [startDraft, setStartDraft] = useState(String(start));
   const [widthDraft, setWidthDraft] = useState(String(width));
+  useEffect(() => {
+    setStartDraft(String(start));
+    setWidthDraft(String(width));
+  }, [props.column, start, width]);
   const bins = histogramBins(props.values, start, width);
   return (
     <>
@@ -2841,9 +2850,11 @@ function HistogramPanel(props: {
         />
       </form>
       <HistogramChart
+        key={`${props.column}-${props.values.length}-${start}-${width}`}
         column={props.column}
         bins={bins}
         n={props.values.length}
+        values={props.values}
         scale={scale}
         stats={(() => {
           const summary = summaryMeasures(collectNumeric(props.values.map(String)));

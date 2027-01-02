@@ -26,6 +26,7 @@ test("a saved session restores summary, one mean, and histogram results", async 
   await page.getByRole("menuitem", { name: "Histogram" }).click();
   await page.getByRole("button", { name: "Compute" }).click();
   await expect(page.getByRole("heading", { name: "Histogram" })).toBeVisible();
+  await page.getByRole("button", { name: "Show data table" }).click();
   const histogramTable = (await page.getByRole("table").filter({ hasText: /Frequency|Count|Bin/ }).first().innerText()).replace(/\s+/g, " ");
 
   const downloadPromise = page.waitForEvent("download");
@@ -44,6 +45,7 @@ test("a saved session restores summary, one mean, and histogram results", async 
   await page.getByLabel("Open project file").setInputFiles(path);
   await expect(page.getByRole("status")).toContainText("Project opened: 3 analyses restored");
   await expect(page.getByRole("heading", { name: "Histogram" })).toBeVisible();
+  await page.getByRole("button", { name: "Show data table" }).click();
   const restoredHistogram = (await page.getByRole("table").filter({ hasText: /Frequency|Count|Bin/ }).first().innerText()).replace(/\s+/g, " ");
   expect(restoredHistogram).toBe(histogramTable);
   await expectNoAxeViolations(page, "restored histogram");
