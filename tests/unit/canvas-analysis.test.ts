@@ -1,9 +1,25 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { canvasImportSummary, canvasPrivacyFlags, isIdentifyingHeader, parseCanvasSurveyCsv, parseSurveyNumber, shortColumnName } from "../../src/survey/canvas-analysis";
+import { canvasImportSummary, canvasPrivacyFlags, isCanvasSurveyCsv, isIdentifyingHeader, parseCanvasSurveyCsv, parseSurveyNumber, shortColumnName } from "../../src/survey/canvas-analysis";
 import { mergeSmallCategories, suppressSmallCategories } from "../../src/survey/k-anonymity";
 
 describe("Canvas survey import", () => {
+  it("does not treat a generic CSV with an id column as a Canvas survey", () => {
+    const generic = "id,val1,val2\n1,10,20\n2,11,21\n";
+    expect(isCanvasSurveyCsv(generic)).toBe(false);
+    expect(isCanvasSurveyCsv("id,score\n1,9\n")).toBe(false);
+    expect(isCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-classic-student-analysis.csv", "utf8"))).toBe(true);
+    expect(isCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-new-quizzes-named.csv", "utf8"))).toBe(true);
+    expect(isCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-anonymous-classic.csv", "utf8"))).toBe(true);
+  });
+
+  it("lists the Canvas columns that were removed", () => {
+    const result = parseCanvasSurveyCsv(readFileSync("tests/fixtures/canvas-classic-student-analysis.csv", "utf8"));
+    expect(result.strippedColumns).toEqual(expect.arrayContaining(["name", "id", "sis_id", "section", "submitted", "attempt"]));
+    expect(canvasImportSummary(result)).toMatch(/Removed columns:/);
+    expect(canvasImportSummary(result)).toMatch(/sis_id/);
+  });
+
   it("parses common numeric answers and rejects text", () => {
     expect(parseSurveyNumber("7")).toBe("7");
     expect(parseSurveyNumber("7.5 hrs")).toBe("7.5");

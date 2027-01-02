@@ -79,6 +79,14 @@ interface ManifestEntry {
   benchmark?: boolean;
 }
 
+type ActiveView =
+  | { kind: "empty" }
+  | { kind: "analysis" }
+  | { kind: "probability"; proc: ProbProc }
+  | { kind: "hub" }
+  | { kind: "outlier" }
+  | { kind: "survey" };
+
 type ResultKind =
   | "summary"
   | "frequency"
@@ -196,6 +204,7 @@ export function App() {
   const [result, setResult] = useState<ResultState | null>(null);
   const [mobileTab, setMobileTab] = useState<"data" | "analyze" | "results">("data");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<ActiveView>({ kind: "empty" });
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [surveyTab, setSurveyTab] = useState<"build" | "take" | "merge">("build");
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
@@ -239,18 +248,22 @@ export function App() {
   });
   const probabilityUi = useFeature(Boolean(probProc), "probability", () => import("./ui/ProbabilityPanel"), () => {
     setProbProc(null);
+    setActiveView({ kind: "empty" });
     setFeatureLoadError("The probability calculator could not be opened. Choose it again.");
   });
   const hubUi = useFeature(hubOpen, "simulate-hub", () => import("./ui/SimulateHub"), () => {
     setHubOpen(false);
+    setActiveView({ kind: "empty" });
     setFeatureLoadError("The simulations hub could not be opened. Choose it again.");
   });
   const outlierUi = useFeature(outlierOpen, "outlier-sim", () => import("./ui/OutlierSim"), () => {
     setOutlierOpen(false);
+    setActiveView({ kind: "empty" });
     setFeatureLoadError("The outlier demo could not be opened. Choose it again.");
   });
   const surveyUi = useFeature(surveyOpen, "survey", () => import("./ui/SurveyPanel"), () => {
     setSurveyOpen(false);
+    setActiveView({ kind: "empty" });
     setFeatureLoadError("The survey tools could not be opened. Choose them again.");
   });
   const helpUi = useFeature(Boolean(helpTopic), "help", () => import("./ui/HelpPages"), () => {
@@ -427,7 +440,7 @@ export function App() {
           const def = survey.validateDefinition(raw);
           setHostedSurvey(def);
           setSurveyTab("take");
-          setSurveyOpen(true);
+          claimPanel({ kind: "survey" });
           setResult({ kind: "notice", title: def.title, message: "Survey" });
           setMobileTab("results");
           announce(`Opened survey ${def.title}.`);
@@ -512,14 +525,14 @@ export function App() {
     const untitled = datasetName === "Untitled workspace";
     const place = untitled ? "" : datasetName;
     let lead = "";
-    if (inferenceCard) lead = `${inferenceCard.title} results`;
-    else if (probProc && result?.title) lead = `${result.title} results`;
-    else if (result && result.kind !== "notice") lead = `${result.title} results`;
-    else if (surveyOpen) lead = "Survey";
-    else if (hubOpen) lead = "Simulations Hub";
+    if (activeView.kind === "analysis" && inferenceCard) lead = `${inferenceCard.title} results`;
+    else if (activeView.kind === "probability") lead = `${result?.title ?? "Probability"} results`;
+    else if (activeView.kind === "analysis" && result && result.kind !== "notice") lead = `${result.title} results`;
+    else if (activeView.kind === "survey") lead = "Survey";
+    else if (activeView.kind === "hub") lead = "Simulations Hub";
     else if (result?.kind === "notice" && result.title) lead = result.title;
     document.title = [lead, place, "Bell and Whisker"].filter(Boolean).join(" – ");
-  }, [datasetName, result, inferenceCard, probProc, surveyOpen, hubOpen]);
+  }, [datasetName, result, inferenceCard, activeView]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -610,9 +623,11 @@ export function App() {
       if (recipe.options.proc) {
         const inference = await loadFeature("inference", () => import("./ui/InferencePanel"));
         const card = inference.computeInference(inferenceRecipeFromOptions(recipe.options), cols, dataRows, cols.filter((name) => collectNumeric(columnCells(name, cols, dataRows)).n > 0));
+        claimPanel({ kind: "analysis" });
         setInferenceCard({ ...card, recipe: inferenceRecipeFromOptions(recipe.options) });
         setResult({ kind: "notice", title: card.title, message: card.title });
       } else {
+        claimPanel({ kind: "analysis" });
         setInferenceCard(null);
         setResult({
           kind: recipe.id as ResultState["kind"],
@@ -747,10 +762,8 @@ export function App() {
   }
 
   function openProc(proc: string, cols = columns, x?: string, y?: string, dataRows = rows) {
-    setSurveyOpen(false);
+    claimPanel({ kind: "analysis" });
     setInferenceCard(null);
-    setProbProc(null);
-    setHubOpen(false);
     const numeric = cols.filter((c) => collectNumeric(columnCells(c, cols, dataRows)).n > 0);
     const first = numeric[0] ?? cols[0];
     const second = numeric[1] ?? cols[1] ?? first;
@@ -774,6 +787,15 @@ export function App() {
     }
   }
 
+  function claimPanel(view: ActiveView) {
+    setActiveView(view);
+    setProbProc(view.kind === "probability" ? view.proc : null);
+    setSurveyOpen(view.kind === "survey");
+    setHubOpen(view.kind === "hub");
+    setOutlierOpen(view.kind === "outlier");
+    if (view.kind !== "analysis") setInferenceCard(null);
+  }
+
   function columnCells(name: string, cols = columns, dataRows = rows): string[] {
     const i = cols.indexOf(name);
     if (i < 0) return [];
@@ -788,7 +810,7 @@ export function App() {
     setOpenMenu(null);
     if (item.proc !== "outlier") setOutlierOpen(false);
     if (item.sprint2) {
-      setSurveyOpen(false);
+      claimPanel({ kind: "analysis" });
       setResult({
         kind: "notice",
         title: item.label,
@@ -800,11 +822,8 @@ export function App() {
       return;
     }
     if (item.proc && ["normal", "t", "chisq", "f", "binomial", "custom"].includes(item.proc)) {
-      setSurveyOpen(false);
-      setInferenceCard(null);
-      setHubOpen(false);
       setFeatureLoadError(null);
-      setProbProc(item.proc as ProbProc);
+      claimPanel({ kind: "probability", proc: item.proc as ProbProc });
       setResult({ kind: "notice", title: item.label, message: item.label });
       setMobileTab("results");
       announce(`${item.label} calculator is open.`);
@@ -817,11 +836,7 @@ export function App() {
       return;
     }
     if (item.proc === "outlier") {
-      setSurveyOpen(false);
-      setProbProc(null);
-      setHubOpen(false);
-      setInferenceCard(null);
-      setOutlierOpen(true);
+      claimPanel({ kind: "outlier" });
       setResult({ kind: "notice", title: "Outlier Demo", message: "Outlier demo" });
       setMobileTab("results");
       announce("Outlier demo is open. Move the marked point and watch the mean, median, or fitted line.");
@@ -829,10 +844,7 @@ export function App() {
       return;
     }
     if (item.proc === "hub") {
-      setSurveyOpen(false);
-      setProbProc(null);
-      setOutlierOpen(false);
-      setHubOpen(true);
+      claimPanel({ kind: "hub" });
       setResult({ kind: "notice", title: "Simulations Hub", message: "Hub" });
       setMobileTab("results");
       announce("Simulations hub is open.");
@@ -855,7 +867,7 @@ export function App() {
     }
     if (item.proc === "survey") {
       setSurveyTab("build");
-      setSurveyOpen(true);
+      claimPanel({ kind: "survey" });
       setResult({ kind: "notice", title: "Survey Builder & Merger (legacy)", message: "This builder is a legacy option. The recommended path is a Canvas survey." });
       setMobileTab("results");
       announce("Legacy survey builder, response form, and merger are open.");
@@ -872,6 +884,7 @@ export function App() {
       return;
     }
     if (item.proc === "sampling-dist") {
+      claimPanel({ kind: "analysis" });
       setResult({ kind: "sampling-dist", title: "Sampling Distribution", simP: "0.5", simN: "30", simRuns: "1000", simSeed: "1" });
       setMobileTab("results");
       announce("Sampling Distribution is open.");
@@ -1015,8 +1028,7 @@ export function App() {
     setRows(nextRows);
     setLastSim(request);
     setRecipes((current) => [...current, { id: request.kind, options: simulatorRecipeOptions(request, seed) }]);
-    setSurveyOpen(false);
-    setHubOpen(false);
+    claimPanel({ kind: "analysis" });
     const summary = simulationSummary(request, simColumns.current, nextColumns, nextRows, seed, table.rows.length, sims.diceSumProbability);
     setResult({ kind: "notice", title: request.kind === "coins" ? "Coin Flips" : request.kind === "dice" ? "Dice Rolls" : "Card Draws", message: summary.text });
     setMobileTab("results");
@@ -1033,9 +1045,7 @@ export function App() {
       setDatasetName(parsed.datasetName || file.name);
       setDatasetSlug(parsed.datasetSlug);
       setLoadError(null);
-      setSurveyOpen(false);
-      setProbProc(null);
-      setHubOpen(false);
+      claimPanel({ kind: "empty" });
       if (parsed.schemaVersion !== 2 || parsed.recipes.length === 0) {
         setRecipes([]);
         setResult(null);
@@ -1103,6 +1113,7 @@ export function App() {
         }
       }
       setRecipes(restored);
+      claimPanel({ kind: "analysis" });
       setInferenceCard(lastCard);
       setResult(lastCard ? { kind: "notice", title: lastCard.title, message: lastCard.title } : lastResult);
       setMobileTab("results");
@@ -1521,7 +1532,7 @@ export function App() {
                     const perf = (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf ?? {};
                     perf.summaryHistMs = ms;
                     (window as unknown as { __bwPerf?: Record<string, number> }).__bwPerf = perf;
-                    setSurveyOpen(false);
+                    claimPanel({ kind: "analysis" });
                     setInferenceCard(null);
                     setResult({ kind: "summary", title: "Summary Measures", column: col });
                     setMobileTab("results");
@@ -1548,28 +1559,20 @@ export function App() {
             <h2 id="results-h" tabIndex={-1}>{tx(result?.title ?? "Analysis")}</h2>
             {result && <span className="pill">{tx(result.title)}</span>}
           </div>
-          {!result && !probProc && !hubOpen && !outlierOpen && !surveyOpen && (
+          {activeView.kind === "empty" && !result && (
             <div className="quick-start-card">
               <h3>{tx("Ready to analyze")}</h3>
               <p>{tx("Load a course dataset or paste data into the grid, then pick a procedure from the top menu.")}</p>
               <div className="quick-start">
                 <button type="button" className="secondary" onClick={(e) => { dialogReturnFocus.current = e.currentTarget; setPickerOpen(true); }}>{tx("Open a course dataset")}</button>
                 <button type="button" className="secondary" onClick={() => {
-                  setSurveyOpen(false);
-                  setInferenceCard(null);
-                  setHubOpen(false);
-                  setOutlierOpen(false);
-                  setProbProc("normal");
+                  claimPanel({ kind: "probability", proc: "normal" });
                   setResult({ kind: "notice", title: "Normal Distribution", message: "Normal Distribution" });
                   setMobileTab("results");
                   announce("Normal Distribution calculator is open.");
                 }}>{tx("Try Normal calculator")}</button>
                 <button type="button" className="secondary" onClick={() => {
-                  setSurveyOpen(false);
-                  setProbProc(null);
-                  setHubOpen(false);
-                  setInferenceCard(null);
-                  setOutlierOpen(true);
+                  claimPanel({ kind: "outlier" });
                   setResult({ kind: "notice", title: "Outlier Demo", message: "Outlier demo" });
                   setMobileTab("results");
                   announce("Outlier demo is open. Move the marked point and watch the mean, median, or fitted line.");
@@ -1577,19 +1580,19 @@ export function App() {
               </div>
             </div>
           )}
-          {probProc && !surveyOpen && probabilityUi && <probabilityUi.ProbabilityPanel proc={probProc} digits={displayDigits} onDigits={setDisplayDigits} />}
-          {hubOpen && !surveyOpen && hubUi && <hubUi.SimulateHub />}
-          {outlierOpen && !surveyOpen && outlierUi && <outlierUi.OutlierSim />}
-          {inferenceCard && inferenceUi && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
+          {activeView.kind === "probability" && probabilityUi && <probabilityUi.ProbabilityPanel proc={activeView.proc} digits={displayDigits} onDigits={setDisplayDigits} />}
+          {activeView.kind === "hub" && hubUi && <hubUi.SimulateHub />}
+          {activeView.kind === "outlier" && outlierUi && <outlierUi.OutlierSim />}
+          {activeView.kind === "analysis" && inferenceCard && inferenceUi && (
             <>
               {inferenceCard.recipe?.where && decodeWhere(inferenceCard.recipe.where) && <p className="meta-line">{tx("Where")}: {describeWhere(decodeWhere(inferenceCard.recipe.where)!)}. {rowsMatching(columns, rows, decodeWhere(inferenceCard.recipe.where)).length} {tx("rows used")}. {tx("The table itself stays the same.")}</p>}
               <inferenceUi.InferenceResult card={inferenceCard} digits={displayDigits} onDigits={setDisplayDigits} onEdit={() => { setInferenceEdit(inferenceCard.recipe ?? null); setEditingInference(true); setInferenceProc(inferenceCard.recipe?.proc ?? null); }} />
             </>
           )}
-          {surveyOpen && surveyUi && (
+          {activeView.kind === "survey" && surveyUi && (
             <surveyUi.SurveyPanel initialTab={surveyTab} hosted={hostedSurvey} onAnnounce={announce} />
           )}
-          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result?.kind === "notice" && (
+          {activeView.kind === "analysis" && !inferenceCard && result?.kind === "notice" && (
             <div className="note">
               <p>{result.message}</p>
               {result.replacedBy && (
@@ -1602,7 +1605,7 @@ export function App() {
               )}
             </div>
           )}
-          {!surveyOpen && !inferenceCard && !probProc && !hubOpen && !outlierOpen && result && result.kind !== "notice" && (
+          {activeView.kind === "analysis" && !inferenceCard && result && result.kind !== "notice" && (
             <>
             {result.where && <p className="meta-line">{tx("Where")}: {describeWhere(result.where)}. {rowsMatching(columns, rows, result.where).length} {tx("rows used")}. {tx("The table itself stays the same.")}</p>}
             <ChartActionsContext.Provider value={(
@@ -1632,7 +1635,7 @@ export function App() {
             </ChartActionsContext.Provider>
             </>
           )}
-          {(inferenceCard || (result && result.kind !== "notice" && !["histogram", "boxplot", "dotplot", "bar", "pie", "scatter", "regression", "qq", "timeseries"].includes(result.kind))) && !surveyOpen && !probProc && !hubOpen && !outlierOpen && (
+          {activeView.kind === "analysis" && (inferenceCard || (result && result.kind !== "notice" && !["histogram", "boxplot", "dotplot", "bar", "pie", "scatter", "regression", "qq", "timeseries"].includes(result.kind))) && (
             <div className="btnrow">
               <button type="button" className="secondary" onClick={copyAnalysisLink}>{tx("Copy link to this analysis")}</button>
               <button type="button" className="secondary" onClick={copyAnalysisSteps}>{tx("Copy steps")}</button>
@@ -1677,6 +1680,7 @@ export function App() {
             setCanvasShareOk(false);
             setCanvasSharePrompt(false);
             setCanvasReview(null);
+            claimPanel({ kind: "empty" });
             setResult(null);
             const openedColumns = nextColumns.map((name, index) => ({
               name,
@@ -1789,7 +1793,7 @@ export function App() {
             focusResultsHeading();
             setInferenceProc(null);
             setInferenceEdit(null);
-            setSurveyOpen(false);
+            claimPanel({ kind: "analysis" });
             setInferenceCard(card);
             if (card.recipe) {
               setRecipes((current) => editingInference && current.length > 0
@@ -1834,7 +1838,7 @@ export function App() {
           onCompute={(next) => {
             focusResultsHeading();
             setDialog(null);
-            setSurveyOpen(false);
+            claimPanel({ kind: "analysis" });
             setInferenceCard(null);
             setResult(next);
             setRecipes((current) => [...current, { id: next.kind, options: recipeOptions(next) }]);
