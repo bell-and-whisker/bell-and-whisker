@@ -1,4 +1,5 @@
 import type { Alternative } from "./inference";
+import { roundHalfUp } from "./format";
 
 export type InterpretKind =
   | "one-prop"
@@ -54,7 +55,7 @@ function named(name: string): string {
 
 function num(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
-  return value.toFixed(digits);
+  return roundHalfUp(value, digits);
 }
 
 function pct(level: number): string {
@@ -68,8 +69,8 @@ function decision(pValue: number, alpha: number): "reject" | "fail" {
 
 function pText(pValue: number, digits: number): string {
   const floor = 10 ** -digits;
-  if (pValue < floor) return `less than ${floor.toFixed(digits)}`;
-  return pValue.toFixed(digits);
+  if (pValue < floor) return `less than ${roundHalfUp(floor, digits)}`;
+  return roundHalfUp(pValue, digits);
 }
 
 /** Plain-language sentences for one confidence interval and, when present, one test. */

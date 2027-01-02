@@ -35,6 +35,7 @@ export function CanvasImportReview(props: {
     droppedBlank: props.initial.droppedBlank,
     unparsedNumbers: applied.unparsedNumbers,
     droppedEarlierAttempts: props.initial.droppedEarlierAttempts,
+    strippedColumns: props.initial.strippedColumns,
   });
   const categorical = columns.map((column) => column.type === "choice");
 
@@ -89,6 +90,11 @@ export function CanvasImportReview(props: {
         </div>
       )}
       <p className="note"><Phrase text="Names, Canvas IDs, sections, attempts, timestamps, and scores are not included. Rename a column or change its type before opening." /></p>
+      {props.initial.strippedColumns.length > 0 && (
+        <p className="note">
+          <Phrase text="Removed columns:" /> {props.initial.strippedColumns.join(", ")}
+        </p>
+      )}
       <div className="tablewrap" tabIndex={0} role="region" aria-label={t("Canvas survey columns")}>
         <table>
           <caption><Phrase text="Columns to open" /></caption>
