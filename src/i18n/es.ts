@@ -506,8 +506,6 @@ const MORE: Record<string, string> = {
   "The probabilities must add to 1.": "Las probabilidades deben sumar 1.",
   "That probability is not defined for this discrete distribution.": "Esa probabilidad no está definida para esta distribución discreta.",
   "The probability must be strictly between 0 and 1.": "La probabilidad debe estar estrictamente entre 0 y 1.",
-  "Enter a probability, or edit x to compute a probability.": "Escriba una probabilidad, o edite x para calcular una probabilidad.",
-  "Number of trials must be 10,000 or fewer.": "El número de ensayos debe ser 10,000 o menos.",
   "Enter the number of trials and the success probability.": "Escriba el número de ensayos y la probabilidad de éxito.",
   "Enter the summary values.": "Escriba los valores de resumen.",
   "Enter the null proportion.": "Escriba la proporción nula.",

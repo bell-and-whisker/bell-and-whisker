@@ -109,7 +109,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       }
       if (tab === "between" || driver === "x" || (probBlank && xFilled)) {
         const area = computeArea();
-        const next = { text: `${area.description.replace(/\s*=\s*[^=]*$/, "")} = ${formatFixed(area.probability, digits)}`, probability: area.probability };
+        const next = { text: `${area.description.replace(/=.*/, "")}= ${formatFixed(area.probability, digits)}`, probability: area.probability };
         setProb(formatFixed(area.probability, digits));
         setComputed(next);
         return next;
@@ -210,9 +210,7 @@ export function ProbabilityPanel({ proc, digits, onDigits }: { proc: ProbProc; d
       return kind === "between" ? v >= lo && v <= hi : v <= lo || v >= hi;
     };
     if (proc === "binomial") {
-      const trials = Number(n);
-      if (!Number.isInteger(trials) || trials < 0 || trials > 10000) return { xs: [], ys: [], shade, discrete: true };
-      const masses = binomialMasses(trials, Number(p));
+      const masses = binomialMasses(Number(n) || 0, Number(p));
       return { xs: masses.map((m) => m.k), ys: masses.map((m) => m.p), shade, discrete: true };
     }
     if (proc === "custom") {
@@ -373,7 +371,6 @@ function requireDf(value: number, label: string) {
 
 function requireBinomial(n: number, p: number) {
   if (!Number.isInteger(n) || n < 0) throw new Error("Number of trials must be an integer 0 or greater.");
-  if (n > 10000) throw new Error("Number of trials must be 10,000 or fewer.");
   if (!(p >= 0 && p <= 1)) throw new Error("Success probability must be between 0 and 1.");
 }
 

@@ -351,9 +351,9 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
   }
 
   if (proc === "gof") {
-    const grouped = mode === "data" ? frequencyFromColumn(cells(columns, rows, column)) : null;
-    const observed = grouped ? grouped.counts : summary.split(",").map((s) => Number(s.trim()));
-    const categories = grouped ? grouped.labels : observed.map((_, i) => String(i + 1));
+    const observed = mode === "data"
+      ? frequencyFromColumn(cells(columns, rows, column))
+      : summary.split(",").map((s) => Number(s.trim()));
     if (observed.length < 2 || observed.some((v) => !Number.isFinite(v) || v < 0)) throw new Error("Enter at least two observed counts.");
     const expected = expectedForGof(group, observed.length, columns, rows, column, mode);
     const result = chiSquareGof(observed, expected);
@@ -363,7 +363,7 @@ const successChoices = [...new Set(cells(columns, rows, column).map((v) => v.tri
       hypotheses: "H₀: the category proportions equal the hypothesized proportions. Hₐ: at least one proportion differs.",
       sampleCaption: "Observed and expected counts",
       sampleColumns: ["Category", "Observed", "Expected", "Contribution"],
-      sampleRows: observed.map((o, i) => [categories[i] ?? String(i + 1), o, result.expected[i], result.expected[i] > 0 ? ((o - result.expected[i]) ** 2) / result.expected[i] : 0]),
+      sampleRows: observed.map((o, i) => [i + 1, o, result.expected[i], result.expected[i] > 0 ? ((o - result.expected[i]) ** 2) / result.expected[i] : 0]),
       testCaption: "Chi-square goodness-of-fit test",
       testColumns: ["χ²", "df", "P-value", "n"],
       testRows: [[result.statistic, result.df, result.pValue, result.n]],
@@ -1034,14 +1034,14 @@ function MathHeader({ text }: { text: string }) {
   return <>{parts.map((part, i) => part === "p0" ? <MathMark key={i} mark="p0" /> : part)}</>;
 }
 
-function frequencyFromColumn(values: string[]): { labels: string[]; counts: number[] } {
+function frequencyFromColumn(values: string[]): number[] {
   const counts = new Map<string, number>();
   for (const v of values) {
     const t = v.trim();
     if (!t) continue;
     counts.set(t, (counts.get(t) ?? 0) + 1);
   }
-  return { labels: [...counts.keys()], counts: [...counts.values()] };
+  return [...counts.values()];
 }
 
 function parseExpectedSpec(spec: string): { kind: string; text: string; column: string } {
