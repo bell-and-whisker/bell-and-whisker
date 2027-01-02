@@ -11,6 +11,7 @@ Bell and Whisker uses six tool-neutral top menus. These labels are the ui-v1 con
 - Workspace > Export CSV
 - Workspace > Add Column
 - Workspace > Rename Column
+- Rename a column by double-clicking its header, or by focusing the header and pressing Enter or F2. Escape cancels.
 - Workspace > Copy Data
 - Workspace > Paste Data
 - Workspace > Save Project

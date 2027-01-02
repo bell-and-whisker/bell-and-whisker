@@ -42,11 +42,17 @@ export function parseNumericCell(raw: string | number | null | undefined): numbe
   return Number.isFinite(n) ? n : null;
 }
 
+function isBlankCell(value: string | number | null | undefined): boolean {
+  return value === null || value === undefined || String(value).trim() === "";
+}
+
 export function collectNumeric(cells: Array<string | number | null | undefined>): NumericSample {
+  let end = cells.length;
+  while (end > 0 && isBlankCell(cells[end - 1])) end -= 1;
   const values: number[] = [];
   let missing = 0;
-  for (const c of cells) {
-    const n = parseNumericCell(c);
+  for (let i = 0; i < end; i++) {
+    const n = parseNumericCell(cells[i]);
     if (n === null) missing += 1;
     else values.push(n);
   }

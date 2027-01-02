@@ -7,8 +7,10 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 - Added `Inference > Sample Size and Margin of Error`.
 - Label fingerprint: `dd5f20e463b5c4ed`
 - Chart PNG export buttons show PNG 2x and PNG 3x, with the full export names on the accessible labels. Menu labels did not change.
+- Columns are renamed from the header. Resize adds or removes rows or columns. Trailing blank cells are not counted as missing. Menu labels did not change.
+- Removed the publisher disclaimer from the footer and docs, and removed the old numeric dataset-id map. Menu labels did not change.
 - Simulate dialogs and the Normal Distribution calculator show an error and can be opened again if their script fails to load. Correlation charts no longer share one clip path. Menu labels did not change.
-- The data grid uses arrow keys and Tab to move between cells. Escape, then Tab, leaves the grid. Menu labels did not change.
+- The data grid uses arrow keys and Tab to move between cells and column headers. Enter or F2 renames a focused header or edits a cell. Escape, then Tab, leaves the grid. Menu labels did not change.
 - Summary Measures, Boxplot, and Scatterplot can group by a categorical column. Scatterplot groups use both color and shape, with a legend. Menu labels did not change.
 - Where and Graph labels start collapsed. Chart export rows include Copy link and Copy steps. Menu labels did not change.
 

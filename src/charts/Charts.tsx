@@ -339,6 +339,7 @@ function CenterMarkers(props: {
           <line x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.bg} strokeWidth={6} />
           <line data-plot-mark="mean" x1={meanX} x2={meanX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.mean} strokeWidth={2.5} />
           <polygon data-plot-mark="mean-cap" points={`${meanX},${PLOT.top - 7} ${meanX + 6},${PLOT.top} ${meanX},${PLOT.top + 7} ${meanX - 6},${PLOT.top}`} fill={chart.mean} stroke={chart.bg} strokeWidth={1.5} />
+          <rect x={(close ? meanX - 8 : meanX) - (close ? 78 : 39)} y={PLOT.top - 24} width={78} height={16} rx={3} fill={chart.bg} />
           <text x={close ? meanX - 8 : meanX} y={PLOT.top - 10} textAnchor={close ? "end" : "middle"} fontSize={13} fill={chart.mean}>Mean {formatTick(props.stats.mean)}</text>
         </g>
       )}
@@ -347,6 +348,7 @@ function CenterMarkers(props: {
           <line x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.bg} strokeWidth={6} strokeDasharray="6 4" />
           <line data-plot-mark="median" x1={medianX} x2={medianX} y1={PLOT.top} y2={PLOT.bottom} stroke={chart.median} strokeWidth={2.5} strokeDasharray="6 4" />
           <circle data-plot-mark="median-cap" cx={medianX} cy={PLOT.top} r={5.5} fill={chart.bg} stroke={chart.median} strokeWidth={2.5} />
+          <rect x={(close ? medianX + 8 : medianX) - (close ? 0 : 46)} y={(close ? PLOT.top + 28 : PLOT.top - 10) - 13} width={92} height={16} rx={3} fill={chart.bg} />
           <text x={close ? medianX + 8 : medianX} y={close ? PLOT.top + 28 : PLOT.top - 10} textAnchor={close ? "start" : "middle"} fontSize={13} fill={chart.median}>Median {formatTick(props.stats.median)}</text>
         </g>
       )}
@@ -372,7 +374,7 @@ export function HistogramChart(props: { column: string; bins: HistogramBin[]; n:
   const xMin = props.bins[0]?.start ?? 0;
   const xMax = props.bins[props.bins.length - 1]?.end ?? 1;
   const yTicks = ticksInside(0, maxCount * 1.08, 5).filter((t) => t >= 0);
-  const yMax = Math.max(maxCount, yTicks[yTicks.length - 1] ?? maxCount);
+  const yMax = Math.max(maxCount * 1.15, yTicks[yTicks.length - 1] ?? 0, maxCount + (scale === "frequency" ? 1 : 0.05));
   const xMap = (v: number) => PLOT.left + ((v - xMin) / (xMax - xMin || 1)) * PLOT_W;
   const yMap = (v: number) => PLOT.bottom - (v / (yMax || 1)) * PLOT_H;
   const clipId = `clip-hist-${props.column.replace(/\W/g, "")}`;
@@ -796,8 +798,8 @@ export function ScatterChart(props: {
       </g>
       {equation && (
         <g>
-          <rect x={PLOT.left + 12} y={PLOT.top + 8} width={292} height={26} rx={6} fill={chart.shadeFill} stroke={chart.series2} />
-          <text x={PLOT.left + 158} y={PLOT.top + 26} textAnchor="middle" fontSize={13} fontWeight={700} fill={chart.series2}>
+          <rect x={PLOT.left + 12} y={6} width={292} height={26} rx={6} fill={chart.bg} stroke={chart.series2} />
+          <text x={PLOT.left + 158} y={24} textAnchor="middle" fontSize={13} fontWeight={700} fill={chart.series2}>
             {equation}
           </text>
         </g>
