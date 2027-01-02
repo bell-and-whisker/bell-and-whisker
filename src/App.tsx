@@ -201,7 +201,11 @@ export function App() {
   const [hostedSurvey, setHostedSurvey] = useState<SurveyDefinition | null>(null);
   const [inferenceProc, setInferenceProc] = useState<InferenceProc | null>(null);
   const [sampleSizeOpen, setSampleSizeOpen] = useState(false);
-  const sampleSizeUi = useFeature(sampleSizeOpen, "sample-size", () => import("./ui/SampleSizeDialog"));
+  const [featureLoadError, setFeatureLoadError] = useState<string | null>(null);
+  const sampleSizeUi = useFeature(sampleSizeOpen, "sample-size", () => import("./ui/SampleSizeDialog"), () => {
+    setSampleSizeOpen(false);
+    setFeatureLoadError("Sample Size and Margin of Error could not be opened. Choose it again.");
+  });
   const [inferenceEdit, setInferenceEdit] = useState<import("./ui/InferencePanel").InferenceRecipe | null>(null);
   const [editingInference, setEditingInference] = useState(false);
   const [inferenceCard, setInferenceCard] = useState<InferenceCard | null>(null);
@@ -229,15 +233,42 @@ export function App() {
   const canvasFileRef = useRef<HTMLInputElement>(null);
   const [cleanedCsv, setCleanedCsv] = useState<string | null>(null);
   const [canvasReview, setCanvasReview] = useState<CanvasImportResult | null>(null);
-  const inferenceUi = useFeature(Boolean(inferenceProc || inferenceCard), "inference", () => import("./ui/InferencePanel"));
-  const probabilityUi = useFeature(Boolean(probProc), "probability", () => import("./ui/ProbabilityPanel"));
-  const hubUi = useFeature(hubOpen, "simulate-hub", () => import("./ui/SimulateHub"));
-  const outlierUi = useFeature(outlierOpen, "outlier-sim", () => import("./ui/OutlierSim"));
-  const surveyUi = useFeature(surveyOpen, "survey", () => import("./ui/SurveyPanel"));
-  const helpUi = useFeature(Boolean(helpTopic), "help", () => import("./ui/HelpPages"));
-  const canvasUi = useFeature(Boolean(canvasReview), "canvas-review", () => import("./ui/CanvasImportReview"));
-  const simulatorUi = useFeature(Boolean(simKind), "simulator-dialog", () => import("./ui/SimulatorDialog"));
-  const transformUi = useFeature(transformOpen, "transform", () => import("./ui/TransformPanel"));
+  const inferenceUi = useFeature(Boolean(inferenceProc || inferenceCard), "inference", () => import("./ui/InferencePanel"), () => {
+    setInferenceProc(null);
+    setFeatureLoadError("The inference dialog could not be opened. Choose it again.");
+  });
+  const probabilityUi = useFeature(Boolean(probProc), "probability", () => import("./ui/ProbabilityPanel"), () => {
+    setProbProc(null);
+    setFeatureLoadError("The probability calculator could not be opened. Choose it again.");
+  });
+  const hubUi = useFeature(hubOpen, "simulate-hub", () => import("./ui/SimulateHub"), () => {
+    setHubOpen(false);
+    setFeatureLoadError("The simulations hub could not be opened. Choose it again.");
+  });
+  const outlierUi = useFeature(outlierOpen, "outlier-sim", () => import("./ui/OutlierSim"), () => {
+    setOutlierOpen(false);
+    setFeatureLoadError("The outlier demo could not be opened. Choose it again.");
+  });
+  const surveyUi = useFeature(surveyOpen, "survey", () => import("./ui/SurveyPanel"), () => {
+    setSurveyOpen(false);
+    setFeatureLoadError("The survey tools could not be opened. Choose them again.");
+  });
+  const helpUi = useFeature(Boolean(helpTopic), "help", () => import("./ui/HelpPages"), () => {
+    setHelpTopic(null);
+    setFeatureLoadError("The help page could not be opened. Choose it again.");
+  });
+  const canvasUi = useFeature(Boolean(canvasReview), "canvas-review", () => import("./ui/CanvasImportReview"), () => {
+    setCanvasReview(null);
+    setFeatureLoadError("The Canvas survey review could not be opened. Import the file again.");
+  });
+  const simulatorUi = useFeature(Boolean(simKind), "simulator-dialog", () => import("./ui/SimulatorDialog"), () => {
+    setSimKind(null);
+    setFeatureLoadError("The simulation dialog could not be opened. Choose it again.");
+  });
+  const transformUi = useFeature(transformOpen, "transform", () => import("./ui/TransformPanel"), () => {
+    setTransformOpen(false);
+    setFeatureLoadError("Transform and Generate could not be opened. Choose it again.");
+  });
   const [canvasSurveyActive, setCanvasSurveyActive] = useState(false);
   const [canvasStricter, setCanvasStricter] = useState(false);
   const [canvasShareOk, setCanvasShareOk] = useState(false);
@@ -772,6 +803,7 @@ export function App() {
       setSurveyOpen(false);
       setInferenceCard(null);
       setHubOpen(false);
+      setFeatureLoadError(null);
       setProbProc(item.proc as ProbProc);
       setResult({ kind: "notice", title: item.label, message: item.label });
       setMobileTab("results");
@@ -780,6 +812,7 @@ export function App() {
       return;
     }
     if (item.proc === "coins" || item.proc === "dice" || item.proc === "cards") {
+      setFeatureLoadError(null);
       setSimKind(item.proc);
       return;
     }
@@ -1616,6 +1649,7 @@ export function App() {
       )}
 
       <div className="live" role="status" aria-live="polite">{status}</div>
+      {featureLoadError && <p className="alert" role="alert">{tx(featureLoadError)}</p>}
 
       <footer className="site">
         <p>Code MIT · Documentation and course data CC BY 4.0 · Student data stays in this browser.</p>

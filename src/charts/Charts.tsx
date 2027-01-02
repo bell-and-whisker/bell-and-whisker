@@ -738,7 +738,7 @@ export function ScatterChart(props: {
       : groupLabels.length
         ? `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}. Groups: ${groupLabels.join(", ")}.`
         : `Scatterplot of ${props.x.length} points of ${axisTitle(props.yName)} versus ${axisTitle(props.xName)}.`;
-  const clipId = "clip-scatter";
+  const clipId = `clip-scatter-${useId().replace(/:/g, "")}`;
   const rawLine = fit && Number.isFinite(fit.slope)
     ? {
         x1: xMap(xd.min),
