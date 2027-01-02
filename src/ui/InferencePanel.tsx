@@ -36,7 +36,7 @@ import {
   twoMeanZIntervalFromSummary,
 } from "../stats/summary-inference";
 import { tukeyHsd } from "../stats/tukey";
-import { formatCompact, formatDisplay, formatPValue, formatWholeOrDisplay } from "../format/number";
+import { formatCompact, formatDisplay, formatInteger, formatPValue, formatWholeOrDisplay } from "../format/number";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
 import { t } from "../i18n/runtime";
@@ -907,7 +907,8 @@ export function inferenceDecision(card: Pick<InferenceCard, "pValue" | "alpha">,
 export function InferenceResult({ card, digits, onDigits, onEdit }: { card: InferenceCard; digits: number; onDigits: (digits: number) => void; onEdit?: () => void }) {
   const showCell = (value: string | number, column: string) => {
     if (typeof value !== "number") return value;
-    if (column === "n" || column === "df" || column === "x" || column === "Observed" || column === "Missing or dropped" || column === "Category") {
+    if (column === "df") return Number.isInteger(value) ? formatInteger(value) : formatDisplay(value, digits);
+    if (column === "n" || column === "x" || column === "Observed" || column === "Missing or dropped" || column === "Category") {
       return formatWholeOrDisplay(value, digits);
     }
     return formatDisplay(value, digits);

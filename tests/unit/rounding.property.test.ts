@@ -120,10 +120,6 @@ describe("roundHalfUp — known float edges & exact ties", () => {
     }
   });
 
-  // Known bug C-02 from Round 2 QA:
-  // Mean of [1.2345, 1.2345, 1.2355, 1.2355] is mathematically 1.235 exactly,
-  // but IEEE-754 arithmetic produces 1.2349999999999999, which roundHalfUp(x, 2)
-  // formats as "1.23" instead of "1.24". Marked it.fails so a fix PR clears it.
   it("[C-02] computed float 1.2349999999999999 (mean of 1.2345,1.2345,1.2355,1.2355) rounds to 1.24", () => {
     const computedMean = (1.2345 + 1.2345 + 1.2355 + 1.2355) / 4;
     expect(roundHalfUp(computedMean, 2)).toBe("1.24");

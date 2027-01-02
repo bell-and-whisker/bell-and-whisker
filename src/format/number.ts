@@ -3,32 +3,35 @@
 /**
  * Half-up rounding (5 always rounds away from zero) from a decimal string.
  * JavaScript's toFixed uses binary floating point, so 1.815.toFixed(2) is "1.81".
- * A value within a few ULPs of a shorter decimal is snapped to that decimal so a
- * computed mean stored as 1.2349999999999999 still rounds as 1.235. Values with
- * more significant digits keep their own decimal text.
+ * A binary value within 4·EPSILON·|x| of a shorter decimal, and whose extra
+ * digits are only a 0 or 9 tail, is nudged to that decimal so a computed mean
+ * stored as 1.2349999999999999 still rounds as 1.235. Other values keep their
+ * own decimal text.
  */
 export function roundHalfUp(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
   const places = Math.max(0, Math.floor(digits));
-  const snapped = snapDust(value);
-  const negative = snapped < 0 || Object.is(snapped, -0);
-  const raw = shortestDecimal(Math.abs(snapped));
+  const nudged = nudgeBoundary(value);
+  const negative = nudged < 0 || Object.is(nudged, -0);
+  const raw = shortestDecimal(Math.abs(nudged));
   const rounded = roundDecimalString(raw, places);
   if (isZeroDecimal(rounded)) return formatZero(places);
   return negative ? `-${rounded}` : rounded;
 }
 
-/**
- * Snap only binary dust. A 15-digit candidate is used when it is within one ULP
- * of the value, which recovers 1.2349999999999999 as 1.235 without rewriting a
- * genuine extra digit such as 999865233.5799135.
- */
-export function snapDust(value: number): number {
+/** Nudge only a binary 0/9 tail that sits within 4·EPSILON·|x| of a shorter decimal. */
+export function nudgeBoundary(value: number): number {
   if (!Number.isFinite(value) || value === 0) return value;
   const candidate = Number(value.toPrecision(15));
   if (!Number.isFinite(candidate) || candidate === value) return value;
-  const ulp = Math.abs(value) * Number.EPSILON;
-  return Math.abs(candidate - value) <= ulp ? candidate : value;
+  const limit = Math.abs(value) * 4 * Number.EPSILON;
+  if (Math.abs(candidate - value) > limit) return value;
+  const raw = shortestDecimal(Math.abs(value)).replace(".", "");
+  const short = shortestDecimal(Math.abs(candidate)).replace(".", "");
+  if (short.length >= raw.length) return value;
+  const tail = raw.slice(short.length);
+  if (!/^0+$/.test(tail) && !/^9+$/.test(tail)) return value;
+  return candidate;
 }
 
 function formatZero(places: number): string {
@@ -141,16 +144,14 @@ export function formatDisplay(value: number, digits: number): string {
 /** Counts, sample sizes, and whole degrees of freedom stay integers. */
 export function formatInteger(value: number): string {
   if (!Number.isFinite(value)) return "—";
-  const snapped = snapDust(value);
-  if (snapped === Math.round(snapped)) return plainDigits(Math.round(snapped));
+  if (Number.isInteger(value)) return plainDigits(value);
   return plainNumber(value);
 }
 
 /** Whole counts stay integers. Fractional degrees of freedom keep the display digits. */
 export function formatWholeOrDisplay(value: number, digits: number): string {
   if (!Number.isFinite(value)) return "—";
-  const snapped = snapDust(value);
-  if (snapped === Math.round(snapped)) return formatInteger(snapped);
+  if (Number.isInteger(value)) return formatInteger(value);
   return formatDisplay(value, digits);
 }
 
@@ -182,15 +183,26 @@ export function formatPercent(ratio: number, digits = 1): string {
 /** Course display rounding for graph labels, equations, and alt text. */
 export function formatTick(n: number): string {
   if (!Number.isFinite(n)) return "—";
-  const value = snapDust(n);
+  const value = nudgeBoundary(n);
   const abs = Math.abs(value);
-  if (abs >= 1000) return Math.round(value).toLocaleString("en-US");
+  if (abs >= 1000) return groupThousands(roundHalfUp(value, 0));
   if (Math.abs(value - Math.round(value)) < 1e-9) return String(Math.round(value));
   if (abs >= 10) return trimTrailingZero(roundHalfUp(value, 1));
   if (value === 0) return "0";
-  const precise = Number(value.toPrecision(3));
-  if (Math.abs(precise) >= 1e-7) return trimTrailingZero(plainDigits(precise));
-  return precise.toExponential();
+  if (abs >= 1e-7) return trimTrailingZero(roundHalfUp(value, significantPlaces(value, 3)));
+  return Number(roundHalfUp(value, significantPlaces(value, 3))).toExponential();
+}
+
+function significantPlaces(value: number, sig: number): number {
+  const exp = Math.floor(Math.log10(Math.abs(value)));
+  return Math.max(0, sig - 1 - exp);
+}
+
+function groupThousands(text: string): string {
+  const negative = text.startsWith("-");
+  const digits = negative ? text.slice(1) : text;
+  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return negative ? `-${grouped}` : grouped;
 }
 
 export function formatCourseNumber(n: number): string {

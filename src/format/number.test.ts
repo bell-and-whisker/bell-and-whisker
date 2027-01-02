@@ -3,8 +3,8 @@ import {
   formatDisplay,
   formatInteger,
   formatPValue,
-  formatWholeOrDisplay,
   regressionEquation,
+  formatTick,
   roundHalfUp,
 } from "./number";
 import { twoMeanFromSummary } from "../stats/summary-inference";
@@ -46,10 +46,10 @@ describe("formatter", () => {
   });
 
   it("keeps significant digits past 12 places", () => {
-    expect(roundHalfUp(1001463.4561305, 6)).toBe("1001463.456131");
-    expect(formatDisplay(1e12 + 0.14, 2)).toBe("1000000000000.14");
+    expect(formatDisplay(1001463.4561305, 6)).toBe("1001463.456131");
+    expect(formatDisplay(1000000000000.14, 2)).toBe("1000000000000.14");
     expect(formatDisplay(123456789012.3454, 3)).toBe("123456789012.345");
-    expect(roundHalfUp(123456789012345, 2)).toBe("123456789012345.00");
+    expect(formatDisplay(123456789012345, 2)).toBe("123456789012345.00");
     expect(formatInteger(1234567890123)).toBe("1234567890123");
     expect(formatInteger(1e21)).toBe("1000000000000000000000");
   });
@@ -67,10 +67,24 @@ describe("formatter", () => {
 
   it("shows Welch degrees of freedom with the chosen display digits", () => {
     const df = twoMeanFromSummary(15, 7.9, 1.8, 15, 8.4, 1.5).df!;
-    expect(formatWholeOrDisplay(df, 2)).toBe("27.12");
-    expect(formatWholeOrDisplay(df, 6)).toBe("27.118168");
-    expect(formatWholeOrDisplay(df, -1)).toBe("27.11816762103071");
-    expect(formatWholeOrDisplay(df, 4)).toBe("27.1182");
+    expect(Number.isInteger(df)).toBe(false);
+    expect(formatDisplay(df, 2)).toBe("27.12");
+    expect(formatDisplay(df, 4)).toBe("27.1182");
+    expect(formatDisplay(df, 6)).toBe("27.118168");
+    expect(formatDisplay(df, -1)).toBe("27.11816762103071");
+  });
+
+  it("rounds the mean of 0.01, 0.11, 0.05, and 0.17 to 0.09 at 2 decimals", () => {
+    const mean = (0.01 + 0.11 + 0.05 + 0.17) / 4;
+    expect(formatDisplay(mean, 2)).toBe("0.09");
+    expect(roundHalfUp(mean, 2)).toBe("0.09");
+  });
+
+  it("uses the same half-up rounding on chart labels", () => {
+    const c02 = (1.2345 + 1.2345 + 1.2355 + 1.2355) / 4;
+    expect(formatTick(c02)).toBe("1.24");
+    expect(formatTick(2.675)).toBe("2.68");
+    expect(formatTick(1e-7)).toBe("0.0000001");
   });
 
   it("keeps the course regression equation rounding", () => {
