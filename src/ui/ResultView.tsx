@@ -116,7 +116,7 @@ export function ResultView(props: {
     const headers = ["Column", "n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
     const body = result.columns.map((name) => {
       const s = summaryMeasures(collectNumeric(cells(name)));
-      return [name, formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv];
+      return [name, formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode, digits), s.cv];
     });
     return (
       <>
@@ -148,7 +148,7 @@ export function ResultView(props: {
             </thead>
             <tbody>
               <tr>
-                {[formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v, i) => (
+                {[formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode, digits), s.cv].map((v, i) => (
                   <td key={i}>{typeof v === "number" ? show(v) : t(String(v))}</td>
                 ))}
               </tr>
@@ -161,7 +161,7 @@ export function ResultView(props: {
             className="secondary"
             onClick={() => {
               const headers = ["n", "Mean", "SD", "SE", "Median", "Min", "Q1", "Q3", "Max", "IQR", "Variance", "Range", "Sum", "Mode", "CV"];
-              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)));
+              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode, digits), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)));
               void navigator.clipboard.writeText([headers.join(","), cells.join(",")].join("\n"));
             }}
           >
@@ -171,7 +171,7 @@ export function ResultView(props: {
             type="button"
             className="secondary"
             onClick={() => {
-              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
+              const cells = [formatInteger(s.n), s.mean, s.sd, s.se, s.median, s.min, s.q1, s.q3, s.max, s.iqr, s.variance, s.range, s.sum, modeText(s.mode, digits), s.cv].map((v) => (typeof v === "number" ? show(v) : String(v)).replace(/,/g, ""));
               void navigator.clipboard.writeText(cells.join("\t"));
             }}
           >
@@ -361,17 +361,6 @@ export function ResultView(props: {
           const suffix = "";
           return (
             <section key={label || "all"}>
-              <ScatterChart xName={result.x!} yName={result.y!} x={pairs.x} y={pairs.y} fit={fit} labels={graphLabels} />
-              {fit && Number.isFinite(fit.slope) && (
-                <ScatterChart
-                  xName={result.x!}
-                  yName="Residual"
-                  x={pairs.x}
-                  y={residuals(pairs, fit)}
-                  baseline={0}
-                  titleOverride={`Residual plot of ${result.y} versus ${result.x}${suffix}`}
-                />
-              )}
               {fit && !Number.isFinite(fit.slope) && (
                 <p className="alert" role="alert">
                   {fit.n < 3
@@ -440,6 +429,17 @@ export function ResultView(props: {
                   </div>
                   <Gaise text="Check linearity and constant spread. Correlation does not by itself establish causation. Note high-leverage points." />
                 </>
+              )}
+              <ScatterChart xName={result.x!} yName={result.y!} x={pairs.x} y={pairs.y} fit={fit} labels={graphLabels} />
+              {fit && Number.isFinite(fit.slope) && (
+                <ScatterChart
+                  xName={result.x!}
+                  yName="Residual"
+                  x={pairs.x}
+                  y={residuals(pairs, fit)}
+                  baseline={0}
+                  titleOverride={`Residual plot of ${result.y} versus ${result.x}${suffix}`}
+                />
               )}
             </section>
           );
@@ -696,9 +696,9 @@ function MarkerChecks(props: { result: ResultState; onChange: (result: ResultSta
   );
 }
 
-function modeText(mode: number[] | "none" | "multiple"): string {
+function modeText(mode: number[] | "none" | "multiple", digits = 4): string {
   if (mode === "none" || mode === "multiple") return mode;
-  return mode.map(String).join(", ");
+  return mode.map((value) => formatDisplay(value, digits)).join(", ");
 }
 
 function OutputTable(props: { caption: string; columns: string[]; rows: Array<Array<string | number>>; note?: string }) {

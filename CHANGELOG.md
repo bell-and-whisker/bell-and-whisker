@@ -4,6 +4,7 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Corrected leftover result, calculator, grid, and frequency-table issues from the review. Menu labels did not change.
 - Interpretation sentences now read a typed result for each procedure. Menu labels did not change.
 - Chart colors are read from the theme tokens, and remaining hard-coded colors now live in those tokens. Menu labels did not change.
 - Switching procedures now replaces the previous results panel instead of leaving an earlier analysis on screen. Menu labels did not change.

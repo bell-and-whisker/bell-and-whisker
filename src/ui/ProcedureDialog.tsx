@@ -4,10 +4,12 @@ import { t } from "../i18n/runtime";
 import type { MenuItem } from "./menus";
 import { emptyWhere, WhereFields, whereFromDraft, type WhereDraft } from "./WhereFields";
 import type { ResultKind, ResultState } from "../view/types";
+import { collectNumeric, niceHistogramDefaults } from "../stats/descriptive";
 
 export function ProcedureDialog(props: {
   item: MenuItem;
   columns: string[];
+  rows: string[][];
   numericColumns: string[];
   returnFocus?: HTMLElement | null;
   onClose: () => void;
@@ -124,7 +126,16 @@ export function ProcedureDialog(props: {
       )}
       {proc === "frequency" && (
         <>
-          <label className="check"><input type="checkbox" checked={binNumeric} onChange={(e) => setBinNumeric(e.target.checked)} /> {t("Grouped frequency table (class intervals)")}</label>
+          <label className="check"><input type="checkbox" checked={binNumeric} onChange={(e) => {
+            const checked = e.target.checked;
+            setBinNumeric(checked);
+            if (!checked) return;
+            const index = props.columns.indexOf(column);
+            const values = collectNumeric(index < 0 ? [] : props.rows.map((row) => row[index] ?? "")).values;
+            const defaults = niceHistogramDefaults(values);
+            setBinStart(String(defaults.start));
+            setBinWidth(String(defaults.width));
+          }} /> {t("Grouped frequency table (class intervals)")}</label>
           <p className="note">{t("For numeric data, check Grouped frequency table to set a start and class width. Leave it unchecked for one row per distinct value.")}</p>
           {binNumeric && (
             <>

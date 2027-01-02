@@ -1367,6 +1367,7 @@ export function App() {
             ref={canvasFileRef}
             className="vh"
             type="file"
+            tabIndex={-1}
             accept=".csv,text/csv"
             aria-label={tx("Import Canvas survey results file")}
             onChange={(e) => {
@@ -1379,6 +1380,7 @@ export function App() {
             ref={fileRef}
             className="vh"
             type="file"
+            tabIndex={-1}
             accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
             aria-label={tx("Import CSV file")}
             onChange={(e) => {
@@ -1391,6 +1393,7 @@ export function App() {
             ref={projectRef}
             className="vh"
             type="file"
+            tabIndex={-1}
             accept=".json,.bwproj.json,application/json"
             aria-label={tx("Open project file")}
             onChange={(e) => {
@@ -1675,6 +1678,7 @@ export function App() {
           returnFocus={dialogReturnFocus.current}
           item={dialog}
           columns={columns}
+          rows={rows}
           numericColumns={numericColumns}
           onClose={() => { setDialog(null); restoreFocus(); }}
           onCompute={(next) => {
