@@ -1,3 +1,5 @@
+import { formatNumber } from "../format/number";
+
 function decimalPlaces(text: string): number {
   const match = text.trim().match(/\.(\d+)\s*$/);
   return match ? match[1].length : 0;
@@ -37,7 +39,7 @@ export function hypothesizedMatchesSample(enteredText: string, sample: number, p
 
 export function nullMatchWarning(enteredText: string, sample: number, kind: "proportion" | "mean"): string {
   const entered = enteredText.trim();
-  const shownSample = Number(sample.toPrecision(6)).toString();
+  const shownSample = formatNumber(sample, 6);
   if (kind === "proportion") {
     return `Your hypothesized value (${entered}) is the same as your sample proportion (${shownSample}). The null hypothesis should come from a claim or a known value decided before looking at the data, not from the sample. Testing the sample against itself gives a test statistic near 0 and a P-value near 1, so the test cannot tell you anything.`;
   }

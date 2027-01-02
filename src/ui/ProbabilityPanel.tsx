@@ -19,7 +19,7 @@ import {
   tArea,
   type AreaKind,
 } from "../stats/probability-calc";
-import { formatDisplay, formatFixed } from "../stats/format";
+import { formatDisplay, formatFixed } from "../format/number";
 import { DisplayDigits } from "./DisplayDigits";
 import { t } from "../i18n/runtime";
 import { spokenProbability } from "./a11y-text";

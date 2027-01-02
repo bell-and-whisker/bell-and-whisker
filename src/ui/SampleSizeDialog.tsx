@@ -3,7 +3,7 @@ import { meanMargin, meanSampleSize, proportionMargin, proportionSampleSize } fr
 import { ModalDialog } from "./ModalDialog";
 import { Phrase } from "../i18n/Phrase";
 import { t } from "../i18n/runtime";
-import { formatFixed } from "../stats/format";
+import { formatFixed } from "../format/number";
 
 export function SampleSizeDialog(props: {
   returnFocus: HTMLElement | null;

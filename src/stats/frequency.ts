@@ -1,3 +1,5 @@
+import { formatCompact } from "../format/number";
+
 export interface FrequencyRow {
   value: string;
   frequency: number;
@@ -49,7 +51,7 @@ export function frequencyTable(
 }
 
 function trimEdge(value: number): string {
-  return String(Number(value.toFixed(10)));
+  return formatCompact(value, 10);
 }
 
 export function groupedFrequencyTable(

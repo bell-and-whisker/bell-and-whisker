@@ -6,6 +6,8 @@
  *   ordered values, otherwise take the ceiling(L)-th value.
  */
 
+import { formatDisplay } from "../format/number";
+
 export interface NumericSample {
   values: number[];
   n: number;
@@ -313,7 +315,7 @@ export function histogramBarValue(bin: HistogramBin, scale: HistogramScale): num
 export function formatEdge(x: number): string {
   if (!Number.isFinite(x)) return "—";
   if (Math.abs(x - Math.round(x)) < 1e-9) return String(Math.round(x));
-  const rounded = Number(x.toFixed(2));
+  const rounded = Number(formatDisplay(x, 2));
   return String(rounded);
 }
 
