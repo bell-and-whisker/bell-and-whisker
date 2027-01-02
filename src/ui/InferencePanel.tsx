@@ -39,6 +39,8 @@ import { tukeyHsd } from "../stats/tukey";
 import { formatCompact, formatDisplay, formatPValue, formatWholeOrDisplay } from "../format/number";
 import type { PValueCurveSpec } from "../stats/pvalue-curve";
 import { explainCard } from "../stats/explain-card";
+import { interpretationFromCard } from "../results/from-card";
+import type { ProcedureResult } from "../results/types";
 import { t } from "../i18n/runtime";
 import { Data, Phrase } from "../i18n/Phrase";
 import { assessConditions, sampleStatisticForNullCheck, splitStacked, type ConditionItem } from "../stats/conditions";
@@ -92,6 +94,9 @@ export interface InferenceCard {
   nullWarning?: string;
   recipe?: InferenceRecipe;
   intervalOnly?: boolean;
+  lower?: number;
+  upper?: number;
+  interpretation?: ProcedureResult;
 }
 
 function cells(columns: string[], rows: string[][], name: string): string[] {
@@ -136,6 +141,16 @@ where?: string;
 }
 
 export function computeInference(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
+  const card = computeInferenceCard(recipe, columns, rows, numericColumns);
+  const row = card.intervalRows?.[0];
+  const lower = typeof row?.[0] === "number" ? row[0] : undefined;
+  const upper = typeof row?.[1] === "number" ? row[1] : undefined;
+  const intervalOnly = recipe.goal === "interval";
+  const interpretation = interpretationFromCard({ ...card, recipe, lower, upper, intervalOnly });
+  return { ...card, recipe, intervalOnly, lower, upper, interpretation };
+}
+
+function computeInferenceCard(recipe: InferenceRecipe, columns: string[], rows: string[][], numericColumns: string[]): InferenceCard {
 const { proc, mode, column, column2, group, success, alt, level, nullValue, pooled, useZ, sigma, sigma2, tukey, alpha, summary, layout, group1, group2 } = recipe;
 rows = rowsMatching(columns, rows, decodeWhere(recipe.where));
 const stacked = layout === "stacked" && mode === "data" && (proc === "two-means" || proc === "two-prop")

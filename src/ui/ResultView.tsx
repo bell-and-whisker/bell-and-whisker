@@ -42,7 +42,7 @@ import { groupedSummary, groupedValues, normalQQ, stemAndLeaf, twoWayCounts } fr
 import { DisplayDigits } from "./DisplayDigits";
 import { Phrase } from "../i18n/Phrase";
 import { t } from "../i18n/runtime";
-import { interpret } from "../stats/interpret";
+import { interpretResult } from "../results/templates";
 import type { ResultState } from "../view/types";
 
 const GRAPH_LABELS_KEY = "bw-graph-labels-open";
@@ -415,8 +415,8 @@ export function ResultView(props: {
                   </div>
                   <div className="note">
                     <h3>{t("Interpretation")}</h3>
-                    {interpret({
-                      kind: "slope",
+                    {interpretResult({
+                      proc: "slope",
                       variable: result.x!,
                       variable2: result.y!,
                       level: 0.95,
@@ -428,8 +428,8 @@ export function ResultView(props: {
                       digits: 4,
                       language: document.documentElement.lang === "es" ? "es" : "en",
                     }).map((line) => <p key={line}>{line}</p>)}
-                    {interpret({
-                      kind: "correlation",
+                    {interpretResult({
+                      proc: "correlation",
                       variable: result.x!,
                       variable2: result.y!,
                       level: 0.95,

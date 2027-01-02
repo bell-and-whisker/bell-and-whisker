@@ -4,6 +4,8 @@ Menu and procedure labels are a course contract. If a label in `src/ui/menus.ts`
 
 ## 2027-01-01
 
+- Chi-square independence conclusions name the selected second column. Menu labels did not change.
+- Interpretation sentences now read a typed result for each procedure. Menu labels did not change.
 - Summary Measures fits a 1366 px wide window without horizontal scrolling. Menu labels did not change.
 - Chart colors are read from the theme tokens, and remaining hard-coded colors now live in those tokens. Menu labels did not change.
 - Switching procedures now replaces the previous results panel instead of leaving an earlier analysis on screen. Menu labels did not change.
